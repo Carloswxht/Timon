@@ -26,7 +26,7 @@ const VOZ_SIMULADA = () => {
     if (conVoz) await ctx.addInitScript(VOZ_SIMULADA); else await ctx.addInitScript(() => { delete window.webkitSpeechRecognition; delete window.SpeechRecognition; });
     const p = await ctx.newPage();
     p.on('pageerror', e => errores.push(e.message)); p.on('console', m => m.type() === 'error' && errores.push(m.text()));
-    await p.goto('http://localhost:8765/'); await p.waitForTimeout(400);
+    await p.goto('http://localhost:8765/?ejemplo'); await p.waitForTimeout(400);
     return p;
   }
   const HORA = new Date(2026, 11, 12, 10, 30).getTime();

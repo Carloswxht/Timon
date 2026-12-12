@@ -202,3 +202,17 @@ p, h1 { margin: 0; }
 }
 
 :focus-visible { outline: 3px solid var(--azul); outline-offset: 3px; }
+
+/* ---------- entrar con la cuenta (v0.5) ---------- */
+[hidden] { display: none !important; }
+.entrar { flex: 1; padding: 28px 22px 40px; background: var(--fondo, #F5F1EB); }
+.entrar-titulo { font-size: 28px; margin: 0 0 8px; }
+.entrar-texto { font-size: 21px; margin: 0 0 22px; color: #4A4F57; }
+.entrar-campo { display: block; font-size: 22px; font-weight: 700; margin: 0 0 18px; }
+.entrar-campo input { display: block; width: 100%; margin-top: 8px; min-height: 60px; padding: 10px 14px; font: inherit; font-weight: 400;
+  font-size: 22px; border: 2px solid #B9B4AA; border-radius: 14px; background: #fff; color: inherit; }
+.entrar-campo input:focus { outline: 3px solid #1F4E99; outline-offset: 1px; }
+.entrar-boton { width: 100%; min-height: 64px; border: 0; border-radius: 16px; background: #1E7B4F; color: #fff; font: inherit; font-size: 23px; font-weight: 700; margin-top: 6px; cursor: pointer; }
+.entrar-boton:disabled { opacity: .6; }
+.entrar-error { font-size: 21px; color: #A3261C; background: #FBEDEB; border-radius: 12px; padding: 12px 14px; margin: 0 0 18px; }
+.entrar-ejemplo { display: block; margin: 26px auto 0; border: 0; background: none; color: #1F4E99; font: inherit; font-size: 21px; font-weight: 700; text-decoration: underline; cursor: pointer; padding: 10px; }

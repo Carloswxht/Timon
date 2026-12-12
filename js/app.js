@@ -1,10 +1,14 @@
-/* Timón · pantalla del encargado (Fase 1: datos de ejemplo, sin base ni IA).
+/* Timón · pantalla del encargado.
+   Con su cuenta, lee el cuadrante de la base en cada pregunta (horario fijo + cambios del panel).
+   Sin cuenta, se puede ver la demostración con el cuadrante de ejemplo.
    Pulsar una vez para hablar y otra para terminar. Nada se borra ni se rompe. */
 (function () {
   'use strict';
 
   var ahora = new Date();
-  var cuadrante = TimonDatos.crearCuadranteEjemplo(ahora);
+  var cuadrante = null;      // lo último que se leyó
+  var modo = null;           // 'cuenta' (datos de la base) o 'ejemplo'
+  var B = window.TimonBase, CU = window.TimonCuadrante;
   var conv = document.getElementById('conversacion');
   var boton = document.getElementById('microfono');
   var estado = document.getElementById('estado');
@@ -13,6 +17,7 @@
 
   // Carlos, 12 dic: en el panel del micrófono, solo el botón verde (sin pastillas ni texto).
   // Se dejan apagadas, no borradas, por si se quieren otra vez.
+  var VERSION = '0.5';
   var MOSTRAR_SUGERENCIAS = false;
   var MOSTRAR_ESTADO = false;
   var SUGERENCIAS = ['¿Quién trabaja hoy?', '¿Quién libra mañana?', '¿Qué huecos hay?', '¿Quién está ahora?', '¿Quién falta esta semana?'];
@@ -76,13 +81,39 @@
   });
   function ponerSugerencias() { /* ya están siempre visibles en el pie */ }
 
+  // Cada pregunta lee el cuadrante de ese momento: así cuenta el último cambio del panel.
   function preguntar(texto, porVoz) {
     callar();
     var u = burbujaUsted(texto, porVoz);
-    var r = TimonRespuestas.responder(texto, cuadrante, new Date());
-    burbujaTimon(r.texto);
-    ponerSugerencias();
     u.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    refrescar().then(function () {
+      if (!cuadrante) {
+        burbujaTimon('Ahora no puedo leer el cuadrante. Compruebe que el móvil tiene internet y vuelva a preguntar.');
+        return;
+      }
+      var r = TimonRespuestas.responder(texto, cuadrante, new Date());
+      burbujaTimon(r.texto);
+      ponerSugerencias();
+      u.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  }
+
+  // ---------- el cuadrante: de la base o de ejemplo ----------
+  function conPlazo(promesa, ms) {
+    return Promise.race([promesa, new Promise(function (_, mal) { setTimeout(function () { mal(new Error('Failed: plazo')); }, ms); })]);
+  }
+  function refrescar() {
+    var hoy = new Date();
+    if (modo === 'ejemplo') { cuadrante = TimonDatos.crearCuadranteEjemplo(hoy); return Promise.resolve(true); }
+    var desde = CU.sumar(CU.clave(hoy), -7), hasta = CU.sumar(CU.clave(hoy), 21);
+    return conPlazo(B.llamar('datos_timon', { p_desde: desde, p_hasta: hasta }), 8000).then(function (d) {
+      cuadrante = CU.construir(d, desde, hasta);
+      return true;
+    }).catch(function (e) {
+      // Sin conexión se contesta con lo último leído; si la cuenta ya no vale, a la entrada.
+      if (/SESION_CADUCADA|CUENTA_DESACTIVADA|SIN_ROL|SIN_PERMISO/.test(e.message || '')) { cuadrante = null; pantallaEntrar(B.mensaje(e)); }
+      return false;
+    });
   }
 
   // ---------- leer en voz alta ----------
@@ -259,16 +290,74 @@
     preguntar(t, false);
   });
 
-  // ---------- al abrir: saludo y aviso de huecos ----------
-  var aviso = TimonRespuestas.avisoAlAbrir(cuadrante, ahora);
-  burbujaTimon(TimonRespuestas.saludo(ahora) + '. Pulse el botón verde y pregúnteme por los turnos. Por ejemplo: ¿quién está hoy en Los Remedios por la tarde?');
-  if (aviso.huecos) burbujaTimon(aviso.texto, { aviso: true });
-  ponerSugerencias();
-
-  if (!Reconocimiento) {
-    boton.hidden = true;
-    mostrarEscribir('Este móvil no entiende la voz. Escriba la pregunta abajo.', true);
+  // ---------- entrar con la cuenta (una sola vez: luego se queda dentro) ----------
+  var entrar = document.getElementById('entrar');
+  var mando = document.querySelector('.mando');
+  var version = document.getElementById('version');
+  function pantallaEntrar(motivo) {
+    callar();
+    if (escuchando) terminar(true);
+    conv.hidden = true; mando.hidden = true; entrar.hidden = false;
+    version.textContent = 'v' + VERSION;
+    var err = document.getElementById('entrar-error');
+    err.textContent = motivo || ''; err.hidden = !motivo;
   }
+  document.getElementById('entrar-form').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var err = document.getElementById('entrar-error');
+    var bt = document.getElementById('entrar-boton');
+    var correo = B.limpiarCorreo(document.getElementById('entrar-correo').value);
+    var clave = document.getElementById('entrar-clave').value;
+    if (!correo || !clave) { err.textContent = 'Escriba su correo y su contraseña.'; err.hidden = false; return; }
+    bt.disabled = true; err.hidden = true;
+    B.cliente.auth.signInWithPassword({ email: correo, password: clave }).then(function (r) {
+      bt.disabled = false;
+      if (r.error) { err.textContent = B.mensaje(r.error); err.hidden = false; return; }
+      document.getElementById('entrar-clave').value = '';
+      iniciar();
+    });
+  });
+  document.getElementById('ver-ejemplo').addEventListener('click', function () { empezarConversacion('ejemplo'); });
+
+  // ---------- al abrir: saludo y aviso de huecos ----------
+  function empezarConversacion(m) {
+    modo = m;
+    entrar.hidden = true; conv.hidden = false; mando.hidden = false;
+    conv.innerHTML = '';
+    version.textContent = (modo === 'ejemplo' ? 'Ejemplo · ' : '') + 'v' + VERSION;
+    refrescar().then(function () {
+      ahora = new Date();
+      var primera = cuadrante && cuadrante.comunidades[0] ? cuadrante.comunidades[0].nombre : 'Los Remedios';
+      burbujaTimon(TimonRespuestas.saludo(ahora) + '. Pulse el botón verde y pregúnteme por los turnos. Por ejemplo: ¿quién está hoy en ' + primera + ' por la tarde?');
+      if (!cuadrante) burbujaTimon('Ahora no puedo leer el cuadrante. Compruebe que el móvil tiene internet.');
+      else {
+        var aviso = TimonRespuestas.avisoAlAbrir(cuadrante, ahora);
+        if (aviso.huecos) burbujaTimon(aviso.texto, { aviso: true });
+      }
+      ponerSugerencias();
+      if (!Reconocimiento) {
+        boton.hidden = true;
+        mostrarEscribir('Este móvil no entiende la voz. Escriba la pregunta abajo.', true);
+      }
+    });
+  }
+
+  function iniciar() {
+    if (/[?&]ejemplo\b/.test(location.search) || !B) return empezarConversacion('ejemplo');
+    B.cliente.auth.getSession().then(function (s) {
+      if (!s.data.session) return pantallaEntrar();
+      return B.llamar('yo_timon').then(function (yo) {
+        if (!yo || yo.otra_cuenta) return B.cliente.auth.signOut().then(function () { pantallaEntrar('Esta cuenta no es de Timón.'); });
+        if (!yo.activo) return pantallaEntrar(B.mensaje('CUENTA_DESACTIVADA'));
+        if (!yo.es_dueno && (yo.permisos || []).indexOf('preguntar') < 0) return pantallaEntrar('Esta cuenta no tiene permiso para preguntar a Timón.');
+        empezarConversacion('cuenta');
+      });
+    }).catch(function () {
+      // Sin conexión al abrir: se entra igual y se vuelve a intentar en cada pregunta.
+      empezarConversacion('cuenta');
+    });
+  }
+  iniciar();
 
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
     navigator.serviceWorker.register('sw.js').catch(function () { /* sin conexión no pasa nada */ });
