@@ -1,20 +1,25 @@
-/* Timón · panel del dueño: comunidades, personas, horario fijo, cambios y equipo con roles.
-   Todo pasa por las funciones *_timon de la base; aquí no se decide quién puede qué. */
+/* Turnos · panel del dueño: comunidades, personas, horario fijo, cambios y equipo con roles.
+   Todo pasa por las funciones *_turnos de la base; aquí no se decide quién puede qué. */
 (function () {
   'use strict';
 
-  var B = window.TimonBase, CU = window.TimonCuadrante;
+  var B = window.TurnosBase, CU = window.TurnosCuadrante, M = window.TurnosMarca;
   var $ = function (id) { return document.getElementById(id); };
   var contenido = $('contenido');
   var DIAS_CORTOS = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
   var DIAS = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'];
   var MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
   var FRANJAS = [['manana', 'Mañana'], ['tarde', 'Tarde'], ['noche', 'Noche']];
-  var PERMISOS = { preguntar: 'Preguntar a Timón por voz', ver_cuadrante: 'Ver el cuadrante en el panel',
+  var PERMISOS = { preguntar: 'Preguntar por voz en la app', ver_cuadrante: 'Ver el cuadrante en el panel',
     editar_cuadrante: 'Cambiar el cuadrante', gestionar_equipo: 'Gestionar el equipo y los roles' };
   var MOTIVOS = { vacaciones: 'de vacaciones', permiso: 'con permiso', ausencia: 'ausente' };
 
   var yo = null, datos = null, pestana = 'semana', lunes = null;
+  var COLORES = [['#1F4E99', 'Azul'], ['#1E7B4F', 'Verde'], ['#0F6B6B', 'Verde azulado'], ['#8A1C2B', 'Granate'],
+    ['#7A4A1E', 'Marrón'], ['#4B3B8F', 'Morado'], ['#3D4A5C', 'Pizarra'], ['#15171A', 'Negro']];
+  var partesMarca = { avatar: document.querySelector('.barra .avatar'), titulo: document.querySelector('.barra .marca strong') };
+  function ponerMarca(marca) { if (!marca) return; M.aplicar(marca, partesMarca); document.title = marca.nombre + ' · Panel'; M.guardar(marca); }
+  (function () { var g = M.guardada(); if (g) { M.aplicar(g, partesMarca); document.title = g.nombre + ' · Panel'; } })();
 
   // ---------- utilidades ----------
   function h(etiqueta, attrs) {
@@ -98,7 +103,7 @@
 
   // ---------- entrar ----------
   function pantallaEntrar(mensajeInicial) {
-    $('pestanas').hidden = true; $('salir').hidden = true; $('empresa').textContent = 'Panel';
+    $('pestanas').hidden = true; $('salir').hidden = true; $('empresa').textContent = 'de autonomIA Lab';
     var err = h('p', { clase: 'error', hidden: !mensajeInicial, texto: mensajeInicial || '' });
     var correo = entrada('correo', '', 'email', { autocomplete: 'username', inputmode: 'email' });
     var clave = entrada('clave', '', 'password', { autocomplete: 'current-password' });
@@ -119,7 +124,7 @@
       err.hidden = true; avisar('Le hemos enviado un correo para poner una contraseña nueva.');
     } });
     contenido.innerHTML = '';
-    contenido.appendChild(h('div', { clase: 'entrar' }, h('h1', { texto: 'Panel de Timón' }),
+    contenido.appendChild(h('div', { clase: 'entrar' }, h('h1', { texto: 'Panel de Turnos' }),
       h('p', { clase: 'intro', texto: 'Comunidades, personas, horarios y cambios de su empresa.' }), f, olvido));
   }
 
@@ -152,15 +157,17 @@
   async function arrancar() {
     var s = await B.cliente.auth.getSession();
     if (!s.data.session) return pantallaEntrar();
-    try { yo = await B.llamar('yo_timon'); } catch (e) { return pantallaEntrar(B.mensaje(e)); }
+    try { yo = await B.llamar('yo_turnos'); } catch (e) { return pantallaEntrar(B.mensaje(e)); }
     $('salir').hidden = false;
-    if (!yo || yo.otra_cuenta) { contenido.innerHTML = ''; contenido.appendChild(h('p', { clase: 'error', texto: 'Esta cuenta no es de Timón.' })); return; }
+    if (!yo || yo.otra_cuenta) { contenido.innerHTML = ''; contenido.appendChild(h('p', { clase: 'error', texto: 'Esta cuenta no es de esta app.' })); return; }
     if (!yo.activo) { contenido.innerHTML = ''; contenido.appendChild(h('p', { clase: 'error', texto: B.mensaje('CUENTA_DESACTIVADA') })); return; }
-    $('empresa').textContent = yo.empresa.nombre + ' · ' + yo.nombre;
+    ponerMarca(yo.marca);
+    $('empresa').textContent = 'Panel · ' + yo.nombre;
+    document.querySelector('[data-p="aspecto"]').hidden = !yo.es_dueno;
     if (!puede('ver_cuadrante') && !puede('editar_cuadrante') && !puede('gestionar_equipo')) {
       contenido.innerHTML = '';
       contenido.appendChild(h('div', { clase: 'entrar' }, h('h1', { texto: 'Su cuenta es para preguntar' }),
-        h('p', { clase: 'intro', texto: 'Abra Timón y pregunte en voz alta por los turnos.' }), h('a', { clase: 'boton ancho', href: '../', texto: 'Abrir Timón' })));
+        h('p', { clase: 'intro', texto: 'Abra la app y pregunte en voz alta por los turnos.' }), h('a', { clase: 'boton ancho', href: '../', texto: 'Abrir la app' })));
       return;
     }
     $('pestanas').hidden = false;
@@ -182,7 +189,7 @@
         var desde = lunes < CU.sumar(hoy, -31) ? lunes : CU.sumar(hoy, -31);
         var hasta = CU.sumar(desde, 93);
         if (CU.sumar(lunes, 6) > hasta) { desde = lunes; hasta = CU.sumar(lunes, 93); }
-        datos = await B.llamar('datos_timon', { p_desde: desde, p_hasta: hasta });
+        datos = await B.llamar('datos_turnos', { p_desde: desde, p_hasta: hasta });
         datos.desde = desde; datos.hasta = hasta;
       }
       pintar();
@@ -197,7 +204,7 @@
     Array.prototype.forEach.call(document.querySelectorAll('#pestanas button'), function (b) { b.classList.toggle('activa', b.dataset.p === pestana); });
     contenido.innerHTML = '';
     ({ semana: pintarSemana, fijos: pintarFijos, cambios: pintarCambios, comunidades: pintarComunidades,
-      personas: pintarPersonas, equipo: pintarEquipo })[pestana]();
+      personas: pintarPersonas, equipo: pintarEquipo, aspecto: pintarAspecto })[pestana]();
   }
 
   function sinDatos() {
@@ -207,7 +214,7 @@
       h('p', { clase: 'intro', texto: 'Añada las comunidades y las personas, y después su horario fijo. Los cambios del día a día se apuntan en «Cambios».' }));
     if (yo.es_dueno) caja.appendChild(h('button', { clase: 'boton sec', texto: 'Cargar el cuadrante de ejemplo', onclick: async function () {
       if (!confirm('Se cargarán 5 comunidades, 10 personas y sus turnos de ejemplo. Podrá cambiarlos o archivarlos después. ¿Seguir?')) return;
-      try { await B.llamar('cargar_ejemplo_timon'); avisar('Ejemplo cargado.'); await recargar(); } catch (e) { alert(B.mensaje(e)); }
+      try { await B.llamar('cargar_ejemplo_turnos'); avisar('Ejemplo cargado.'); await recargar(); } catch (e) { alert(B.mensaje(e)); }
     } }));
     return caja;
   }
@@ -299,12 +306,12 @@
       campo('Hasta (opcional)', entrada('hasta', f ? f.hasta : '', 'date'), 'Déjelo vacío si es para siempre.')
     ], f ? 'Guardar' : 'Añadir', async function (fm) {
       if (!dias.length) throw new Error('FALTAN_DATOS');
-      await B.llamar('guardar_turno_fijo_timon', { p: { id: f ? f.id : null, comunidad_id: valor(fm, 'comunidad'), franja: valor(fm, 'franja'),
+      await B.llamar('guardar_turno_fijo_turnos', { p: { id: f ? f.id : null, comunidad_id: valor(fm, 'comunidad'), franja: valor(fm, 'franja'),
         dias: dias.slice().sort(), trabajador_id: valor(fm, 'persona') || null, desde: valor(fm, 'desde') || null, hasta: valor(fm, 'hasta') || null } });
       await hecho('Horario guardado.');
     }, f ? h('button', { type: 'button', clase: 'boton peligro', texto: 'Quitar este turno', onclick: async function () {
       if (!confirm('¿Quitar este turno fijo del cuadrante?')) return;
-      try { await B.llamar('quitar_turno_fijo_timon', { p_id: f.id }); await hecho('Turno quitado.'); } catch (e) { alert(B.mensaje(e)); }
+      try { await B.llamar('quitar_turno_fijo_turnos', { p_id: f.id }); await hecho('Turno quitado.'); } catch (e) { alert(B.mensaje(e)); }
     } }) : null);
     abrirHoja(f ? 'Cambiar turno fijo' : 'Añadir turno fijo', form);
   }
@@ -322,7 +329,7 @@
     var vacio = sinDatos(); if (vacio) { contenido.appendChild(vacio); return; }
     var editar = puede('editar_cuadrante'), hoy = hoyClave();
     contenido.appendChild(h('h1', { texto: 'Cambios' }));
-    contenido.appendChild(h('p', { clase: 'intro', texto: 'Vacaciones, permisos, quién cubre a quién, turnos extra y días sin servicio. Timón los tiene en cuenta al contestar.' }));
+    contenido.appendChild(h('p', { clase: 'intro', texto: 'Vacaciones, permisos, quién cubre a quién, turnos extra y días sin servicio. La app los tiene en cuenta al contestar.' }));
     if (editar) contenido.appendChild(h('div', { clase: 'acciones' }, h('button', { clase: 'boton', texto: 'Apuntar un cambio', onclick: formCambio })));
     var actuales = datos.cambios.filter(function (c) { return c.hasta >= hoy; }).sort(function (a, b) { return a.desde < b.desde ? -1 : a.desde > b.desde ? 1 : 0; });
     var pasados = datos.cambios.filter(function (c) { return c.hasta < hoy; }).sort(function (a, b) { return a.desde > b.desde ? -1 : 1; });
@@ -332,7 +339,7 @@
           return h('div', { clase: 'fila' }, h('div', { clase: 'principal' }, h('span', { texto: textoCambio(c) })),
             editar && c.hasta >= hoy ? h('button', { clase: 'mini', texto: 'Anular', onclick: async function () {
               if (!confirm('¿Anular este cambio?\n\n' + textoCambio(c))) return;
-              try { await B.llamar('anular_cambio_timon', { p_id: c.id }); avisar('Cambio anulado.'); await recargar(); } catch (e) { alert(B.mensaje(e)); }
+              try { await B.llamar('anular_cambio_turnos', { p_id: c.id }); avisar('Cambio anulado.'); await recargar(); } catch (e) { alert(B.mensaje(e)); }
             } }) : null);
         }) : h('div', { clase: 'fila' }, h('span', { clase: 'nota', texto: 'Ninguno.' }))));
     }
@@ -372,7 +379,7 @@
     }
     pintarTipos(); pintarZona();
     var form = formulario([h('div', { clase: 'campo' }, h('span', { texto: 'Qué pasa' }), cajaTipos), zona], 'Apuntar', async function (fm) {
-      await B.llamar('guardar_cambio_timon', { p: { tipo: tipo, trabajador_id: valor(fm, 'persona') || null, comunidad_id: valor(fm, 'comunidad') || null,
+      await B.llamar('guardar_cambio_turnos', { p: { tipo: tipo, trabajador_id: valor(fm, 'persona') || null, comunidad_id: valor(fm, 'comunidad') || null,
         franja: valor(fm, 'franja') || null, motivo: valor(fm, 'motivo') || null, desde: valor(fm, 'desde') || null, hasta: valor(fm, 'hasta') || null } });
       await hecho('Cambio apuntado.');
     });
@@ -413,24 +420,24 @@
   }
   function pintarComunidades() {
     pintarLista('Comunidades', 'Los sitios donde trabaja su gente.', datos.comunidades, true,
-      function (p) { return B.llamar('guardar_comunidad_timon', { p: p }); }, 'Añadir comunidad');
+      function (p) { return B.llamar('guardar_comunidad_turnos', { p: p }); }, 'Añadir comunidad');
   }
   function pintarPersonas() {
-    pintarLista('Personas', 'Quién hace los turnos. Solo el nombre: Timón no necesita más datos.', datos.trabajadores, false,
-      function (p) { return B.llamar('guardar_trabajador_timon', { p: p }); }, 'Añadir persona');
+    pintarLista('Personas', 'Quién hace los turnos. Solo el nombre: la app no necesita más datos.', datos.trabajadores, false,
+      function (p) { return B.llamar('guardar_trabajador_turnos', { p: p }); }, 'Añadir persona');
   }
 
   // ---------- equipo y roles ----------
   async function pintarEquipo() {
     contenido.appendChild(h('p', { clase: 'cargando', texto: 'Cargando…' }));
     var eq;
-    try { eq = await B.llamar('equipo_timon'); } catch (e) { contenido.innerHTML = ''; contenido.appendChild(h('p', { clase: 'error', texto: B.mensaje(e) })); return; }
+    try { eq = await B.llamar('equipo_turnos'); } catch (e) { contenido.innerHTML = ''; contenido.appendChild(h('p', { clase: 'error', texto: B.mensaje(e) })); return; }
     if (pestana !== 'equipo') return;
     contenido.innerHTML = '';
     var roles = eq.roles;
     function nombreRol(id) { var r = porId(roles, id); return r ? r.nombre : 'Sin rol'; }
     contenido.appendChild(h('h1', { texto: 'Equipo' }));
-    contenido.appendChild(h('p', { clase: 'intro', texto: 'Quién entra en Timón y qué puede hacer. Cada persona entra con su correo y su contraseña.' }));
+    contenido.appendChild(h('p', { clase: 'intro', texto: 'Quién entra en la app y en el panel, y qué puede hacer. Cada persona entra con su correo y su contraseña.' }));
     contenido.appendChild(h('div', { clase: 'acciones' }, h('button', { clase: 'boton', texto: 'Dar acceso a alguien', onclick: formMiembro })));
     contenido.appendChild(h('div', { clase: 'bloque' }, eq.miembros.map(function (m) {
       return h('div', { clase: 'fila' + (m.activo ? '' : ' apagada') },
@@ -452,11 +459,11 @@
     function formMiembro() {
       abrirHoja('Dar acceso a alguien', formulario([
         campo('Nombre', entrada('nombre', '', 'text', { maxlength: 60 })),
-        campo('Correo', entrada('correo', '', 'email', { inputmode: 'email' }), 'Con este correo entrará en Timón.'),
+        campo('Correo', entrada('correo', '', 'email', { inputmode: 'email' }), 'Con este correo entrará en la app.'),
         campo('Contraseña para empezar', entrada('clave', '', 'text', { minlength: 8 }), 'Al menos 8 caracteres. Désela usted; podrá cambiarla con «He olvidado mi contraseña».'),
         campo('Rol', selector('rol', opcionesRoles()))
       ], 'Dar acceso', async function (fm) {
-        await B.llamar('alta_miembro_timon', { p_email: B.limpiarCorreo(valor(fm, 'correo')), p_nombre: valor(fm, 'nombre'), p_password: fm.elements.clave.value, p_rol: valor(fm, 'rol') });
+        await B.llamar('alta_miembro_turnos', { p_email: B.limpiarCorreo(valor(fm, 'correo')), p_nombre: valor(fm, 'nombre'), p_password: fm.elements.clave.value, p_rol: valor(fm, 'rol') });
         cerrarHoja(); avisar('Acceso creado.'); pintar();
       }));
     }
@@ -464,9 +471,9 @@
       var activo = entrada('activo', null, 'checkbox'); activo.checked = m.activo;
       abrirHoja(m.nombre, formulario([
         campo('Rol', selector('rol', opcionesRoles(), m.rol_id)),
-        h('label', { clase: 'opcion', style: 'margin-bottom:14px' }, activo, h('span', { texto: 'Puede entrar en Timón' }))
+        h('label', { clase: 'opcion', style: 'margin-bottom:14px' }, activo, h('span', { texto: 'Puede entrar' }))
       ], 'Guardar', async function (fm) {
-        await B.llamar('cambiar_miembro_timon', { p_usuario: m.id, p_rol: valor(fm, 'rol') || null, p_activo: activo.checked });
+        await B.llamar('cambiar_miembro_turnos', { p_usuario: m.id, p_rol: valor(fm, 'rol') || null, p_activo: activo.checked });
         cerrarHoja(); avisar('Guardado.'); pintar();
       }));
     }
@@ -482,10 +489,59 @@
         r ? h('label', { clase: 'opcion', style: 'margin-bottom:14px' }, activo, h('span', { texto: 'Rol en uso (si lo apaga, quien lo tenga no podrá hacer nada)' })) : null
       ], r ? 'Guardar' : 'Crear', async function (fm) {
         var permisos = Array.prototype.filter.call(fm.querySelectorAll('input[name="permiso"]'), function (c) { return c.checked; }).map(function (c) { return c.value; });
-        await B.llamar('guardar_rol_timon', { p: { id: r ? r.id : null, nombre: valor(fm, 'nombre'), permisos: permisos, activo: activo.checked } });
+        await B.llamar('guardar_rol_turnos', { p: { id: r ? r.id : null, nombre: valor(fm, 'nombre'), permisos: permisos, activo: activo.checked } });
         cerrarHoja(); avisar('Rol guardado.'); pintar();
       }));
     }
+  }
+
+  // ---------- aspecto de la app (solo el dueño) ----------
+  function pintarAspecto() {
+    var m = Object.assign({}, yo.marca || {});
+    var empresa = yo.empresa.nombre;
+    var color = M.valido(m.color) ? m.color.toUpperCase() : M.AZUL;
+    var avatar = h('span', { clase: 'avatar', 'aria-hidden': 'true' });
+    var titulo = h('strong');
+    var aviso = h('p', { clase: 'intro', hidden: true, texto: 'Es un color claro: los botones de la app usarán el azul de Turnos para que se lean bien.' });
+    var nombre = entrada('nombre', m.nombre && m.nombre !== empresa ? m.nombre : '', 'text', { maxlength: 40, placeholder: empresa });
+    var logo = entrada('logo', m.logo || '', 'url', { inputmode: 'url', placeholder: 'https://…', autocapitalize: 'none', spellcheck: 'false' });
+    var libre = entrada('color_libre', color, 'color', { 'aria-label': 'Otro color' });
+    var colores = h('div', { clase: 'colores' });
+    function vista() {
+      var actual = { nombre: nombre.value.trim() || empresa, color: color, logo: logo.value.trim() || null };
+      M.aplicar(actual, { avatar: avatar, titulo: titulo });
+      M.aplicar(yo.marca || {}, partesMarca);   // la barra sigue con lo guardado hasta guardar
+      aviso.hidden = M.contrasteBlanco(color) >= 4.5;
+      Array.prototype.forEach.call(colores.children, function (b) { b.classList.toggle('si', b.dataset.c === color); b.setAttribute('aria-pressed', String(b.dataset.c === color)); });
+    }
+    COLORES.forEach(function (c) {
+      colores.appendChild(h('button', { type: 'button', 'data-c': c[0], 'aria-label': c[1], title: c[1], style: 'background:' + c[0],
+        onclick: function () { color = c[0]; libre.value = c[0]; vista(); } }));
+    });
+    libre.addEventListener('input', function () { color = libre.value.toUpperCase(); vista(); });
+    nombre.addEventListener('input', vista);
+    logo.addEventListener('change', vista);
+    var err = h('p', { clase: 'error', hidden: true });
+    var boton = h('button', { type: 'submit', clase: 'boton ancho', texto: 'Guardar' });
+    var f = h('form', { novalidate: true }, err,
+      campo('Nombre en la app', nombre, 'Sale arriba en la app del encargado. Si lo deja vacío: ' + empresa + '.'),
+      h('div', { clase: 'campo' }, h('span', { texto: 'Color' }), colores, h('label', { clase: 'opcion' }, libre, h('span', { texto: 'Otro color' }))),
+      aviso,
+      campo('Logo (opcional)', logo, 'Dirección de la imagen, que empiece por https://. Sin logo, sale la inicial en el círculo.'),
+      boton);
+    f.addEventListener('submit', async function (ev) {
+      ev.preventDefault(); err.hidden = true; boton.disabled = true;
+      try {
+        yo.marca = await B.llamar('guardar_marca_turnos', { p: { nombre: nombre.value.trim(), color: color, logo: logo.value.trim() } });
+        ponerMarca(yo.marca); avisar('Aspecto guardado. El encargado lo verá en su próxima pregunta.');
+      } catch (e) { err.textContent = B.mensaje(e); err.hidden = false; }
+      boton.disabled = false;
+    });
+    contenido.appendChild(h('h1', { texto: 'Aspecto de la app' }));
+    contenido.appendChild(h('p', { clase: 'intro', texto: 'Así verá la app su encargado: con el nombre y el color de su empresa.' }));
+    contenido.appendChild(h('div', { clase: 'vista-previa' }, avatar, h('span', null, titulo, h('small', { texto: 'Hoy, ' + fechaLarga(hoyClave()) }))));
+    contenido.appendChild(f);
+    vista();
   }
 
   // ---------- empezar ----------

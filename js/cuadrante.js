@@ -1,5 +1,5 @@
-/* Timón · del horario fijo y los cambios guardados en la base al cuadrante de cada día.
-   Recibe lo que da public.datos_timon y devuelve la misma forma que el cuadrante de ejemplo,
+/* Turnos · del horario fijo y los cambios guardados en la base al cuadrante de cada día.
+   Recibe lo que da public.datos_turnos y devuelve la misma forma que el cuadrante de ejemplo,
    para que js/respuestas.js conteste igual con datos de verdad. Nunca inventa: si no hay
    turno guardado, no hay turno. */
 (function (raiz) {
@@ -133,5 +133,5 @@
 
   var api = { construir: construir, clave: clave, sumar: sumar, diaSemana: diaSemana, franjas: franjas, aliasDe: aliasDe };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
-  else raiz.TimonCuadrante = api;
+  else raiz.TurnosCuadrante = api;
 })(this);

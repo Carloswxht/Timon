@@ -1,6 +1,6 @@
-/* Timón · funciona aunque falle la conexión (la voz sí necesita internet). */
-var VERSION = 'timon-v0.5';
-var ARCHIVOS = ['./', 'index.html', 'css/timon.css?v=0.5', 'js/vendor/supabase-2.120.0.js', 'js/conexion.js?v=0.5', 'js/cuadrante.js?v=0.5', 'js/datos-ejemplo.js?v=0.5', 'js/respuestas.js?v=0.5', 'js/app.js?v=0.5',
+/* Turnos · funciona aunque falle la conexión (la voz sí necesita internet). */
+var VERSION = 'turnos-v0.6';
+var ARCHIVOS = ['./', 'index.html', 'css/turnos.css?v=0.6', 'js/vendor/supabase-2.120.0.js', 'js/conexion.js?v=0.6', 'js/marca.js?v=0.6', 'js/cuadrante.js?v=0.6', 'js/datos-ejemplo.js?v=0.6', 'js/respuestas.js?v=0.6', 'js/app.js?v=0.6',
   'fuentes/atkinson-400.woff2', 'fuentes/atkinson-700.woff2', 'manifest.json', 'icons/icono-192.png'];
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(VERSION).then(function (c) { return c.addAll(ARCHIVOS); }).then(function () { return self.skipWaiting(); }));

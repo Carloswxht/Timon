@@ -1,5 +1,5 @@
 // Prueba de punta a punta del panel y de la app con cuenta, sin Supabase:
-// un Supabase de mentira (entrar y llamar a funciones) que ejecuta las funciones *_timon de verdad
+// un Supabase de mentira (entrar y llamar a funciones) que ejecuta las funciones *_turnos de verdad
 // en un Postgres local, como el usuario que ha entrado (rol authenticated).
 // Uso: PGHOST=/tmp PGPORT=5433 PGUSER=postgres NODE_PATH=<carpeta con pg> CAP=<capturas> node herramientas/prueba-panel.js
 const { chromium } = require('playwright');
@@ -24,10 +24,10 @@ const jwt = (sub, email) => b64({ alg: 'HS256', typ: 'JWT' }) + '.' + b64({ sub,
 const subDe = (h) => { try { return JSON.parse(Buffer.from((h || '').replace(/^Bearer /, '').split('.')[1], 'base64url').toString()).sub; } catch (e) { return null; } };
 
 (async () => {
-  execSync('dropdb --if-exists timon_panel && createdb timon_panel');
-  for (const f of ['pruebas/base-simulada.sql', 'datos/cambios/2026-12-12-timon-base.sql']) execSync(`psql -q -X -v ON_ERROR_STOP=1 -d timon_panel -f ${f}`, { cwd: RAIZ });
-  const db = new Client({ database: 'timon_panel' }); await db.connect();
-  await db.query(`select privado.alta_empresa_timon('Conserjería Prueba', 'prueba', 'dueno@prueba.es', 'Carlos')`);
+  execSync('dropdb --if-exists turnos_panel && createdb turnos_panel');
+  for (const f of ['pruebas/base-simulada.sql', 'datos/cambios/2026-12-12-turnos-base.sql']) execSync(`psql -q -X -v ON_ERROR_STOP=1 -d turnos_panel -f ${f}`, { cwd: RAIZ });
+  const db = new Client({ database: 'turnos_panel' }); await db.connect();
+  await db.query(`select privado.alta_empresa_turnos('Conserjería Prueba', 'prueba', 'dueno@prueba.es', 'Carlos')`);
   await db.query(`update comun.usuarios set password_hash = crypt('clave-dueno-1', gen_salt('bf', 4)) where email = 'dueno@prueba.es'`);
   const llamadas = [];
 
@@ -115,14 +115,14 @@ const subDe = (h) => { try { return JSON.parse(Buffer.from((h || '').replace(/^B
     await p.click('#hoja button:has-text("Cancelar")');
   }
 
-  // 2) El encargado entra en Timón una vez y pregunta: el hueco de hoy sale.
+  // 2) El encargado entra en Turnos una vez y pregunta: el hueco de hoy sale.
   const a = await pagina('/', true);
   await a.screenshot({ path: CAP + '/a1-entrar.png' });
   await a.fill('#entrar-correo', 'encargado@prueba.es'); await a.fill('#entrar-clave', 'clave-paco-1'); await a.click('#entrar-boton'); await a.waitForTimeout(900);
-  res.saludo = (await a.locator('.burbuja.timon .texto').first().innerText());
+  res.saludo = (await a.locator('.burbuja.turnos .texto').first().innerText());
   async function preguntar(q) {
     await a.click('#microfono'); await a.evaluate((t) => window.__decir(t), q); await a.click('#microfono'); await a.waitForTimeout(700);
-    return a.$$eval('.burbuja.timon .texto', (bs) => bs[bs.length - 1].textContent);
+    return a.$$eval('.burbuja.turnos .texto', (bs) => bs[bs.length - 1].textContent);
   }
   res.antes = await preguntar('quién está hoy en los remedios por la mañana');
   await a.screenshot({ path: CAP + '/a2-respuesta.png' });
@@ -137,17 +137,33 @@ const subDe = (h) => { try { return JSON.parse(Buffer.from((h || '').replace(/^B
   res.despues = await preguntar('quién está hoy en los remedios por la mañana');
   await a.screenshot({ path: CAP + '/a3-respuesta-cambio.png' });
 
+  // 3b) El dueño pone el aspecto de su empresa; el encargado lo ve en su siguiente pregunta.
+  res.cabeceraAntes = await a.locator('.cabecera .titulo').innerText();
+  await pestana(d, 'aspecto'); await d.waitForTimeout(200);
+  await d.fill('input[name=nombre]', 'Conserjería Pérez'); await d.click('.colores button[aria-label="Granate"]');
+  await d.fill('input[name=logo]', 'http://mal.es/logo.png'); await d.click('#contenido button[type=submit]'); await d.waitForTimeout(400);
+  res.logoMal = await d.locator('#contenido .error').innerText();
+  await d.fill('input[name=logo]', ''); await d.click('#contenido button[type=submit]'); await d.waitForTimeout(500);
+  await d.screenshot({ path: CAP + '/p9-aspecto.png', fullPage: true });
+  res.barraPanel = await d.locator('.barra .marca strong').innerText();
+  await d.click('.colores button[aria-label="Granate"]');
+  await preguntar('qué huecos hay');
+  res.cabeceraDespues = { titulo: await a.locator('.cabecera .titulo').innerText(), letra: await a.locator('.cabecera .avatar').innerText(),
+    color: await a.evaluate(() => getComputedStyle(document.querySelector('.cabecera .avatar')).backgroundColor), version: await a.locator('#version').innerText() };
+  await a.screenshot({ path: CAP + '/a4-con-marca.png' });
+
   // 4) Al recargar sigue dentro (no vuelve a pedir la contraseña).
   await a.reload(); await a.waitForTimeout(900);
   res.sigueDentro = await a.locator('#entrar').isHidden();
+  res.marcaAlRecargar = await a.locator('.cabecera .titulo').innerText();
 
   // 5) El encargado en el panel: ve, pero no cambia ni ve el equipo.
   const e = await pagina('/panel/');
   await e.fill('input[name=correo]', 'encargado@prueba.es'); await e.fill('input[name=clave]', 'clave-paco-1'); await e.click('button[type=submit]'); await e.waitForTimeout(700);
   await pestana(e, 'cambios');
-  res.encargadoPanel = { apuntar: await e.locator('text=Apuntar un cambio').count(), equipo: await e.locator('#pestanas [data-p=equipo]').isVisible() };
+  res.encargadoPanel = { apuntar: await e.locator('text=Apuntar un cambio').count(), equipo: await e.locator('#pestanas [data-p=equipo]').isVisible(), aspecto: await e.locator('#pestanas [data-p=aspecto]').isVisible() };
 
-  // 6) El dueño le quita el acceso: a la siguiente pregunta, Timón le pide entrar.
+  // 6) El dueño le quita el acceso: a la siguiente pregunta, Turnos le pide entrar.
   await pestana(d, 'equipo'); await d.waitForTimeout(300);
   await d.click('.fila:has-text("Paco Encargado") button'); await d.waitForTimeout(200);
   await d.uncheck('#hoja input[name=activo]'); await d.click('#hoja button[type=submit]'); await d.waitForTimeout(500);

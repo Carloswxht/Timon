@@ -1,12 +1,12 @@
-/* Timón · conexión con la base (autonomIA Lab, Supabase).
+/* Turnos · conexión con la base (autonomIA Lab, Supabase).
    Solo la clave publicable, que es pública por diseño: la seguridad está en las funciones
-   *_timon de la base, que comprueban la cuenta, su empresa y su permiso. */
+   *_turnos de la base, que comprueban la cuenta, su empresa y su permiso. */
 (function (raiz) {
   'use strict';
   var URL_BASE = 'https://dorunbacwnkwdatfscri.supabase.co';
   var CLAVE_PUBLICABLE = 'sb_publishable_PK12CcvGBEZsFT9lsLpSIA_IsP-v8iS';
   var cliente = raiz.supabase.createClient(URL_BASE, CLAVE_PUBLICABLE, {
-    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: 'timon-sesion' }
+    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: 'turnos-sesion' }
   });
 
   // Mensajes claros para los errores de la base.
@@ -22,6 +22,7 @@
     PASSWORD_CORTA: 'La contraseña debe tener al menos 8 caracteres.',
     NOMBRE_EN_USO: 'Ya hay un rol con ese nombre.',
     YA_HAY_DATOS: 'La empresa ya tiene datos: el ejemplo solo se carga en una empresa vacía.',
+    LOGO_NO_VALIDO: 'El logo debe ser una dirección que empiece por https://',
     DEMASIADOS: 'Se ha llegado al máximo permitido.',
     DEMASIADOS_INTENTOS: 'Demasiados cambios seguidos. Espere un rato y vuelva a intentarlo.'
   };
@@ -40,5 +41,5 @@
   // El dictado añade a veces espacios o un punto al final del correo.
   function limpiarCorreo(c) { return String(c || '').trim().replace(/[\s.]+$/, '').toLowerCase(); }
 
-  raiz.TimonBase = { cliente: cliente, llamar: llamar, mensaje: mensaje, limpiarCorreo: limpiarCorreo };
+  raiz.TurnosBase = { cliente: cliente, llamar: llamar, mensaje: mensaje, limpiarCorreo: limpiarCorreo };
 })(this);

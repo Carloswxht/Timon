@@ -1,4 +1,4 @@
-/* Timón · panel del dueño. Sobrio: blanco, tinta y un solo azul. Sin degradados ni adornos. */
+/* Turnos · panel del dueño. Sobrio: blanco, tinta y un solo azul. Sin degradados ni adornos. */
 @font-face { font-family: 'Atkinson'; src: url('../fuentes/atkinson-400.woff2') format('woff2'); font-weight: 400; font-display: swap; }
 @font-face { font-family: 'Atkinson'; src: url('../fuentes/atkinson-700.woff2') format('woff2'); font-weight: 700; font-display: swap; }
 
@@ -90,3 +90,18 @@ h3 { font-size: 18px; margin: 22px 0 8px; }
 @media (min-width: 700px) { .hoja-fondo { align-items: center; } .hoja { border-radius: 18px; } }
 .aviso-flotante { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 30; background: var(--tinta); color: #fff;
   padding: 12px 18px; border-radius: 12px; max-width: calc(100% - 32px); }
+
+/* v0.6 · aspecto de cada empresa */
+.avatar.con-logo { background: #fff !important; border: 1px solid var(--linea); overflow: hidden; }
+.avatar img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.colores { display: flex; flex-wrap: wrap; gap: 10px; margin: 4px 0 8px; }
+.colores button { width: 44px; height: 44px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; padding: 0; }
+.colores button.si { border-color: var(--tinta); box-shadow: inset 0 0 0 3px #fff; }
+.vista-previa { display: flex; align-items: center; gap: 14px; background: var(--blanco); border: 1px solid var(--linea); border-radius: 14px; padding: 16px; margin: 0 0 18px; }
+.vista-previa .avatar { width: 52px; height: 52px; font-size: 26px; }
+.vista-previa strong { display: block; font-size: 22px; line-height: 1.15; }
+.vista-previa small { color: var(--suave); font-size: 15px; }
+.version { white-space: nowrap; }
+.opcion input[type=color] { width: 44px; height: 44px; padding: 0; border: 1px solid var(--linea); border-radius: 10px; background: none; flex: none; }
+.marca > span:last-child { min-width: 0; }
+.marca strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 52vw; }

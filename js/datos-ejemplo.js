@@ -1,7 +1,7 @@
-/* Timón · cuadrante de EJEMPLO (Fase 1, sin base).
+/* Turnos · cuadrante de EJEMPLO (Fase 1, sin base).
    Todo inventado: comunidades, personas y turnos. Las fechas se calculan
    a partir del día en que se abre, para que siempre haya datos.
-   En la Fase 2 esto lo dará la base (carpeta `timon`, funciones `*_timon`). */
+   En la Fase 2 esto lo dará la base (carpeta `turnos`, funciones `*_turnos`). */
 (function (raiz) {
   'use strict';
 
@@ -106,5 +106,5 @@
 
   var api = { crearCuadranteEjemplo: crearCuadranteEjemplo, clave: clave, sumarDias: sumarDias, soloDia: soloDia };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
-  else raiz.TimonDatos = api;
+  else raiz.TurnosDatos = api;
 })(this);
