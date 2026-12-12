@@ -1,0 +1,60 @@
+// Prueba de la pantalla del encargado con la voz simulada.
+// Uso: CAP=<carpeta de capturas> node herramientas/prueba-pantalla.js  (sirve el repositorio en :8765)
+const { chromium } = require('playwright');
+const http = require('http'), fs = require('fs'), path = require('path');
+const RAIZ = path.join(__dirname, '..'), CAP = process.env.CAP || '/tmp';
+const TIPOS = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.woff2': 'font/woff2' };
+const srv = http.createServer((q, r) => {
+  let f = path.join(RAIZ, decodeURIComponent(q.url.split('?')[0])); if (f.endsWith('/')) f += 'index.html';
+  fs.readFile(f, (e, d) => { if (e) { r.writeHead(404); r.end(); } else { r.writeHead(200, { 'Content-Type': TIPOS[path.extname(f)] || 'text/plain' }); r.end(d); } });
+}).listen(8765);
+
+const VOZ_SIMULADA = () => {
+  window.__oidos = []; window.__leido = [];
+  class Rec { start() { window.__rec = this; window.__arranques = (window.__arranques || 0) + 1; } stop() { setTimeout(() => this.onend && this.onend(), 10); } }
+  window.webkitSpeechRecognition = Rec; window.SpeechRecognition = Rec;
+  window.__decir = (txt, final) => { const r = window.__rec; const res = [{ 0: { transcript: txt }, isFinal: !!final, length: 1 }];
+    r.onresult({ resultIndex: 0, results: res }); };
+  window.speechSynthesis.speak = (u) => { window.__leido.push(u.text); setTimeout(() => u.onend && u.onend(), 50); };
+};
+(async () => {
+  const b = await chromium.launch();
+  const errores = [];
+  async function pagina(conVoz, hora) {
+    const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'es-ES', timezoneId: 'Europe/Madrid' });
+    if (hora) await ctx.addInitScript(`{const F=${hora};const D=Date;window.Date=class extends D{constructor(...a){super(...(a.length?a:[F]))} static now(){return F}};}`);
+    if (conVoz) await ctx.addInitScript(VOZ_SIMULADA); else await ctx.addInitScript(() => { delete window.webkitSpeechRecognition; delete window.SpeechRecognition; });
+    const p = await ctx.newPage();
+    p.on('pageerror', e => errores.push(e.message)); p.on('console', m => m.type() === 'error' && errores.push(m.text()));
+    await p.goto('http://localhost:8765/'); await p.waitForTimeout(400);
+    return p;
+  }
+  const HORA = new Date(2026, 11, 12, 10, 30).getTime();
+  const p = await pagina(true, HORA);
+  await p.screenshot({ path: CAP + '/1-inicio.png' });
+  await p.click('#microfono');
+  await p.evaluate(() => window.__decir('quién está hoy en los remedios', false));
+  await p.waitForTimeout(300);
+  await p.screenshot({ path: CAP + '/2-escuchando.png' });
+  await p.evaluate(() => { window.__decir('quién está hoy en los remedios por la tarde', true); window.__rec.onend(); }); // pausa: vuelve a escuchar solo
+  const arranques = await p.evaluate(() => window.__arranques);
+  await p.click('#microfono'); await p.waitForTimeout(700);
+  await p.screenshot({ path: CAP + '/3-respuesta.png' });
+  const textos = await p.$$eval('.burbuja', bs => bs.map(x => x.innerText.replace(/\n+/g, ' | ')));
+  await p.locator('.burbuja.timon .escuchar').last().click(); await p.waitForTimeout(20);
+  const leido = await p.evaluate(() => window.__leido);
+  await p.locator('.sugerencia').nth(1).click(); await p.waitForTimeout(700);
+  await p.screenshot({ path: CAP + '/4-huecos.png' });
+  // silencio: pulsa y vuelve a pulsar sin hablar
+  await p.click('#microfono'); await p.waitForTimeout(50); await p.click('#microfono'); await p.waitForTimeout(400);
+  const silencio = await p.$$eval('.burbuja.timon .texto', bs => bs[bs.length - 1].textContent);
+  const q = await pagina(false, HORA);
+  await q.screenshot({ path: CAP + '/5-sin-voz.png' });
+  await q.fill('#pregunta', '¿Dónde está Luis el lunes?'); await q.press('#pregunta', 'Enter'); await q.waitForTimeout(600);
+  const sinVoz = await q.$$eval('.burbuja.timon .texto', bs => bs[bs.length - 1].textContent);
+  await q.screenshot({ path: CAP + '/6-escrito.png' });
+  // tamaños mínimos de letra
+  const minLetra = await p.$$eval('.burbuja .texto, .sugerencia, .escuchar, .estado', es => Math.min(...es.map(e => parseFloat(getComputedStyle(e).fontSize))));
+  console.log(JSON.stringify({ arranques, textos, leido, silencio, sinVoz, minLetra, errores }, null, 1));
+  await b.close(); srv.close();
+})();

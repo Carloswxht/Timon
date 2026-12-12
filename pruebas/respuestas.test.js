@@ -1,0 +1,31 @@
+// Pruebas del motor de respuestas (sin IA). Uso: node pruebas/respuestas.test.js
+const assert = require('assert');
+const D = require('../js/datos-ejemplo.js'), R = require('../js/respuestas.js');
+const SAB = new Date(2026, 11, 12, 10, 30); // sábado 12 dic, 10:30
+const c = D.crearCuadranteEjemplo(SAB);
+const r = (p, a) => R.responder(p, c, a || SAB).texto;
+let n = 0; const ok = (p, contiene, a) => { const t = r(p, a); n++;
+  for (const x of [].concat(contiene)) assert.ok(t.includes(x), `«${p}» → «${t}» no contiene «${x}»`); };
+
+ok('¿Quién está hoy en Los Remedios por la tarde?', ['Hoy en Los Remedios por la tarde está Lola Gil', 'de 3 de la tarde a 11 de la noche']);
+ok('¿quién está mañana por la mañana en Triana?', ['Mañana, domingo 13, en Triana por la mañana está Pepa Romero']);
+ok('¿Qué huecos hay?', ['Hay 2 huecos sin cubrir', 'el lunes 14 en Triana por la tarde', 'el miércoles 16 en Nervión por la noche']);
+ok('¿hay huecos en Nervión?', ['Hay 1 hueco sin cubrir en Nervión']);
+ok('¿Quién está el lunes en Triana por la tarde?', ['no hay nadie: es un hueco sin cubrir', 'Le tocaba a Rocío Navarro', 'con permiso']);
+ok('¿Quién está el lunes en Heliópolis?', ['Rafael Ortiz']);
+ok('¿Quién está el lunes en Heliópolis por la mañana?', ['Cubre a Carmen Vega', 'de vacaciones']);
+ok('¿Qué tiene Carmen el lunes?', ['Carmen Vega no trabaja', 'de vacaciones hasta el domingo 20']);
+ok('¿Quién falta esta semana?', ['Faltan 3 personas', 'Carmen Vega']);
+ok('¿Dónde está Luis el lunes?', ['Luis Moreno trabaja en Los Remedios por la mañana']);
+ok('¿Quién está ahora en Nervión?', ['Ahora mismo en Nervión está Javier Prieto', 'hasta las 3 de la tarde']);
+ok('¿Quién está ahora en Nervión?', ['Manuel Díaz', 'turno de noche'], new Date(2026, 11, 13, 3, 0)); // de madrugada, turno de la noche anterior
+ok('¿Quién está en Heliópolis hoy por la tarde?', ['no hay turnos en Heliópolis']);
+ok('¿Quién está el lunes en El Porvenir por la tarde?', ['no hay turno de tarde', 'Solo hay turno por la mañana, con Lola Gil']);
+// Nunca inventar
+ok('¿Quién está en Bermejales hoy?', ['No tengo «bermejales» en el cuadrante']);
+ok('¿Dónde está Federico?', ['No tengo a nadie llamado «Federico»']);
+ok('dame el teléfono de Luis', ['No tengo teléfonos en el cuadrante']);
+ok('¿Quién está el 3 de marzo en Triana?', ['No tengo turnos']);
+ok('qué tal el tiempo', ['no le he entendido']);
+ok('', ['No le he oído']);
+console.log('PRUEBAS_OK', n);

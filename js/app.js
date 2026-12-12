@@ -1,0 +1,242 @@
+/* Timón · pantalla del encargado (Fase 1: datos de ejemplo, sin base ni IA).
+   Pulsar una vez para hablar y otra para terminar. Nada se borra ni se rompe. */
+(function () {
+  'use strict';
+
+  var ahora = new Date();
+  var cuadrante = TimonDatos.crearCuadranteEjemplo(ahora);
+  var conv = document.getElementById('conversacion');
+  var boton = document.getElementById('microfono');
+  var estado = document.getElementById('estado');
+  var formulario = document.getElementById('escribir');
+  var campo = document.getElementById('pregunta');
+
+  var SUGERENCIAS = ['¿Quién está ahora?', '¿Qué huecos hay?', '¿Quién trabaja mañana?', '¿Quién falta esta semana?'];
+
+  var ICONO_ALTAVOZ = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+  var ICONO_PARAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></svg>';
+  var ICONO_AVISO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2.5 20h19z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M12 10v4.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="17.2" r="1.3" fill="currentColor"/></svg>';
+  var ICONO_FLECHA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+  var partesFecha = TimonRespuestas.fechaCabecera(ahora).split(', ');
+  document.getElementById('dia').textContent = partesFecha[0];
+  document.getElementById('fecha').textContent = partesFecha[1];
+
+  // ---------- burbujas ----------
+  function el(etiqueta, clase, texto) {
+    var e = document.createElement(etiqueta);
+    if (clase) e.className = clase;
+    if (texto != null) e.textContent = texto;
+    return e;
+  }
+
+  function burbujaTimon(texto, opciones) {
+    opciones = opciones || {};
+    var b = el('div', 'burbuja timon' + (opciones.aviso ? ' aviso' : ''));
+    var quien = el('span', 'quien');
+    if (opciones.aviso) { quien.innerHTML = ICONO_AVISO; quien.appendChild(document.createTextNode('Atención')); }
+    else quien.textContent = 'Timón';
+    b.appendChild(quien);
+    b.appendChild(el('p', 'texto', texto));
+    var esc = el('button', 'escuchar');
+    esc.type = 'button';
+    pintarEscuchar(esc, false);
+    esc.addEventListener('click', function () { leer(texto, esc); });
+    b.appendChild(esc);
+    conv.appendChild(b);
+    return b;
+  }
+
+  function burbujaUsted(texto, porVoz) {
+    var b = el('div', 'burbuja usted');
+    b.appendChild(el('span', 'quien', porVoz ? 'Usted dijo:' : 'Usted preguntó:'));
+    b.appendChild(el('p', 'texto', '«' + texto + '»'));
+    conv.appendChild(b);
+    return b;
+  }
+
+  var bloqueSugerencias = null;
+  function ponerSugerencias() {
+    if (!bloqueSugerencias) {
+      bloqueSugerencias = el('div', 'sugerencias');
+      bloqueSugerencias.appendChild(el('p', 'titulo', 'También puede pulsar:'));
+      SUGERENCIAS.forEach(function (s) {
+        var bt = el('button', 'sugerencia');
+        bt.type = 'button';
+        bt.appendChild(el('span', '', s));
+        bt.insertAdjacentHTML('beforeend', ICONO_FLECHA);
+        bt.addEventListener('click', function () { preguntar(s, false); });
+        bloqueSugerencias.appendChild(bt);
+      });
+    }
+    conv.appendChild(bloqueSugerencias); // se mueve siempre al final
+  }
+
+  function preguntar(texto, porVoz) {
+    callar();
+    var u = burbujaUsted(texto, porVoz);
+    var r = TimonRespuestas.responder(texto, cuadrante, new Date());
+    burbujaTimon(r.texto);
+    ponerSugerencias();
+    u.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  // ---------- leer en voz alta ----------
+  var voz = null;
+  function elegirVoz() {
+    if (!('speechSynthesis' in window)) return;
+    var vs = window.speechSynthesis.getVoices();
+    voz = vs.filter(function (v) { return v.lang === 'es-ES'; })[0] ||
+          vs.filter(function (v) { return /^es/i.test(v.lang); })[0] || null;
+  }
+  if ('speechSynthesis' in window) {
+    elegirVoz();
+    window.speechSynthesis.onvoiceschanged = elegirVoz;
+  }
+
+  var botonSonando = null;
+  function pintarEscuchar(b, sonando) {
+    b.classList.toggle('sonando', sonando);
+    b.innerHTML = (sonando ? ICONO_PARAR : ICONO_ALTAVOZ) + '<span>' + (sonando ? 'Parar' : 'Escuchar') + '</span>';
+  }
+  function callar() {
+    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    if (botonSonando) { pintarEscuchar(botonSonando, false); botonSonando = null; }
+  }
+  function leer(texto, b) {
+    if (!('speechSynthesis' in window)) { estado.textContent = 'Este móvil no puede leer en voz alta.'; return; }
+    if (botonSonando === b) { callar(); return; }
+    callar();
+    var u = new SpeechSynthesisUtterance(texto.replace(/«|»/g, ''));
+    u.lang = 'es-ES';
+    if (voz) u.voice = voz;
+    u.rate = 0.92;
+    u.onend = u.onerror = function () { if (botonSonando === b) { pintarEscuchar(b, false); botonSonando = null; } };
+    botonSonando = b;
+    pintarEscuchar(b, true);
+    window.speechSynthesis.speak(u);
+  }
+
+  // ---------- escuchar (voz a texto) ----------
+  var Reconocimiento = window.SpeechRecognition || window.webkitSpeechRecognition;
+  var rec = null, escuchando = false, oidoFinal = '', oidoParcial = '', burbujaEscucha = null, limite = null, errorGrave = null;
+
+  function mostrarEscribir(motivo) {
+    formulario.hidden = false;
+    if (motivo) estado.textContent = motivo;
+  }
+
+  function pintarBoton() {
+    boton.classList.toggle('escuchando', escuchando);
+    boton.setAttribute('aria-label', escuchando ? 'Pulse para terminar' : 'Pulse para hablar');
+    if (!errorGrave) estado.textContent = escuchando ? 'Pulse para terminar' : 'Pulse para hablar';
+  }
+
+  function actualizarOido() {
+    if (!burbujaEscucha) return;
+    var t = (oidoFinal + ' ' + oidoParcial).trim();
+    burbujaEscucha.querySelector('.oido').textContent = t ? '«' + t + '»' : '';
+  }
+
+  function empezar() {
+    callar();
+    errorGrave = null;
+    oidoFinal = ''; oidoParcial = '';
+    escuchando = true;
+    burbujaEscucha = el('div', 'burbuja escuchando');
+    burbujaEscucha.appendChild(el('span', 'quien', 'Le escucho… Hable tranquilo.'));
+    burbujaEscucha.appendChild(el('p', 'oido'));
+    conv.appendChild(burbujaEscucha);
+    burbujaEscucha.scrollIntoView({ behavior: 'smooth', block: 'end' });
+    pintarBoton();
+    arrancar();
+    clearTimeout(limite);
+    limite = setTimeout(function () { if (escuchando) terminar(); }, 60000); // como mucho, un minuto
+  }
+
+  function arrancar() {
+    rec = new Reconocimiento();
+    rec.lang = 'es-ES';
+    rec.interimResults = true;
+    rec.continuous = false; // en Android, una frase cada vez y volvemos a escuchar hasta que pulse
+    rec.maxAlternatives = 1;
+    rec.onresult = function (ev) {
+      var parcial = '';
+      for (var i = ev.resultIndex; i < ev.results.length; i++) {
+        var txt = ev.results[i][0].transcript;
+        if (ev.results[i].isFinal) oidoFinal = (oidoFinal + ' ' + txt).trim();
+        else parcial += txt;
+      }
+      oidoParcial = parcial;
+      actualizarOido();
+    };
+    rec.onerror = function (ev) {
+      if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') {
+        errorGrave = 'Para hablar, el móvil tiene que dejar usar el micrófono. Mientras, puede escribir la pregunta.';
+      } else if (ev.error === 'network') {
+        errorGrave = 'Sin conexión no puedo entender la voz. Puede escribir la pregunta.';
+      } else if (ev.error === 'audio-capture') {
+        errorGrave = 'No encuentro el micrófono. Puede escribir la pregunta.';
+      }
+    };
+    rec.onend = function () {
+      if (oidoParcial) { oidoFinal = (oidoFinal + ' ' + oidoParcial).trim(); oidoParcial = ''; }
+      if (escuchando && !errorGrave) { try { arrancar(); return; } catch (e) { /* sigue abajo */ } }
+      if (escuchando) terminar();
+    };
+    try { rec.start(); } catch (e) { errorGrave = 'No he podido abrir el micrófono. Puede escribir la pregunta.'; terminar(); }
+  }
+
+  function terminar() {
+    escuchando = false;
+    clearTimeout(limite);
+    var r = rec; rec = null;
+    if (r) { r.onend = null; try { r.stop(); } catch (e) { /* ya parado */ } }
+    if (oidoParcial) { oidoFinal = (oidoFinal + ' ' + oidoParcial).trim(); oidoParcial = ''; }
+    if (burbujaEscucha) { burbujaEscucha.remove(); burbujaEscucha = null; }
+    pintarBoton();
+    if (errorGrave) {
+      burbujaTimon(errorGrave);
+      mostrarEscribir(errorGrave);
+      ponerSugerencias();
+      return;
+    }
+    var texto = oidoFinal.trim();
+    if (!texto) {
+      burbujaTimon('No le he oído bien. Pulse el botón, hable cerca del móvil y vuelva a pulsar al terminar.');
+      ponerSugerencias();
+      conv.lastChild.previousSibling.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      return;
+    }
+    preguntar(texto.charAt(0).toUpperCase() + texto.slice(1), true);
+  }
+
+  boton.addEventListener('click', function () {
+    if (!Reconocimiento) { mostrarEscribir('Este móvil no entiende la voz. Escriba la pregunta.'); campo.focus(); return; }
+    if (escuchando) terminar(); else empezar();
+  });
+
+  formulario.addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var t = campo.value.trim();
+    if (!t) { campo.focus(); return; }
+    campo.value = '';
+    campo.blur();
+    preguntar(t, false);
+  });
+
+  // ---------- al abrir: saludo y aviso de huecos ----------
+  var aviso = TimonRespuestas.avisoAlAbrir(cuadrante, ahora);
+  burbujaTimon(TimonRespuestas.saludo(ahora) + '. Pulse el botón de abajo y pregúnteme por los turnos. Por ejemplo: «¿Quién está hoy en Los Remedios por la tarde?»');
+  if (aviso.huecos) burbujaTimon(aviso.texto, { aviso: true });
+  ponerSugerencias();
+
+  if (!Reconocimiento) {
+    boton.hidden = true;
+    mostrarEscribir('Este móvil no entiende la voz.');
+  }
+
+  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    navigator.serviceWorker.register('sw.js').catch(function () { /* sin conexión no pasa nada */ });
+  }
+})();

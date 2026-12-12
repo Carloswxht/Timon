@@ -1,0 +1,17 @@
+{
+  "name": "Timón · Sus turnos, bajo su mando",
+  "short_name": "Timón",
+  "description": "Pregunte en voz alta por los turnos: Timón se lo dice y se lo lee.",
+  "lang": "es",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#141619",
+  "theme_color": "#141619",
+  "icons": [
+    { "src": "icons/icono-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icono-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icono-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
