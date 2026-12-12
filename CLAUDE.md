@@ -74,7 +74,7 @@ Las bases comunes están en `PLATAFORMA.md` (copia tal cual de la maestra de `Ca
 - 12 dic 2026: alta en el repositorio: `PLATAFORMA.md` v16 copiado tal cual de la maestra, este `CLAUDE.md` y `.gitignore` de secretos.
 
 ## Pendiente
-- Carlos: comprobar la marca en TMview (clases 9 y 42); GitHub Pages (pasos guiados) para probar la v0.2 en su móvil; fusionar el PR #1.
+- Carlos: comprobar la marca en TMview (clases 9 y 42); GitHub Pages (pasos guiados) para probar la v0.2 en su móvil (PR #1 ya fusionado).
 - Alta (pasos de `PLATAFORMA.md`): 4) carpeta `timon` en la base; 5) producto contratable en `comun`; 6) DNS `timon` → `carloswxht.github.io` en DonDominio, GitHub Pages con dominio propio y `https://timon.autonomialab.es/**` en las Redirect URLs de Supabase; 7) `marca_correo_timon` y `es_dueno_timon`; 8) registrar el producto desde `autonomialab`.
 
 ## Para llevar a las bases (desde `autonomialab`)
@@ -83,4 +83,4 @@ Las bases comunes están en `PLATAFORMA.md` (copia tal cual de la maestra de `Ca
 - Primer producto que usa la API de Claude con datos personales: la regla común podría ser «la clave de la API de IA solo como secreto de Supabase; a la IA, los datos mínimos del negocio que pregunta».
 
 ## Dónde lo dejamos (12 dic 2026)
-- Plan aprobado por Carlos («sí», modelo Haiku 5.5). **v0.2 (prototipo de la Fase 1, con su diseño) hecha** en la rama `claude/hopeful-cori-gg3ga2`, con PR a `main` esperando su «fusiónalo». Para verla en el móvil: DNS `timon` → `carloswxht.github.io` en DonDominio y GitHub Pages desde `main`. Después: sus comentarios y los cuadrantes reales (Fase 2).
+- Plan aprobado por Carlos («sí», modelo Haiku 5.5). **v0.2 (prototipo de la Fase 1, con su diseño) hecha** en la rama `claude/hopeful-cori-gg3ga2`, PR #1 fusionado en `main` el 12 dic con el «Fusiona» de Carlos. Para verla en el móvil: DNS `timon` → `carloswxht.github.io` en DonDominio y GitHub Pages desde `main`. Después: sus comentarios y los cuadrantes reales (Fase 2).
