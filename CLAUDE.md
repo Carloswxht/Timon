@@ -52,7 +52,7 @@ Las bases comunes están en `PLATAFORMA.md` (copia tal cual de la maestra de `Ca
 ## Plan por fases (propuesto el 12 dic; esperar el «sí» de Carlos en cada fase)
 - **Fase 0 · Alta:** hecho en el repositorio (bases, notas, `.gitignore`). **DNS hecho el 12 dic** (Carlos: CNAME `timon` → `carloswxht.github.io` en la zona de `autonomialab.es`). **GitHub Pages activado el 12 dic** (Carlos: `main`, `/ (root)`, dominio `timon.autonomialab.es`, «DNS check successful»; primera publicación correcta). Falta: marcar «Enforce HTTPS» cuando GitHub dé el certificado (el micrófono solo funciona con https), TMview (Carlos) y Redirect URL en Supabase.
 - **Fase 1 · Prototipo con datos de ejemplo, sin base (hecha en código el 12 dic, v0.1; falta probarla en el móvil de Carlos):** la pantalla del encargado funcionando en el móvil (micrófono, «Usted dijo», burbuja, Escuchar, preguntas sugeridas, aviso de huecos) con un cuadrante inventado en el propio archivo y respuestas calculadas sin IA. Capturas a 390 px.
-- **Fase 2 · Base y panel (hecha en código el 12 dic, v0.5; falta aplicar la base con el OK de Carlos):** carpeta `timon`, funciones `*_timon`, login de Supabase, panel del dueño con roles, la app lee de la base en cada pregunta, pruebas con dos negocios. **Pendiente de la Fase 2:** Edge Function con Claude (Haiku 5.5) para las preguntas que el motor sin IA no entienda.
+- **Fase 2 · Base y panel (hecha el 12 dic, v0.5; base aplicada en Supabase con el «sí» de Carlos):** carpeta `timon`, funciones `*_timon`, login de Supabase, panel del dueño con roles, la app lee de la base en cada pregunta, pruebas con dos negocios. **Pendiente de la Fase 2:** Edge Function con Claude (Haiku 5.5) para las preguntas que el motor sin IA no entienda.
 - **Fase 3 · Cuadrantes reales** del primer cliente y vista del dueño.
 - **Fase 4 · Panel de plataforma**, `marca_correo_timon`, `es_dueno_timon` y registro en las bases.
 - **Fase 5 · Antes del primer cliente de pago:** contrato y encargo del tratamiento, precio, plan Pro y copias.
@@ -76,7 +76,7 @@ Las bases comunes están en `PLATAFORMA.md` (copia tal cual de la maestra de `Ca
 - En el móvil de Carlos: lo que no se puede simular (permiso del micrófono, pitidos de Android al volver a escuchar, voz de lectura).
 
 ## Hecho
-- 12 dic 2026: **v0.5 (PR #4, sin fusionar): panel y base** (lo pidió Carlos: «Haz un panel… Timón los va a leer cada que le pregunten algo»; «Dueño y pon roles»). Pruebas: base con dos empresas `BASE_OK`, cuadrante 18, motor 24, pantalla y panel de punta a punta en Chromium a 390 px sin errores.
+- 12 dic 2026: **v0.5 (PR #4, fusionado con el «aplica la base y fusiona» de Carlos): panel y base**. Base aplicada en Supabase con `execute_sql` antes de fusionar: 7 tablas con RLS, 23 funciones idénticas a la copia probada (md5 de cada una), la web sin acceso a la carpeta ni a las ayudas, `anon` sin ninguna función. Empresa de prueba «Conserjería de prueba» (`conserjeria-prueba`, negocio 24) con el dueño `carloswxht+timon@gmail.com`; probado en Supabase como esa cuenta (rol Dueño, 2 roles, sin comunidades aún) (lo pidió Carlos: «Haz un panel… Timón los va a leer cada que le pregunten algo»; «Dueño y pon roles»). Pruebas: base con dos empresas `BASE_OK`, cuadrante 18, motor 24, pantalla y panel de punta a punta en Chromium a 390 px sin errores.
 - 12 dic 2026: **v0.4** (PR #3, fusionado): al pulsar para terminar, espera la frase que da el móvil (en Android llega al parar). Carlos dijo que «siempre da la misma respuesta»; falta su captura para confirmar que era esto.
 - 12 dic 2026: **v0.3**: panel del micrófono solo con el botón verde (pastillas y texto apagados, no borrados). PR #2 fusionado con el «Fusiona» de Carlos. Pruebas del motor (24) y Chromium a 390 px sin errores. Publicación: GitHub Pages activo en `timon.autonomialab.es` (DNS correcto; https pendiente del certificado).
 - 12 dic 2026: **v0.2**: pantalla rehecha según el prototipo de Carlos (claro, «T» azul, micrófono verde, pastillas), y preguntas «quién abre», «quién cierra» y «quién libra». 24 pruebas del motor y Chromium a 390 px sin errores.
@@ -84,12 +84,12 @@ Las bases comunes están en `PLATAFORMA.md` (copia tal cual de la maestra de `Ca
 - 12 dic 2026: alta en el repositorio: `PLATAFORMA.md` v16 copiado tal cual de la maestra, este `CLAUDE.md` y `.gitignore` de secretos.
 
 ## Pendiente
-- **Aplicar la base** (`datos/cambios/2026-12-12-timon-base.sql`) con el OK de Carlos, **antes** de fusionar el PR #4; después, crear su empresa de prueba (`select privado.alta_empresa_timon('Conserjería de prueba', 'conserjeria-prueba', '<su correo +timon>', 'Carlos')`) y que ponga su contraseña con «He olvidado mi contraseña» en el panel.
+- Carlos: poner su contraseña en el panel con «He olvidado mi contraseña» (cuenta `carloswxht+timon@gmail.com`), cargar el ejemplo o sus datos, dar acceso al encargado y probar la app con esa cuenta.
 - Carlos: añadir `https://timon.autonomialab.es/**` en Supabase → Authentication → URL Configuration → Redirect URLs (sin esto, el correo de «contraseña nueva» no vuelve al panel).
 - Carlos: comprobar la marca en TMview (clases 9 y 42); marcar «Enforce HTTPS» en GitHub Pages cuando salga el certificado y probar en su móvil.
 - `marca_correo_timon` (correos con la imagen de cada empresa); mientras, salen con el nombre de la empresa y los colores de autonomIA Lab.
 - La franja «ahora» del motor usa 7/15/23 fijos; si una empresa cambia sus horas, pasarle las suyas.
-- Alta (pasos de `PLATAFORMA.md`): 4) carpeta `timon` en la base (archivo hecho, falta aplicarlo); 5) producto contratable en `comun` (lo hace `alta_empresa_timon`); 6) DNS `timon` → `carloswxht.github.io` en DonDominio, GitHub Pages con dominio propio y `https://timon.autonomialab.es/**` en las Redirect URLs de Supabase; 7) `marca_correo_timon` (falta) y `es_dueno_timon` (hecha en el archivo de la base); 8) registrar el producto desde `autonomialab`.
+- Alta (pasos de `PLATAFORMA.md`): 4) carpeta `timon` en la base (aplicada el 12 dic); 5) producto contratable en `comun` (lo hace `alta_empresa_timon`); 6) DNS `timon` → `carloswxht.github.io` en DonDominio, GitHub Pages con dominio propio y `https://timon.autonomialab.es/**` en las Redirect URLs de Supabase; 7) `marca_correo_timon` (falta) y `es_dueno_timon` (hecha en el archivo de la base); 8) registrar el producto desde `autonomialab`.
 
 ## Para llevar a las bases (desde `autonomialab`)
 - **Producto nuevo: Timón** (aún sin funcionar; registrar cuando lo esté). Fila del registro: `Timón (turnos por voz)` | `Timon` | `timon` | `timon.autonomialab.es` | `_timon` | en alta (12 dic): prototipo pendiente.
@@ -97,4 +97,4 @@ Las bases comunes están en `PLATAFORMA.md` (copia tal cual de la maestra de `Ca
 - Primer producto que usa la API de Claude con datos personales: la regla común podría ser «la clave de la API de IA solo como secreto de Supabase; a la IA, los datos mínimos del negocio que pregunta».
 
 ## Dónde lo dejamos (12 dic 2026)
-- PR #1 (v0.2), #2 (v0.3) y #3 (v0.4) fusionados en `main` el 12 dic con el «Fusiona» de Carlos. **v0.5 (panel + base, PR #4) hecha y probada**, esperando su OK para aplicar la base en Supabase (primero la base, luego el PR) y crear su empresa de prueba. Después: que cargue el ejemplo o sus datos en el panel, pruebe la app con su cuenta y mande los cuadrantes reales.
+- PR #1 (v0.2), #2 (v0.3) y #3 (v0.4) fusionados en `main` el 12 dic con el «Fusiona» de Carlos. **v0.5 (panel + base, PR #4) aplicada en Supabase y fusionada** el 12 dic; empresa de prueba creada. Ahora: que cargue el ejemplo o sus datos en el panel, pruebe la app con su cuenta y mande los cuadrantes reales.
