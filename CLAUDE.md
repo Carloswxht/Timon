@@ -50,7 +50,7 @@ Las bases comunes están en `PLATAFORMA.md` (copia tal cual de la maestra de `Ca
 - **Datos personales (RGPD):** los turnos llevan nombres de trabajadores (y quizá teléfonos). La empresa cliente es la **responsable**; autonomIA Lab, **encargado del tratamiento** (contrato de encargo antes del primer cliente real). A la API de Claude se manda lo mínimo (nombres y turnos, sin DNI ni datos de salud: una baja médica se guarda como «ausencia», sin motivo). Revisar con el asesor antes de datos reales: base en Frankfurt; la API de Claude procesa fuera de la UE salvo que se configure otra cosa (comprobar opciones de residencia de datos y retención).
 
 ## Plan por fases (propuesto el 12 dic; esperar el «sí» de Carlos en cada fase)
-- **Fase 0 · Alta:** hecho en el repositorio (bases, notas, `.gitignore`). **DNS hecho el 12 dic** (Carlos: CNAME `timon` → `carloswxht.github.io` en la zona de `autonomialab.es`). Falta: TMview (Carlos), GitHub Pages (Carlos, guiado: Claude no puede activarlo, el proxy de GitHub lo rechaza) y Redirect URL en Supabase.
+- **Fase 0 · Alta:** hecho en el repositorio (bases, notas, `.gitignore`). **DNS hecho el 12 dic** (Carlos: CNAME `timon` → `carloswxht.github.io` en la zona de `autonomialab.es`). **GitHub Pages activado el 12 dic** (Carlos: `main`, `/ (root)`, dominio `timon.autonomialab.es`, «DNS check successful»; primera publicación correcta). Falta: marcar «Enforce HTTPS» cuando GitHub dé el certificado (el micrófono solo funciona con https), TMview (Carlos) y Redirect URL en Supabase.
 - **Fase 1 · Prototipo con datos de ejemplo, sin base (hecha en código el 12 dic, v0.1; falta probarla en el móvil de Carlos):** la pantalla del encargado funcionando en el móvil (micrófono, «Usted dijo», burbuja, Escuchar, preguntas sugeridas, aviso de huecos) con un cuadrante inventado en el propio archivo y respuestas calculadas sin IA. Capturas a 390 px.
 - **Fase 2 · Base y respuestas de verdad:** carpeta `timon`, funciones `*_timon`, login de Supabase, Edge Function con Claude, pruebas con dos negocios.
 - **Fase 3 · Cuadrantes reales** del primer cliente y vista del dueño.
@@ -74,7 +74,7 @@ Las bases comunes están en `PLATAFORMA.md` (copia tal cual de la maestra de `Ca
 - 12 dic 2026: alta en el repositorio: `PLATAFORMA.md` v16 copiado tal cual de la maestra, este `CLAUDE.md` y `.gitignore` de secretos.
 
 ## Pendiente
-- Carlos: comprobar la marca en TMview (clases 9 y 42); GitHub Pages (pasos guiados) para probar la v0.2 en su móvil (PR #1 ya fusionado).
+- Carlos: comprobar la marca en TMview (clases 9 y 42); marcar «Enforce HTTPS» en GitHub Pages cuando salga el certificado y probar la v0.2 en su móvil.
 - Alta (pasos de `PLATAFORMA.md`): 4) carpeta `timon` en la base; 5) producto contratable en `comun`; 6) DNS `timon` → `carloswxht.github.io` en DonDominio, GitHub Pages con dominio propio y `https://timon.autonomialab.es/**` en las Redirect URLs de Supabase; 7) `marca_correo_timon` y `es_dueno_timon`; 8) registrar el producto desde `autonomialab`.
 
 ## Para llevar a las bases (desde `autonomialab`)
@@ -83,4 +83,4 @@ Las bases comunes están en `PLATAFORMA.md` (copia tal cual de la maestra de `Ca
 - Primer producto que usa la API de Claude con datos personales: la regla común podría ser «la clave de la API de IA solo como secreto de Supabase; a la IA, los datos mínimos del negocio que pregunta».
 
 ## Dónde lo dejamos (12 dic 2026)
-- Plan aprobado por Carlos («sí», modelo Haiku 5.5). **v0.2 (prototipo de la Fase 1, con su diseño) hecha** en la rama `claude/hopeful-cori-gg3ga2`, PR #1 fusionado en `main` el 12 dic con el «Fusiona» de Carlos. Para verla en el móvil: DNS `timon` → `carloswxht.github.io` en DonDominio y GitHub Pages desde `main`. Después: sus comentarios y los cuadrantes reales (Fase 2).
+- Plan aprobado por Carlos («sí», modelo Haiku 5.5). **v0.2 (prototipo de la Fase 1, con su diseño) hecha** en la rama `claude/hopeful-cori-gg3ga2`, PR #1 fusionado en `main` el 12 dic con el «Fusiona» de Carlos. DNS y GitHub Pages hechos; esperando el certificado https para marcar «Enforce HTTPS» y probarla en el móvil. Después: sus comentarios y los cuadrantes reales (Fase 2).
