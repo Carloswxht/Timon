@@ -120,7 +120,7 @@ p, h1 { margin: 0; }
 .mando {
   background: var(--papel);
   border-top: 1px solid var(--linea);
-  padding: 14px 0 calc(14px + env(safe-area-inset-bottom));
+  padding: 18px 0 calc(18px + env(safe-area-inset-bottom));
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -177,7 +177,7 @@ p, h1 { margin: 0; }
 }
 @keyframes latido { from { transform: scale(0.92); opacity: 1; } to { transform: scale(1.18); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .microfono.escuchando::after { animation: none; } }
-.microfono[hidden] { display: none; }
+.microfono[hidden], .sugerencias[hidden], .estado[hidden] { display: none; }
 .estado { font-size: 23px; font-weight: 700; text-align: center; padding: 0 18px; }
 
 /* Escribir (si el móvil no entiende la voz) */

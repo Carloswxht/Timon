@@ -11,6 +11,10 @@
   var formulario = document.getElementById('escribir');
   var campo = document.getElementById('pregunta');
 
+  // Carlos, 12 dic: en el panel del micrófono, solo el botón verde (sin pastillas ni texto).
+  // Se dejan apagadas, no borradas, por si se quieren otra vez.
+  var MOSTRAR_SUGERENCIAS = false;
+  var MOSTRAR_ESTADO = false;
   var SUGERENCIAS = ['¿Quién trabaja hoy?', '¿Quién libra mañana?', '¿Qué huecos hay?', '¿Quién está ahora?', '¿Quién falta esta semana?'];
   var ICONO_MIC_PEQ = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
 
@@ -62,7 +66,9 @@
 
   // Preguntas rápidas: pastillas fijas encima del micrófono.
   var cajaSugerencias = document.getElementById('sugerencias');
-  SUGERENCIAS.forEach(function (txt) {
+  cajaSugerencias.hidden = !MOSTRAR_SUGERENCIAS;
+  estado.hidden = !MOSTRAR_ESTADO;
+  if (MOSTRAR_SUGERENCIAS) SUGERENCIAS.forEach(function (txt) {
     var bt = el('button', 'sugerencia', txt);
     bt.type = 'button';
     bt.addEventListener('click', function () { if (escuchando) terminar(true); preguntar(txt, false); });
@@ -102,7 +108,7 @@
     if (botonSonando) { pintarEscuchar(botonSonando, false); botonSonando = null; }
   }
   function leer(texto, b) {
-    if (!('speechSynthesis' in window)) { estado.textContent = 'Este móvil no puede leer en voz alta.'; return; }
+    if (!('speechSynthesis' in window)) { burbujaTimon('Este móvil no puede leer en voz alta.'); return; }
     if (botonSonando === b) { callar(); return; }
     callar();
     var u = new SpeechSynthesisUtterance(texto.replace(/«|»/g, ''));
@@ -119,7 +125,9 @@
   var Reconocimiento = window.SpeechRecognition || window.webkitSpeechRecognition;
   var rec = null, escuchando = false, oidoFinal = '', oidoParcial = '', burbujaEscucha = null, limite = null, errorGrave = null;
 
-  function mostrarEscribir(motivo) {
+  function mostrarEscribir(motivo, decirlo) {
+    if (decirlo && motivo && !formulario.hidden) decirlo = false; // ya se dijo
+    if (decirlo && motivo) burbujaTimon(motivo);
     formulario.hidden = false;
     if (motivo) estado.textContent = motivo;
   }
@@ -211,7 +219,7 @@
   }
 
   boton.addEventListener('click', function () {
-    if (!Reconocimiento) { mostrarEscribir('Este móvil no entiende la voz. Escriba la pregunta.'); campo.focus(); return; }
+    if (!Reconocimiento) { mostrarEscribir('Este móvil no entiende la voz. Escriba la pregunta abajo.', true); campo.focus(); return; }
     if (escuchando) terminar(); else empezar();
   });
 
@@ -232,7 +240,7 @@
 
   if (!Reconocimiento) {
     boton.hidden = true;
-    mostrarEscribir('Este móvil no entiende la voz.');
+    mostrarEscribir('Este móvil no entiende la voz. Escriba la pregunta abajo.', true);
   }
 
   if ('serviceWorker' in navigator && location.protocol === 'https:') {

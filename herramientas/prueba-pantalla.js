@@ -43,7 +43,7 @@ const VOZ_SIMULADA = () => {
   const textos = await p.$$eval('.burbuja', bs => bs.map(x => x.innerText.replace(/\n+/g, ' | ')));
   await p.locator('.burbuja.timon .escuchar').last().click(); await p.waitForTimeout(20);
   const leido = await p.evaluate(() => window.__leido);
-  await p.locator('.sugerencia').nth(1).click(); await p.waitForTimeout(700);
+  await p.click('#microfono'); await p.evaluate(() => window.__decir('qué huecos hay', true)); await p.click('#microfono'); await p.waitForTimeout(700);
   await p.screenshot({ path: CAP + '/4-huecos.png' });
   // silencio: pulsa y vuelve a pulsar sin hablar
   await p.click('#microfono'); await p.waitForTimeout(50); await p.click('#microfono'); await p.waitForTimeout(400);
@@ -54,7 +54,8 @@ const VOZ_SIMULADA = () => {
   const sinVoz = await q.$$eval('.burbuja.timon .texto', bs => bs[bs.length - 1].textContent);
   await q.screenshot({ path: CAP + '/6-escrito.png' });
   // tamaños mínimos de letra
-  const minLetra = await p.$$eval('.burbuja .texto, .sugerencia, .escuchar, .estado', es => Math.min(...es.map(e => parseFloat(getComputedStyle(e).fontSize))));
-  console.log(JSON.stringify({ arranques, textos, leido, silencio, sinVoz, minLetra, errores }, null, 1));
+  const visibles = await p.evaluate(() => ({ pastillas: !!document.querySelector('#sugerencias:not([hidden])'), estado: !!document.querySelector('#estado:not([hidden])') }));
+  const minLetra = await p.$$eval('.burbuja .texto, .escuchar', es => Math.min(...es.map(e => parseFloat(getComputedStyle(e).fontSize))));
+  console.log(JSON.stringify({ visibles, arranques, textos, leido, silencio, sinVoz, minLetra, errores }, null, 1));
   await b.close(); srv.close();
 })();

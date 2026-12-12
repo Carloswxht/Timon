@@ -26,11 +26,11 @@ Las bases comunes están en `PLATAFORMA.md` (copia tal cual de la maestra de `Ca
 - **Pulsar una vez para hablar y otra para terminar** (no mantener pulsado). Mientras escucha: «Le escucho… Hable tranquilo».
 - Enseñar siempre **«Usted dijo: …»** para que vea qué se entendió.
 - Respuestas **cortas, en frases, nunca tablas**. Trato de usted.
-- **Preguntas sugeridas en botones** (para no tener que hablar si no quiere).
+- ~~Preguntas sugeridas en botones~~: **apagadas por Carlos el 12 dic (v0.3)**: en el panel del micrófono, solo el botón verde, sin pastillas ni texto. Quedan en el código (`MOSTRAR_SUGERENCIAS = false` y `MOSTRAR_ESTADO = false` en `js/app.js`) por si se quieren otra vez.
 - **La app se adelanta:** avisa de huecos sin cubrir al abrirla.
 
 ## Diseño de la pantalla (Carlos, 12 dic: «este es el prototipo, hazlo así»)
-- **Manda el prototipo de Carlos** (captura del 12 dic): fondo claro; cabecera blanca con un círculo azul `#1F4E99` con la «T», «Timón» en negrita y «Hoy, sábado 12 de diciembre» debajo; conversación sobre beige `#F5F1EB`; respuestas en burbujas blancas sin etiqueta, con botón «Escuchar» de contorno azul; «🎙 Usted dijo» en burbuja azul suave `#DCE6F5` a la derecha; preguntas rápidas en pastillas beige que se deslizan de lado encima del micrófono; **micrófono verde `#1E7B4F` grande y redondo** con «Pulse y pregunte» debajo (al escuchar, rojo con un cuadrado y «Pulse para terminar»). Horas en cifras («de 15:00 a 23:00»), frases como «Hoy por la tarde, en Los Remedios, está …» y «Mañana sábado abre Nervión …, a las 7:00».
+- **Manda el prototipo de Carlos** (captura del 12 dic): fondo claro; cabecera blanca con un círculo azul `#1F4E99` con la «T», «Timón» en negrita y «Hoy, sábado 12 de diciembre» debajo; conversación sobre beige `#F5F1EB`; respuestas en burbujas blancas sin etiqueta, con botón «Escuchar» de contorno azul; «🎙 Usted dijo» en burbuja azul suave `#DCE6F5` a la derecha; **panel del micrófono: solo el botón verde `#1E7B4F` grande y redondo** (Carlos, 12 dic, v0.3: fuera las pastillas de encima y «Pulse y pregunte» de debajo; al escuchar, el botón se pone rojo con un cuadrado y la conversación muestra «Le escucho… Hable tranquilo»). Los avisos (sin voz, sin micrófono) salen como burbuja de Timón. Horas en cifras («de 15:00 a 23:00»), frases como «Hoy por la tarde, en Los Remedios, está …» y «Mañana sábado abre Nervión …, a las 7:00».
 - En el prototipo el título era «Turnos»; aquí va «Timón» (nombre del producto). La versión, pequeña arriba a la derecha.
 - El aviso de huecos al abrir va en una burbuja ámbar con «Atención».
 
@@ -57,7 +57,7 @@ Las bases comunes están en `PLATAFORMA.md` (copia tal cual de la maestra de `Ca
 - **Fase 4 · Panel de plataforma**, `marca_correo_timon`, `es_dueno_timon` y registro en las bases.
 - **Fase 5 · Antes del primer cliente de pago:** contrato y encargo del tratamiento, precio, plan Pro y copias.
 
-## Cómo está hecho (v0.2)
+## Cómo está hecho (v0.3)
 - Páginas fijas sin frameworks ni build: `index.html`, `css/timon.css`, `js/datos-ejemplo.js` (cuadrante inventado: 5 comunidades de Sevilla, 10 personas, turnos de mañana 7–15, tarde 15–23 y noche 23–7; las fechas salen del día en que se abre: siempre 2 huecos y 3 ausencias en los próximos días), `js/respuestas.js` (entiende la pregunta y contesta sin IA; nunca inventa) y `js/app.js` (pantalla, voz y lectura). `manifest.json`, `sw.js` (primero la red, si no la copia), `icons/` (de `herramientas/iconos.js`), `fuentes/` (Atkinson Hyperlegible 400 y 700, licencia OFL), `CNAME` (`timon.autonomialab.es`) y `.nojekyll`.
 - **Voz:** `SpeechRecognition` en `es-ES`, una frase cada vez (`continuous = false`) y vuelve a escuchar sola hasta que se pulsa otra vez o pasa un minuto (en Android, `continuous = true` repite palabras). Sin reconocimiento de voz (o sin permiso de micrófono, o sin conexión): aparece «Escriba su pregunta». Leer: `speechSynthesis`, voz `es-ES`, velocidad 0,92; el botón pasa a «Parar».
 - Horas en cifras, como en el prototipo (en la v0.1 iban «de 3 de la tarde a 11 de la noche» porque la Atkinson tacha el cero; Carlos prefirió su prototipo).
@@ -69,6 +69,7 @@ Las bases comunes están en `PLATAFORMA.md` (copia tal cual de la maestra de `Ca
 - En el móvil de Carlos: lo que no se puede simular (permiso del micrófono, pitidos de Android al volver a escuchar, voz de lectura).
 
 ## Hecho
+- 12 dic 2026: **v0.3**: panel del micrófono solo con el botón verde (pastillas y texto apagados, no borrados). Pruebas del motor (24) y Chromium a 390 px sin errores. Publicación: GitHub Pages activo en `timon.autonomialab.es` (DNS correcto; https pendiente del certificado).
 - 12 dic 2026: **v0.2**: pantalla rehecha según el prototipo de Carlos (claro, «T» azul, micrófono verde, pastillas), y preguntas «quién abre», «quién cierra» y «quién libra». 24 pruebas del motor y Chromium a 390 px sin errores.
 - 12 dic 2026: **v0.1, prototipo de la Fase 1** (pantalla del encargado con datos de ejemplo, sin base ni IA). Probado con 20 preguntas automáticas y en Chromium a 390 px sin errores.
 - 12 dic 2026: alta en el repositorio: `PLATAFORMA.md` v16 copiado tal cual de la maestra, este `CLAUDE.md` y `.gitignore` de secretos.
