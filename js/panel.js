@@ -103,7 +103,7 @@
 
   // ---------- entrar ----------
   function pantallaEntrar(mensajeInicial) {
-    $('pestanas').hidden = true; $('salir').hidden = true; $('empresa').textContent = 'Panel de TurnoPro';
+    $('pestanas').hidden = true; $('salir').hidden = true; $('empresa').textContent = 'de autonomIA Lab';
     var err = h('p', { clase: 'error', hidden: !mensajeInicial, texto: mensajeInicial || '' });
     var correo = entrada('correo', '', 'email', { autocomplete: 'username', inputmode: 'email' });
     var clave = entrada('clave', '', 'password', { autocomplete: 'current-password' });
@@ -124,7 +124,7 @@
       err.hidden = true; avisar('Le hemos enviado un correo para poner una contraseña nueva.');
     } });
     contenido.innerHTML = '';
-    contenido.appendChild(h('div', { clase: 'entrar' }, h('h1', { texto: 'Panel de TurnoPro' }),
+    contenido.appendChild(h('div', { clase: 'entrar' }, h('h1', { texto: 'Panel de Turnos' }),
       h('p', { clase: 'intro', texto: 'Comunidades, personas, horarios y cambios de su empresa.' }), f, olvido));
   }
 
@@ -159,7 +159,7 @@
     if (!s.data.session) return pantallaEntrar();
     try { yo = await B.llamar('yo_turnopro'); } catch (e) { return pantallaEntrar(B.mensaje(e)); }
     $('salir').hidden = false;
-    if (!yo || yo.otra_cuenta) { contenido.innerHTML = ''; contenido.appendChild(h('p', { clase: 'error', texto: 'Esta cuenta no es de TurnoPro.' })); return; }
+    if (!yo || yo.otra_cuenta) { contenido.innerHTML = ''; contenido.appendChild(h('p', { clase: 'error', texto: 'Esta cuenta no es de esta app.' })); return; }
     if (!yo.activo) { contenido.innerHTML = ''; contenido.appendChild(h('p', { clase: 'error', texto: B.mensaje('CUENTA_DESACTIVADA') })); return; }
     ponerMarca(yo.marca);
     $('empresa').textContent = 'Panel · ' + yo.nombre;
@@ -167,7 +167,7 @@
     if (!puede('ver_cuadrante') && !puede('editar_cuadrante') && !puede('gestionar_equipo')) {
       contenido.innerHTML = '';
       contenido.appendChild(h('div', { clase: 'entrar' }, h('h1', { texto: 'Su cuenta es para preguntar' }),
-        h('p', { clase: 'intro', texto: 'Abra TurnoPro y pregunte en voz alta por los turnos.' }), h('a', { clase: 'boton ancho', href: '../', texto: 'Abrir TurnoPro' })));
+        h('p', { clase: 'intro', texto: 'Abra la app y pregunte en voz alta por los turnos.' }), h('a', { clase: 'boton ancho', href: '../', texto: 'Abrir la app' })));
       return;
     }
     $('pestanas').hidden = false;
@@ -329,7 +329,7 @@
     var vacio = sinDatos(); if (vacio) { contenido.appendChild(vacio); return; }
     var editar = puede('editar_cuadrante'), hoy = hoyClave();
     contenido.appendChild(h('h1', { texto: 'Cambios' }));
-    contenido.appendChild(h('p', { clase: 'intro', texto: 'Vacaciones, permisos, quién cubre a quién, turnos extra y días sin servicio. TurnoPro los tiene en cuenta al contestar.' }));
+    contenido.appendChild(h('p', { clase: 'intro', texto: 'Vacaciones, permisos, quién cubre a quién, turnos extra y días sin servicio. La app los tiene en cuenta al contestar.' }));
     if (editar) contenido.appendChild(h('div', { clase: 'acciones' }, h('button', { clase: 'boton', texto: 'Apuntar un cambio', onclick: formCambio })));
     var actuales = datos.cambios.filter(function (c) { return c.hasta >= hoy; }).sort(function (a, b) { return a.desde < b.desde ? -1 : a.desde > b.desde ? 1 : 0; });
     var pasados = datos.cambios.filter(function (c) { return c.hasta < hoy; }).sort(function (a, b) { return a.desde > b.desde ? -1 : 1; });
@@ -423,7 +423,7 @@
       function (p) { return B.llamar('guardar_comunidad_turnopro', { p: p }); }, 'Añadir comunidad');
   }
   function pintarPersonas() {
-    pintarLista('Personas', 'Quién hace los turnos. Solo el nombre: TurnoPro no necesita más datos.', datos.trabajadores, false,
+    pintarLista('Personas', 'Quién hace los turnos. Solo el nombre: la app no necesita más datos.', datos.trabajadores, false,
       function (p) { return B.llamar('guardar_trabajador_turnopro', { p: p }); }, 'Añadir persona');
   }
 
@@ -437,7 +437,7 @@
     var roles = eq.roles;
     function nombreRol(id) { var r = porId(roles, id); return r ? r.nombre : 'Sin rol'; }
     contenido.appendChild(h('h1', { texto: 'Equipo' }));
-    contenido.appendChild(h('p', { clase: 'intro', texto: 'Quién entra en TurnoPro y qué puede hacer. Cada persona entra con su correo y su contraseña.' }));
+    contenido.appendChild(h('p', { clase: 'intro', texto: 'Quién entra en la app y en el panel, y qué puede hacer. Cada persona entra con su correo y su contraseña.' }));
     contenido.appendChild(h('div', { clase: 'acciones' }, h('button', { clase: 'boton', texto: 'Dar acceso a alguien', onclick: formMiembro })));
     contenido.appendChild(h('div', { clase: 'bloque' }, eq.miembros.map(function (m) {
       return h('div', { clase: 'fila' + (m.activo ? '' : ' apagada') },
@@ -459,7 +459,7 @@
     function formMiembro() {
       abrirHoja('Dar acceso a alguien', formulario([
         campo('Nombre', entrada('nombre', '', 'text', { maxlength: 60 })),
-        campo('Correo', entrada('correo', '', 'email', { inputmode: 'email' }), 'Con este correo entrará en TurnoPro.'),
+        campo('Correo', entrada('correo', '', 'email', { inputmode: 'email' }), 'Con este correo entrará en la app.'),
         campo('Contraseña para empezar', entrada('clave', '', 'text', { minlength: 8 }), 'Al menos 8 caracteres. Désela usted; podrá cambiarla con «He olvidado mi contraseña».'),
         campo('Rol', selector('rol', opcionesRoles()))
       ], 'Dar acceso', async function (fm) {
@@ -471,7 +471,7 @@
       var activo = entrada('activo', null, 'checkbox'); activo.checked = m.activo;
       abrirHoja(m.nombre, formulario([
         campo('Rol', selector('rol', opcionesRoles(), m.rol_id)),
-        h('label', { clase: 'opcion', style: 'margin-bottom:14px' }, activo, h('span', { texto: 'Puede entrar en TurnoPro' }))
+        h('label', { clase: 'opcion', style: 'margin-bottom:14px' }, activo, h('span', { texto: 'Puede entrar' }))
       ], 'Guardar', async function (fm) {
         await B.llamar('cambiar_miembro_turnopro', { p_usuario: m.id, p_rol: valor(fm, 'rol') || null, p_activo: activo.checked });
         cerrarHoja(); avisar('Guardado.'); pintar();
@@ -502,7 +502,7 @@
     var color = M.valido(m.color) ? m.color.toUpperCase() : M.AZUL;
     var avatar = h('span', { clase: 'avatar', 'aria-hidden': 'true' });
     var titulo = h('strong');
-    var aviso = h('p', { clase: 'intro', hidden: true, texto: 'Es un color claro: los botones de la app usarán el azul de TurnoPro para que se lean bien.' });
+    var aviso = h('p', { clase: 'intro', hidden: true, texto: 'Es un color claro: los botones de la app usarán el azul de Turnos para que se lean bien.' });
     var nombre = entrada('nombre', m.nombre && m.nombre !== empresa ? m.nombre : '', 'text', { maxlength: 40, placeholder: empresa });
     var logo = entrada('logo', m.logo || '', 'url', { inputmode: 'url', placeholder: 'https://…', autocapitalize: 'none', spellcheck: 'false' });
     var libre = entrada('color_libre', color, 'color', { 'aria-label': 'Otro color' });

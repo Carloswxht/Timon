@@ -9,7 +9,7 @@
   var cuadrante = null;      // lo último que se leyó
   var modo = null;           // 'cuenta' (datos de la base) o 'ejemplo'
   var B = window.TurnoProBase, CU = window.TurnoProCuadrante, M = window.TurnoProMarca;
-  var PRODUCTO = 'TurnoPro';
+  var PRODUCTO = 'Turnos';   // «Turnos, de autonomIA Lab» (Carlos, 12 dic)
   var conv = document.getElementById('conversacion');
   var boton = document.getElementById('microfono');
   var estado = document.getElementById('estado');
@@ -314,7 +314,7 @@
     callar();
     if (escuchando) terminar(true);
     conv.hidden = true; mando.hidden = true; entrar.hidden = false;
-    version.textContent = PRODUCTO + ' · v' + VERSION;
+    version.textContent = PRODUCTO + ' de autonomIA Lab · v' + VERSION;
     var err = document.getElementById('entrar-error');
     err.textContent = motivo || ''; err.hidden = !motivo;
   }
@@ -340,7 +340,7 @@
     modo = m;
     entrar.hidden = true; conv.hidden = false; mando.hidden = false;
     conv.innerHTML = '';
-    version.textContent = (modo === 'ejemplo' ? 'Ejemplo · ' : '') + PRODUCTO + ' · v' + VERSION;
+    version.textContent = (modo === 'ejemplo' ? 'Ejemplo · ' : '') + PRODUCTO + ' de autonomIA Lab · v' + VERSION;
     if (modo === 'ejemplo') marcaProducto();
     refrescar().then(function () {
       ahora = new Date();
@@ -364,7 +364,7 @@
     B.cliente.auth.getSession().then(function (s) {
       if (!s.data.session) return pantallaEntrar();
       return B.llamar('yo_turnopro').then(function (yo) {
-        if (!yo || yo.otra_cuenta) { M.olvidar(); marcaProducto(); return B.cliente.auth.signOut().then(function () { pantallaEntrar('Esta cuenta no es de ' + PRODUCTO + '.'); }); }
+        if (!yo || yo.otra_cuenta) { M.olvidar(); marcaProducto(); return B.cliente.auth.signOut().then(function () { pantallaEntrar('Esta cuenta no es de esta app.'); }); }
         ponerMarca(yo.marca, true);
         if (!yo.activo) return pantallaEntrar(B.mensaje('CUENTA_DESACTIVADA'));
         if (!yo.es_dueno && (yo.permisos || []).indexOf('preguntar') < 0) return pantallaEntrar('Esta cuenta no tiene permiso para preguntar.');

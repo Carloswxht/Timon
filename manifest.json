@@ -1,7 +1,7 @@
 {
-  "name": "TurnoPro · Sus turnos, bajo su mando",
-  "short_name": "TurnoPro",
-  "description": "Pregunte en voz alta por los turnos: TurnoPro se lo dice y se lo lee.",
+  "name": "Turnos · autonomIA Lab",
+  "short_name": "Turnos",
+  "description": "Pregunte en voz alta por los turnos: la app se lo dice y se lo lee.",
   "lang": "es",
   "start_url": "./",
   "scope": "./",

@@ -1,5 +1,5 @@
 /* TurnoPro · aspecto de cada empresa (nombre, color y logo), guardado en la base por el dueño.
-   La app del encargado y el panel llevan el nombre y el color de la empresa; TurnoPro, pequeño.
+   La app del encargado y el panel llevan el nombre y el color de la empresa; «Turnos de autonomIA Lab», pequeño.
    Se guarda una copia en el móvil para que al abrir salga ya con su aspecto. */
 (function (raiz) {
   'use strict';
