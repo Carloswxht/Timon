@@ -11,10 +11,10 @@ const srv = http.createServer((q, r) => {
 
 const VOZ_SIMULADA = () => {
   window.__oidos = []; window.__leido = [];
-  class Rec { start() { window.__rec = this; window.__arranques = (window.__arranques || 0) + 1; } stop() { setTimeout(() => this.onend && this.onend(), 10); } }
+  class Rec { start() { window.__rec = this; window.__arranques = (window.__arranques || 0) + 1; } stop() { setTimeout(() => { if (this.__pend && this.onresult) this.onresult({ resultIndex: 0, results: [{ 0: { transcript: this.__pend }, isFinal: true, length: 1 }] }); this.onend && this.onend(); }, 300); } abort() {} }
   window.webkitSpeechRecognition = Rec; window.SpeechRecognition = Rec;
   window.__decir = (txt, final) => { const r = window.__rec; const res = [{ 0: { transcript: txt }, isFinal: !!final, length: 1 }];
-    r.onresult({ resultIndex: 0, results: res }); };
+    r.__pend = final ? null : txt; r.onresult({ resultIndex: 0, results: res }); };
   window.speechSynthesis.speak = (u) => { window.__leido.push(u.text); setTimeout(() => u.onend && u.onend(), 50); };
 };
 (async () => {
@@ -45,6 +45,9 @@ const VOZ_SIMULADA = () => {
   const leido = await p.evaluate(() => window.__leido);
   await p.click('#microfono'); await p.evaluate(() => window.__decir('qué huecos hay', true)); await p.click('#microfono'); await p.waitForTimeout(700);
   await p.screenshot({ path: CAP + '/4-huecos.png' });
+  // como en Android: solo llega lo parcial y la frase buena llega al parar
+  await p.click('#microfono'); await p.evaluate(() => window.__decir('quién abre mañana', false)); await p.click('#microfono'); await p.waitForTimeout(700);
+  const android = await p.$$eval('.burbuja.timon .texto', bs => bs[bs.length - 1].textContent);
   // silencio: pulsa y vuelve a pulsar sin hablar
   await p.click('#microfono'); await p.waitForTimeout(50); await p.click('#microfono'); await p.waitForTimeout(400);
   const silencio = await p.$$eval('.burbuja.timon .texto', bs => bs[bs.length - 1].textContent);
@@ -56,6 +59,6 @@ const VOZ_SIMULADA = () => {
   // tamaños mínimos de letra
   const visibles = await p.evaluate(() => ({ pastillas: !!document.querySelector('#sugerencias:not([hidden])'), estado: !!document.querySelector('#estado:not([hidden])') }));
   const minLetra = await p.$$eval('.burbuja .texto, .escuchar', es => Math.min(...es.map(e => parseFloat(getComputedStyle(e).fontSize))));
-  console.log(JSON.stringify({ visibles, arranques, textos, leido, silencio, sinVoz, minLetra, errores }, null, 1));
+  console.log(JSON.stringify({ visibles, android, arranques, textos, leido, silencio, sinVoz, minLetra, errores }, null, 1));
   await b.close(); srv.close();
 })();

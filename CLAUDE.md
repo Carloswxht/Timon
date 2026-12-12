@@ -69,7 +69,7 @@ Las bases comunes están en `PLATAFORMA.md` (copia tal cual de la maestra de `Ca
 - En el móvil de Carlos: lo que no se puede simular (permiso del micrófono, pitidos de Android al volver a escuchar, voz de lectura).
 
 ## Hecho
-- 12 dic 2026: **v0.3**: panel del micrófono solo con el botón verde (pastillas y texto apagados, no borrados). Pruebas del motor (24) y Chromium a 390 px sin errores. Publicación: GitHub Pages activo en `timon.autonomialab.es` (DNS correcto; https pendiente del certificado).
+- 12 dic 2026: **v0.3**: panel del micrófono solo con el botón verde (pastillas y texto apagados, no borrados). PR #2 fusionado con el «Fusiona» de Carlos. Pruebas del motor (24) y Chromium a 390 px sin errores. Publicación: GitHub Pages activo en `timon.autonomialab.es` (DNS correcto; https pendiente del certificado).
 - 12 dic 2026: **v0.2**: pantalla rehecha según el prototipo de Carlos (claro, «T» azul, micrófono verde, pastillas), y preguntas «quién abre», «quién cierra» y «quién libra». 24 pruebas del motor y Chromium a 390 px sin errores.
 - 12 dic 2026: **v0.1, prototipo de la Fase 1** (pantalla del encargado con datos de ejemplo, sin base ni IA). Probado con 20 preguntas automáticas y en Chromium a 390 px sin errores.
 - 12 dic 2026: alta en el repositorio: `PLATAFORMA.md` v16 copiado tal cual de la maestra, este `CLAUDE.md` y `.gitignore` de secretos.
@@ -84,4 +84,4 @@ Las bases comunes están en `PLATAFORMA.md` (copia tal cual de la maestra de `Ca
 - Primer producto que usa la API de Claude con datos personales: la regla común podría ser «la clave de la API de IA solo como secreto de Supabase; a la IA, los datos mínimos del negocio que pregunta».
 
 ## Dónde lo dejamos (12 dic 2026)
-- Plan aprobado por Carlos («sí», modelo Haiku 5.5). **v0.2 (prototipo de la Fase 1, con su diseño) hecha** en la rama `claude/hopeful-cori-gg3ga2`, PR #1 fusionado en `main` el 12 dic con el «Fusiona» de Carlos. DNS y GitHub Pages hechos; esperando el certificado https para marcar «Enforce HTTPS» y probarla en el móvil. Después: sus comentarios y los cuadrantes reales (Fase 2).
+- Plan aprobado por Carlos («sí», modelo Haiku 5.5). **v0.2 (prototipo de la Fase 1, con su diseño) hecha** en la rama `claude/hopeful-cori-gg3ga2`, PR #1 (v0.2) y PR #2 (v0.3) fusionados en `main` el 12 dic con el «Fusiona» de Carlos. DNS y GitHub Pages hechos; esperando el certificado https para marcar «Enforce HTTPS» y probarla en el móvil. Después: sus comentarios y los cuadrantes reales (Fase 2).
