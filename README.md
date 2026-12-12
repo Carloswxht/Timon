@@ -1,2 +1,2 @@
-# Timon
-Timón · asistente de turnos por voz (autonomIA Lab)
+# TurnoPro
+TurnoPro · asistente de turnos por voz (autonomIA Lab)

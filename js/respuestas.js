@@ -1,4 +1,4 @@
-/* Timón · respuestas SIN IA (Fase 1).
+/* TurnoPro · respuestas SIN IA (Fase 1).
    Entiende las preguntas más frecuentes del encargado y contesta SOLO con lo
    que hay en el cuadrante. Nunca inventa: si no está, lo dice.
    En la Fase 2 esto seguirá contestando lo frecuente (rápido y gratis) y la
@@ -489,5 +489,5 @@
 
   var api = { responder: responder, interpretar: function (p, c, a) { return interpretar(p, new Cuadrante(c), a || new Date()); }, avisoAlAbrir: avisoAlAbrir, saludo: saludo, fechaCabecera: fechaCabecera, norm: norm, NO_LO_TENGO: NO_LO_TENGO };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
-  else raiz.TimonRespuestas = api;
+  else raiz.TurnoProRespuestas = api;
 })(this);

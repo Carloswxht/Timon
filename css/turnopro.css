@@ -1,4 +1,4 @@
-/* Timón · pantalla del encargado, según el prototipo aprobado por Carlos (12 dic):
+/* TurnoPro · pantalla del encargado, según el prototipo aprobado por Carlos (12 dic):
    claro, cabecera con la «T» azul, burbujas blancas, «Usted dijo» en azul suave,
    preguntas en pastillas y micrófono verde grande. */
 @font-face { font-family: 'Atkinson Hyperlegible'; src: url('../fuentes/atkinson-400.woff2') format('woff2'); font-weight: 400; font-display: swap; }
@@ -85,7 +85,7 @@ p, h1 { margin: 0; }
   gap: 16px;
 }
 .burbuja { max-width: 92%; padding: 18px 20px; border-radius: 24px; font-size: 23px; }
-.burbuja.timon { align-self: flex-start; background: var(--papel); border: 1px solid var(--linea); }
+.burbuja.turnopro { align-self: flex-start; background: var(--papel); border: 1px solid var(--linea); }
 .burbuja.usted { align-self: flex-end; background: var(--azul-suave); max-width: 88%; }
 .burbuja.usted .quien {
   display: flex; align-items: center; gap: 6px;
@@ -216,3 +216,10 @@ p, h1 { margin: 0; }
 .entrar-boton:disabled { opacity: .6; }
 .entrar-error { font-size: 21px; color: #A3261C; background: #FBEDEB; border-radius: 12px; padding: 12px 14px; margin: 0 0 18px; }
 .entrar-ejemplo { display: block; margin: 26px auto 0; border: 0; background: none; color: #1F4E99; font: inherit; font-size: 21px; font-weight: 700; text-decoration: underline; cursor: pointer; padding: 10px; }
+
+/* v0.6 · aspecto de cada empresa: su logo (si lo tiene) dentro del círculo. */
+.avatar.con-logo { background: #fff !important; border: 1px solid #E4E1DA; overflow: hidden; }
+.avatar img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.titulo { overflow-wrap: anywhere; }
+.cabecera { padding-top: calc(28px + env(safe-area-inset-top)); }
+.version { top: calc(6px + env(safe-area-inset-top)); white-space: nowrap; }

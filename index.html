@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Timón · Sus turnos, bajo su mando</title>
-<meta name="description" content="Timón: pregunte en voz alta por los turnos y se lo dice y se lo lee.">
+<title>TurnoPro · Sus turnos, bajo su mando</title>
+<meta name="description" content="TurnoPro: pregunte en voz alta por los turnos y se lo dice y se lo lee.">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#FFFFFF">
 <link rel="manifest" href="manifest.json">
@@ -12,22 +12,22 @@
 <link rel="apple-touch-icon" href="icons/icono-180.png">
 <link rel="preload" href="fuentes/atkinson-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fuentes/atkinson-700.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/timon.css?v=0.5">
+<link rel="stylesheet" href="css/turnopro.css?v=0.6">
 </head>
 <body>
 <div class="app">
   <header class="cabecera">
     <div class="avatar" aria-hidden="true">T</div>
     <div class="cabecera-textos">
-      <h1 class="titulo">Timón</h1>
+      <h1 class="titulo">TurnoPro</h1>
       <p class="fecha" id="fecha"></p>
     </div>
-    <p class="version" id="version">v0.5</p>
+    <p class="version" id="version">TurnoPro · v0.6</p>
   </header>
 
   <section class="entrar" id="entrar" hidden>
-    <h2 class="entrar-titulo">Entrar en Timón</h2>
-    <p class="entrar-texto">Solo la primera vez. Después, Timón se queda abierto en este móvil.</p>
+    <h2 class="entrar-titulo">Entrar</h2>
+    <p class="entrar-texto">Solo la primera vez. Después, se queda abierto en este móvil.</p>
     <form id="entrar-form" novalidate>
       <p class="entrar-error" id="entrar-error" role="alert" hidden></p>
       <label class="entrar-campo">Correo
@@ -64,10 +64,11 @@
 </div>
 
 <script src="js/vendor/supabase-2.120.0.js"></script>
-<script src="js/conexion.js?v=0.5"></script>
-<script src="js/cuadrante.js?v=0.5"></script>
-<script src="js/datos-ejemplo.js?v=0.5"></script>
-<script src="js/respuestas.js?v=0.5"></script>
-<script src="js/app.js?v=0.5"></script>
+<script src="js/conexion.js?v=0.6"></script>
+<script src="js/marca.js?v=0.6"></script>
+<script src="js/cuadrante.js?v=0.6"></script>
+<script src="js/datos-ejemplo.js?v=0.6"></script>
+<script src="js/respuestas.js?v=0.6"></script>
+<script src="js/app.js?v=0.6"></script>
 </body>
 </html>

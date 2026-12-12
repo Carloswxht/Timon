@@ -3,19 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Timón · Panel</title>
+<title>TurnoPro · Panel</title>
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#FFFFFF">
 <link rel="icon" href="../icons/icono-192.png">
 <link rel="apple-touch-icon" href="../icons/icono-180.png">
 <link rel="preload" href="../fuentes/atkinson-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../fuentes/atkinson-700.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../css/panel.css?v=0.5">
+<link rel="stylesheet" href="../css/panel.css?v=0.6">
 </head>
 <body>
 <header class="barra">
-  <div class="marca"><span class="avatar" aria-hidden="true">T</span><span><strong>Timón</strong><small id="empresa">Panel</small></span></div>
-  <div class="barra-der"><span class="version">v0.5</span><button type="button" class="enlace" id="salir" hidden>Salir</button></div>
+  <div class="marca"><span class="avatar" aria-hidden="true">T</span><span><strong>TurnoPro</strong><small id="empresa">Panel de TurnoPro</small></span></div>
+  <div class="barra-der"><span class="version">TurnoPro v0.6</span><button type="button" class="enlace" id="salir" hidden>Salir</button></div>
 </header>
 
 <nav class="pestanas" id="pestanas" hidden>
@@ -25,6 +25,7 @@
   <button type="button" data-p="comunidades">Comunidades</button>
   <button type="button" data-p="personas">Personas</button>
   <button type="button" data-p="equipo" hidden>Equipo</button>
+  <button type="button" data-p="aspecto" hidden>Aspecto</button>
 </nav>
 
 <main class="contenido" id="contenido">
@@ -40,8 +41,9 @@
 <div class="aviso-flotante" id="aviso" role="status" hidden></div>
 
 <script src="../js/vendor/supabase-2.120.0.js"></script>
-<script src="../js/conexion.js?v=0.5"></script>
-<script src="../js/cuadrante.js?v=0.5"></script>
-<script src="../js/panel.js?v=0.5"></script>
+<script src="../js/conexion.js?v=0.6"></script>
+<script src="../js/marca.js?v=0.6"></script>
+<script src="../js/cuadrante.js?v=0.6"></script>
+<script src="../js/panel.js?v=0.6"></script>
 </body>
 </html>

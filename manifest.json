@@ -1,7 +1,7 @@
 {
-  "name": "Timón · Sus turnos, bajo su mando",
-  "short_name": "Timón",
-  "description": "Pregunte en voz alta por los turnos: Timón se lo dice y se lo lee.",
+  "name": "TurnoPro · Sus turnos, bajo su mando",
+  "short_name": "TurnoPro",
+  "description": "Pregunte en voz alta por los turnos: TurnoPro se lo dice y se lo lee.",
   "lang": "es",
   "start_url": "./",
   "scope": "./",
