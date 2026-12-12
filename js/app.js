@@ -187,21 +187,46 @@
     };
     rec.onend = function () {
       if (oidoParcial) { oidoFinal = (oidoFinal + ' ' + oidoParcial).trim(); oidoParcial = ''; }
+      if (cerrando) { contestar(); return; } // ya pulsó para terminar: ahora sí llega lo último que oyó
       if (escuchando && !errorGrave) { try { arrancar(); return; } catch (e) { /* sigue abajo */ } }
       if (escuchando) terminar();
     };
     try { rec.start(); } catch (e) { errorGrave = 'No he podido abrir el micrófono. Puede escribir la pregunta.'; terminar(); }
   }
 
+  // Al pulsar para terminar no se corta en seco: en Android la frase entendida llega
+  // justo al parar, así que se espera a que el móvil la dé (como mucho 2,5 s).
+  var cerrando = false, esperaCierre = null;
   function terminar(sinPreguntar) {
+    if (cerrando) return;
     escuchando = false;
     clearTimeout(limite);
-    var r = rec; rec = null;
-    if (r) { r.onend = null; try { r.stop(); } catch (e) { /* ya parado */ } }
-    if (oidoParcial) { oidoFinal = (oidoFinal + ' ' + oidoParcial).trim(); oidoParcial = ''; }
-    if (burbujaEscucha) { burbujaEscucha.remove(); burbujaEscucha = null; }
     pintarBoton();
-    if (sinPreguntar === true) return;
+    var r = rec;
+    if (sinPreguntar === true || !r) {
+      rec = null;
+      if (r) { r.onend = null; r.onresult = null; try { r.abort(); } catch (e) { /* ya parado */ } }
+      if (sinPreguntar === true) { quitarEscucha(); return; }
+      contestar();
+      return;
+    }
+    cerrando = true;
+    try { r.stop(); } catch (e) { contestar(); return; }
+    esperaCierre = setTimeout(contestar, 2500);
+  }
+
+  function quitarEscucha() {
+    if (burbujaEscucha) { burbujaEscucha.remove(); burbujaEscucha = null; }
+  }
+
+  function contestar() {
+    clearTimeout(esperaCierre);
+    cerrando = false;
+    var r = rec; rec = null;
+    if (r) { r.onend = null; r.onresult = null; r.onerror = null; try { r.abort(); } catch (e) { /* ya parado */ } }
+    if (oidoParcial) { oidoFinal = (oidoFinal + ' ' + oidoParcial).trim(); oidoParcial = ''; }
+    quitarEscucha();
+    pintarBoton();
     if (errorGrave) {
       burbujaTimon(errorGrave);
       mostrarEscribir(errorGrave);
@@ -209,6 +234,7 @@
       return;
     }
     var texto = oidoFinal.trim();
+    oidoFinal = '';
     if (!texto) {
       burbujaTimon('No le he oído bien. Pulse el botón, hable cerca del móvil y vuelva a pulsar al terminar.');
       ponerSugerencias();
@@ -220,6 +246,7 @@
 
   boton.addEventListener('click', function () {
     if (!Reconocimiento) { mostrarEscribir('Este móvil no entiende la voz. Escriba la pregunta abajo.', true); campo.focus(); return; }
+    if (cerrando) return;
     if (escuchando) terminar(); else empezar();
   });
 
