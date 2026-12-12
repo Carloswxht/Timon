@@ -11,7 +11,8 @@
   var formulario = document.getElementById('escribir');
   var campo = document.getElementById('pregunta');
 
-  var SUGERENCIAS = ['¿Quién está ahora?', '¿Qué huecos hay?', '¿Quién trabaja mañana?', '¿Quién falta esta semana?'];
+  var SUGERENCIAS = ['¿Quién trabaja hoy?', '¿Quién libra mañana?', '¿Qué huecos hay?', '¿Quién está ahora?', '¿Quién falta esta semana?'];
+  var ICONO_MIC_PEQ = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
 
   var ICONO_ALTAVOZ = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
   var ICONO_PARAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></svg>';
@@ -19,8 +20,7 @@
   var ICONO_FLECHA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
   var partesFecha = TimonRespuestas.fechaCabecera(ahora).split(', ');
-  document.getElementById('dia').textContent = partesFecha[0];
-  document.getElementById('fecha').textContent = partesFecha[1];
+  document.getElementById('fecha').textContent = 'Hoy, ' + partesFecha[0].toLowerCase() + ' ' + partesFecha[1];
 
   // ---------- burbujas ----------
   function el(etiqueta, clase, texto) {
@@ -33,10 +33,12 @@
   function burbujaTimon(texto, opciones) {
     opciones = opciones || {};
     var b = el('div', 'burbuja timon' + (opciones.aviso ? ' aviso' : ''));
-    var quien = el('span', 'quien');
-    if (opciones.aviso) { quien.innerHTML = ICONO_AVISO; quien.appendChild(document.createTextNode('Atención')); }
-    else quien.textContent = 'Timón';
-    b.appendChild(quien);
+    if (opciones.aviso) {
+      var quien = el('span', 'quien');
+      quien.innerHTML = ICONO_AVISO;
+      quien.appendChild(document.createTextNode('Atención'));
+      b.appendChild(quien);
+    }
     b.appendChild(el('p', 'texto', texto));
     var esc = el('button', 'escuchar');
     esc.type = 'button';
@@ -49,28 +51,24 @@
 
   function burbujaUsted(texto, porVoz) {
     var b = el('div', 'burbuja usted');
-    b.appendChild(el('span', 'quien', porVoz ? 'Usted dijo:' : 'Usted preguntó:'));
-    b.appendChild(el('p', 'texto', '«' + texto + '»'));
+    var quien = el('span', 'quien');
+    if (porVoz) quien.innerHTML = ICONO_MIC_PEQ;
+    quien.appendChild(document.createTextNode(porVoz ? 'Usted dijo' : 'Usted preguntó'));
+    b.appendChild(quien);
+    b.appendChild(el('p', 'texto', texto));
     conv.appendChild(b);
     return b;
   }
 
-  var bloqueSugerencias = null;
-  function ponerSugerencias() {
-    if (!bloqueSugerencias) {
-      bloqueSugerencias = el('div', 'sugerencias');
-      bloqueSugerencias.appendChild(el('p', 'titulo', 'También puede pulsar:'));
-      SUGERENCIAS.forEach(function (s) {
-        var bt = el('button', 'sugerencia');
-        bt.type = 'button';
-        bt.appendChild(el('span', '', s));
-        bt.insertAdjacentHTML('beforeend', ICONO_FLECHA);
-        bt.addEventListener('click', function () { preguntar(s, false); });
-        bloqueSugerencias.appendChild(bt);
-      });
-    }
-    conv.appendChild(bloqueSugerencias); // se mueve siempre al final
-  }
+  // Preguntas rápidas: pastillas fijas encima del micrófono.
+  var cajaSugerencias = document.getElementById('sugerencias');
+  SUGERENCIAS.forEach(function (txt) {
+    var bt = el('button', 'sugerencia', txt);
+    bt.type = 'button';
+    bt.addEventListener('click', function () { if (escuchando) terminar(true); preguntar(txt, false); });
+    cajaSugerencias.appendChild(bt);
+  });
+  function ponerSugerencias() { /* ya están siempre visibles en el pie */ }
 
   function preguntar(texto, porVoz) {
     callar();
@@ -128,8 +126,8 @@
 
   function pintarBoton() {
     boton.classList.toggle('escuchando', escuchando);
-    boton.setAttribute('aria-label', escuchando ? 'Pulse para terminar' : 'Pulse para hablar');
-    if (!errorGrave) estado.textContent = escuchando ? 'Pulse para terminar' : 'Pulse para hablar';
+    boton.setAttribute('aria-label', escuchando ? 'Pulse para terminar' : 'Pulse y pregunte');
+    if (!errorGrave) estado.textContent = escuchando ? 'Pulse para terminar' : 'Pulse y pregunte';
   }
 
   function actualizarOido() {
@@ -187,7 +185,7 @@
     try { rec.start(); } catch (e) { errorGrave = 'No he podido abrir el micrófono. Puede escribir la pregunta.'; terminar(); }
   }
 
-  function terminar() {
+  function terminar(sinPreguntar) {
     escuchando = false;
     clearTimeout(limite);
     var r = rec; rec = null;
@@ -195,6 +193,7 @@
     if (oidoParcial) { oidoFinal = (oidoFinal + ' ' + oidoParcial).trim(); oidoParcial = ''; }
     if (burbujaEscucha) { burbujaEscucha.remove(); burbujaEscucha = null; }
     pintarBoton();
+    if (sinPreguntar === true) return;
     if (errorGrave) {
       burbujaTimon(errorGrave);
       mostrarEscribir(errorGrave);
@@ -205,7 +204,7 @@
     if (!texto) {
       burbujaTimon('No le he oído bien. Pulse el botón, hable cerca del móvil y vuelva a pulsar al terminar.');
       ponerSugerencias();
-      conv.lastChild.previousSibling.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      conv.lastChild.scrollIntoView({ behavior: 'smooth', block: 'start' });
       return;
     }
     preguntar(texto.charAt(0).toUpperCase() + texto.slice(1), true);
@@ -227,7 +226,7 @@
 
   // ---------- al abrir: saludo y aviso de huecos ----------
   var aviso = TimonRespuestas.avisoAlAbrir(cuadrante, ahora);
-  burbujaTimon(TimonRespuestas.saludo(ahora) + '. Pulse el botón de abajo y pregúnteme por los turnos. Por ejemplo: «¿Quién está hoy en Los Remedios por la tarde?»');
+  burbujaTimon(TimonRespuestas.saludo(ahora) + '. Pulse el botón verde y pregúnteme por los turnos. Por ejemplo: ¿quién está hoy en Los Remedios por la tarde?');
   if (aviso.huecos) burbujaTimon(aviso.texto, { aviso: true });
   ponerSugerencias();
 

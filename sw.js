@@ -1,6 +1,6 @@
 /* Timón · funciona aunque falle la conexión (la voz sí necesita internet). */
-var VERSION = 'timon-v0.1';
-var ARCHIVOS = ['./', 'index.html', 'css/timon.css?v=0.1', 'js/datos-ejemplo.js?v=0.1', 'js/respuestas.js?v=0.1', 'js/app.js?v=0.1',
+var VERSION = 'timon-v0.2';
+var ARCHIVOS = ['./', 'index.html', 'css/timon.css?v=0.2', 'js/datos-ejemplo.js?v=0.2', 'js/respuestas.js?v=0.2', 'js/app.js?v=0.2',
   'fuentes/atkinson-400.woff2', 'fuentes/atkinson-700.woff2', 'manifest.json', 'icons/icono-192.png'];
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(VERSION).then(function (c) { return c.addAll(ARCHIVOS); }).then(function () { return self.skipWaiting(); }));

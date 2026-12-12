@@ -6,9 +6,9 @@
   'use strict';
 
   var FRANJAS = {
-    manana: { nombre: 'mañana', desde: '7:00', hasta: '15:00', horario: 'de 7 de la mañana a 3 de la tarde', fin: 'las 3 de la tarde', orden: 1 },
-    tarde: { nombre: 'tarde', desde: '15:00', hasta: '23:00', horario: 'de 3 de la tarde a 11 de la noche', fin: 'las 11 de la noche', orden: 2 },
-    noche: { nombre: 'noche', desde: '23:00', hasta: '7:00', horario: 'de 11 de la noche a 7 de la mañana', fin: 'las 7 de la mañana', orden: 3 }
+    manana: { nombre: 'mañana', desde: '7:00', hasta: '15:00', horario: 'de 7:00 a 15:00', fin: 'las 15:00', orden: 1 },
+    tarde: { nombre: 'tarde', desde: '15:00', hasta: '23:00', horario: 'de 15:00 a 23:00', fin: 'las 23:00', orden: 2 },
+    noche: { nombre: 'noche', desde: '23:00', hasta: '7:00', horario: 'de 23:00 a 7:00', fin: 'las 7:00', orden: 3 }
   };
 
   var COMUNIDADES = [

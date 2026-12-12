@@ -39,8 +39,8 @@
   function nombreDia(d, hoy) {
     var n = difDias(d, hoy);
     if (n === 0) return 'hoy';
-    if (n === 1) return 'mañana, ' + DIAS[d.getDay()] + ' ' + d.getDate() + ',';
-    if (n === -1) return 'ayer, ' + DIAS[d.getDay()] + ' ' + d.getDate() + ',';
+    if (n === 1) return 'mañana ' + DIAS[d.getDay()];
+    if (n === -1) return 'ayer ' + DIAS[d.getDay()];
     return fechaCorta(d);
   }
   function porLa(franja) { return franja === 'manana' ? 'por la mañana' : franja === 'tarde' ? 'por la tarde' : 'por la noche'; }
@@ -183,7 +183,10 @@
     // Intención
     if (/ (telefono|llamar|llamo|numero|movil de) /.test(s)) r.intencion = 'telefono';
     else if (/ (hueco|huecos|sin cubrir|descubiert\w*|sin nadie|vacante|vacantes|falta alguien|falta gente) /.test(s)) r.intencion = 'huecos';
-    else if (/ (vacaciones|baja|bajas|permiso|permisos|ausencia\w*|falta|faltan|no viene|no vienen|libra|libran|descansa\w*) /.test(s)) r.intencion = 'ausencias';
+    else if (/ (abre|abren|abrir|abriendo) /.test(s)) r.intencion = 'abre';
+    else if (/ (cierra|cierran|cerrar|cerrando) /.test(s)) r.intencion = 'cierra';
+    else if (/ (libra|libran|librar|libre|libres|descansa|descansan|no trabaja|no trabajan) /.test(s)) r.intencion = 'libra';
+    else if (/ (vacaciones|baja|bajas|permiso|permisos|ausencia\w*|falta|faltan|no viene|no vienen) /.test(s)) r.intencion = 'ausencias';
     else if (r.trabajador) r.intencion = 'trabajador';
     else if (r.comunidad || r.dia || r.franja || r.rango || r.ahoraMismo || / (quien|quienes|esta|estan|trabaja|trabajan|turno|turnos|hay alguien|toca|le toca) /.test(s)) r.intencion = 'quien';
     else if (/^ (hola|buenos dias|buenas tardes|buenas noches|buenas) $/.test(s)) r.intencion = 'saludo';
@@ -239,11 +242,11 @@
           (delDia.length === 1 ? 'Solo hay turno ' : 'Hay turno ') + listaY(delDia.map(function (x) { return porLa(x.franja) + ', con ' + nombreTurno(q, x); })) + '.';
         if (!t.trabajador) {
           var aus = q.ausencia(t.sustituye_a, dia);
-          return cuando + ' en ' + C + ' ' + porLa(franja) + ' no hay nadie: es un hueco sin cubrir. Le tocaba a ' + q.nombreTra(t.sustituye_a) + (aus ? ', que está ' + q.textoAusencia(aus) : '') + '.';
+          return cuando + ' ' + porLa(franja) + ', en ' + C + ', no hay nadie: es un hueco sin cubrir. Le tocaba a ' + q.nombreTra(t.sustituye_a) + (aus ? ', que está ' + q.textoAusencia(aus) : '') + '.';
         }
         var txt = ahoraTxt
           ? 'Ahora mismo en ' + C + ' está ' + q.nombreTra(t.trabajador) + ', de turno de ' + F[franja].nombre + ' hasta ' + F[franja].fin + '.'
-          : cuando + ' en ' + C + ' ' + porLa(franja) + ' está ' + q.nombreTra(t.trabajador) + ', ' + F[franja].horario + '.';
+          : cuando + ' ' + porLa(franja) + ', en ' + C + ', está ' + q.nombreTra(t.trabajador) + ', ' + F[franja].horario + '.';
         if (t.sustituye_a) {
           var a2 = q.ausencia(t.sustituye_a, dia);
           txt += ' Cubre a ' + q.nombreTra(t.sustituye_a) + (a2 ? ', que está ' + q.textoAusencia(a2) : '') + '.';
@@ -389,6 +392,51 @@
     return (lst.length === 1 ? 'Falta 1 persona ' : 'Faltan ' + lst.length + ' personas ') + rg.texto + ': ' + listaPuntoComa(partes) + '.';
   }
 
+  // «¿Quién abre en Nervión?» (primer turno del día) y «¿quién cierra?» (el último)
+  function contestarAbreCierra(q, r, hoy, abre) {
+    var F = q.c.franjas;
+    var dia = r.dia || hoy;
+    if (!q.tieneDia(dia)) return 'No tengo turnos de ' + nombreDia(dia, hoy) + ' en el cuadrante.';
+    var cuando = mayus(nombreDia(dia, hoy));
+    var verbo = abre ? 'abre' : 'cierra';
+    function una(id) {
+      var lst = q.turnosDe({ fecha: clave(dia), comunidad: id });
+      if (!lst.length) return null;
+      var t = abre ? lst[0] : lst[lst.length - 1];
+      return { t: t, quien: t.trabajador ? q.nombreTra(t.trabajador) : 'nadie (hueco sin cubrir)', hora: abre ? F[t.franja].desde : F[t.franja].hasta };
+    }
+    if (r.comunidad) {
+      var x = una(r.comunidad), C = q.nombreCom(r.comunidad);
+      if (!x) return cuando + ' no hay turnos en ' + C + ' en el cuadrante.';
+      if (!x.t.trabajador) return cuando + ' nadie ' + verbo + ' ' + C + ': el turno de ' + F[x.t.franja].nombre + ' es un hueco sin cubrir.';
+      return cuando + ' ' + verbo + ' ' + C + ' ' + x.quien + ', a las ' + x.hora + '.';
+    }
+    var partes = q.c.comunidades.map(function (c) { var x = una(c.id); return x ? c.nombre + ', ' + x.quien + ' a las ' + x.hora : null; }).filter(Boolean);
+    if (!partes.length) return NO_LO_TENGO;
+    return cuando + (abre ? ' abren' : ' cierran') + ': ' + listaPuntoComa(partes) + '.';
+  }
+
+  // «¿Quién libra mañana?»: quien no tiene turno ese día.
+  function contestarLibra(q, r, hoy) {
+    var dia = r.dia || hoy;
+    if (!q.tieneDia(dia)) return 'No tengo turnos de ' + nombreDia(dia, hoy) + ' en el cuadrante.';
+    var k = clave(dia), cuando = mayus(nombreDia(dia, hoy));
+    var trabajan = {};
+    q.turnosDe({ fecha: k }).forEach(function (t) { if (t.trabajador) trabajan[t.trabajador] = t; });
+    if (r.trabajador) {
+      var N = q.nombreTra(r.trabajador), t = trabajan[r.trabajador];
+      if (t) return 'No. ' + cuando + ' ' + N + ' trabaja en ' + q.nombreCom(t.comunidad) + ' ' + porLa(t.franja) + '.';
+      var a = q.ausencia(r.trabajador, dia);
+      return 'Sí. ' + cuando + ' ' + N + ' no trabaja' + (a ? ': está ' + q.textoAusencia(a) : '') + '.';
+    }
+    var libres = q.c.trabajadores.filter(function (w) { return !trabajan[w.id]; }).map(function (w) {
+      var a = q.ausencia(w.id, dia);
+      return w.nombre + (a ? ' (' + (a.tipo === 'vacaciones' ? 'de vacaciones' : 'con permiso') + ')' : '');
+    });
+    if (!libres.length) return cuando + ' trabaja todo el mundo.';
+    return cuando + (libres.length === 1 ? ' libra ' : ' libran ') + listaY(libres) + '.';
+  }
+
   function ayuda() {
     return 'Perdone, no le he entendido bien. Puede preguntarme, por ejemplo: ¿quién está hoy en Los Remedios por la tarde?';
   }
@@ -408,6 +456,9 @@
     } else if (r.intencion === 'telefono') texto = 'No tengo teléfonos en el cuadrante.';
     else if (r.intencion === 'huecos') texto = contestarHuecos(q, r, hoy);
     else if (r.intencion === 'ausencias') texto = contestarAusencias(q, r, hoy);
+    else if (r.intencion === 'abre') texto = contestarAbreCierra(q, r, hoy, true);
+    else if (r.intencion === 'cierra') texto = contestarAbreCierra(q, r, hoy, false);
+    else if (r.intencion === 'libra') texto = contestarLibra(q, r, hoy);
     else if (r.intencion === 'trabajador') texto = contestarTrabajador(q, r, hoy, ahora);
     else if (r.intencion === 'quien') texto = contestarQuien(q, r, hoy, ahora);
     else if (r.intencion === 'saludo') texto = saludo(ahora) + '. Pregúnteme por los turnos cuando quiera.';

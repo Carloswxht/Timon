@@ -6,58 +6,49 @@
 <title>Timón · Sus turnos, bajo su mando</title>
 <meta name="description" content="Timón: pregunte en voz alta por los turnos y se lo dice y se lo lee.">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#141619">
+<meta name="theme-color" content="#FFFFFF">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icons/icono-192.png">
 <link rel="apple-touch-icon" href="icons/icono-180.png">
 <link rel="preload" href="fuentes/atkinson-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fuentes/atkinson-700.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/timon.css?v=0.1">
+<link rel="stylesheet" href="css/timon.css?v=0.2">
 </head>
 <body>
-<header class="cabecera">
-  <div class="marca">
-    <svg class="marca-icono" viewBox="0 0 48 48" aria-hidden="true">
-      <circle cx="24" cy="24" r="13" fill="none" stroke="currentColor" stroke-width="3"/>
-      <circle cx="24" cy="24" r="3.5" fill="currentColor"/>
-      <g stroke="currentColor" stroke-width="3" stroke-linecap="round">
-        <line x1="24" y1="3" x2="24" y2="45"/><line x1="3" y1="24" x2="45" y2="24"/>
-        <line x1="9.2" y1="9.2" x2="38.8" y2="38.8"/><line x1="38.8" y1="9.2" x2="9.2" y2="38.8"/>
-      </g>
-    </svg>
-    <div>
-      <span class="marca-nombre">TIMÓN</span>
-      <p class="version">Datos de ejemplo · v0.1</p>
+<div class="app">
+  <header class="cabecera">
+    <div class="avatar" aria-hidden="true">T</div>
+    <div class="cabecera-textos">
+      <h1 class="titulo">Timón</h1>
+      <p class="fecha" id="fecha"></p>
     </div>
-  </div>
-  <div class="cabecera-dcha">
-    <p class="dia" id="dia"></p>
-    <p class="fecha" id="fecha"></p>
-  </div>
-</header>
+    <p class="version">Ejemplo · v0.2</p>
+  </header>
 
-<main class="conversacion" id="conversacion" aria-live="polite"></main>
+  <main class="conversacion" id="conversacion" aria-live="polite"></main>
 
-<footer class="mando">
-  <p class="estado" id="estado">Pulse para hablar</p>
-  <button type="button" class="microfono" id="microfono" aria-label="Pulse para hablar">
-    <svg class="icono-mic" viewBox="0 0 24 24" aria-hidden="true">
-      <rect x="9" y="2.5" width="6" height="12" rx="3" fill="currentColor"/>
-      <path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21.5M8.5 21.5h7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-    </svg>
-    <svg class="icono-parar" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2.5" fill="currentColor"/></svg>
-  </button>
-  <form class="escribir" id="escribir" hidden>
-    <label class="escribir-etiqueta" for="pregunta">Escriba su pregunta</label>
-    <div class="escribir-fila">
-      <input id="pregunta" type="text" autocomplete="off" enterkeyhint="send" placeholder="¿Quién está hoy en Triana?">
-      <button type="submit">Preguntar</button>
-    </div>
-  </form>
-</footer>
+  <footer class="mando">
+    <div class="sugerencias" id="sugerencias" aria-label="Preguntas rápidas"></div>
+    <button type="button" class="microfono" id="microfono" aria-label="Pulse y pregunte">
+      <svg class="icono-mic" viewBox="0 0 24 24" aria-hidden="true">
+        <rect x="9" y="2.5" width="6" height="12" rx="3" fill="none" stroke="currentColor" stroke-width="2"/>
+        <path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+      <svg class="icono-parar" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2.5" fill="currentColor"/></svg>
+    </button>
+    <p class="estado" id="estado">Pulse y pregunte</p>
+    <form class="escribir" id="escribir" hidden>
+      <label class="escribir-etiqueta" for="pregunta">Escriba su pregunta</label>
+      <div class="escribir-fila">
+        <input id="pregunta" type="text" autocomplete="off" enterkeyhint="send" placeholder="¿Quién está hoy en Triana?">
+        <button type="submit">Preguntar</button>
+      </div>
+    </form>
+  </footer>
+</div>
 
-<script src="js/datos-ejemplo.js?v=0.1"></script>
-<script src="js/respuestas.js?v=0.1"></script>
-<script src="js/app.js?v=0.1"></script>
+<script src="js/datos-ejemplo.js?v=0.2"></script>
+<script src="js/respuestas.js?v=0.2"></script>
+<script src="js/app.js?v=0.2"></script>
 </body>
 </html>

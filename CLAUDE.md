@@ -29,8 +29,13 @@ Las bases comunes están en `PLATAFORMA.md` (copia tal cual de la maestra de `Ca
 - **Preguntas sugeridas en botones** (para no tener que hablar si no quiere).
 - **La app se adelanta:** avisa de huecos sin cubrir al abrirla.
 
+## Diseño de la pantalla (Carlos, 12 dic: «este es el prototipo, hazlo así»)
+- **Manda el prototipo de Carlos** (captura del 12 dic): fondo claro; cabecera blanca con un círculo azul `#1F4E99` con la «T», «Timón» en negrita y «Hoy, sábado 12 de diciembre» debajo; conversación sobre beige `#F5F1EB`; respuestas en burbujas blancas sin etiqueta, con botón «Escuchar» de contorno azul; «🎙 Usted dijo» en burbuja azul suave `#DCE6F5` a la derecha; preguntas rápidas en pastillas beige que se deslizan de lado encima del micrófono; **micrófono verde `#1E7B4F` grande y redondo** con «Pulse y pregunte» debajo (al escuchar, rojo con un cuadrado y «Pulse para terminar»). Horas en cifras («de 15:00 a 23:00»), frases como «Hoy por la tarde, en Los Remedios, está …» y «Mañana sábado abre Nervión …, a las 7:00».
+- En el prototipo el título era «Turnos»; aquí va «Timón» (nombre del producto). La versión, pequeña arriba a la derecha.
+- El aviso de huecos al abrir va en una burbuja ámbar con «Atención».
+
 ## Principios para el dueño
-- Diseño **premium y sobrio**, como el interior de un coche de gama alta; nada de plantilla genérica de IA (sin degradados de colores, sin emojis, sin tarjetas con borde de color a la izquierda).
+- Diseño **premium y sobrio**, como el interior de un coche de gama alta; nada de plantilla genérica de IA (sin degradados de colores, sin emojis, sin tarjetas con borde de color a la izquierda). (La pantalla del encargado sigue el prototipo de Carlos, arriba; la vista del dueño, en la Fase 3, se propone aparte.)
 - Su vista: resumen de la semana, quién está en cada comunidad, huecos; gestión del cuadrante.
 
 ## Cómo funciona (propuesta del 12 dic, pendiente del «sí» de Carlos)
@@ -52,11 +57,11 @@ Las bases comunes están en `PLATAFORMA.md` (copia tal cual de la maestra de `Ca
 - **Fase 4 · Panel de plataforma**, `marca_correo_timon`, `es_dueno_timon` y registro en las bases.
 - **Fase 5 · Antes del primer cliente de pago:** contrato y encargo del tratamiento, precio, plan Pro y copias.
 
-## Cómo está hecho (v0.1)
+## Cómo está hecho (v0.2)
 - Páginas fijas sin frameworks ni build: `index.html`, `css/timon.css`, `js/datos-ejemplo.js` (cuadrante inventado: 5 comunidades de Sevilla, 10 personas, turnos de mañana 7–15, tarde 15–23 y noche 23–7; las fechas salen del día en que se abre: siempre 2 huecos y 3 ausencias en los próximos días), `js/respuestas.js` (entiende la pregunta y contesta sin IA; nunca inventa) y `js/app.js` (pantalla, voz y lectura). `manifest.json`, `sw.js` (primero la red, si no la copia), `icons/` (de `herramientas/iconos.js`), `fuentes/` (Atkinson Hyperlegible 400 y 700, licencia OFL), `CNAME` (`timon.autonomialab.es`) y `.nojekyll`.
 - **Voz:** `SpeechRecognition` en `es-ES`, una frase cada vez (`continuous = false`) y vuelve a escuchar sola hasta que se pulsa otra vez o pasa un minuto (en Android, `continuous = true` repite palabras). Sin reconocimiento de voz (o sin permiso de micrófono, o sin conexión): aparece «Escriba su pregunta». Leer: `speechSynthesis`, voz `es-ES`, velocidad 0,92; el botón pasa a «Parar».
-- Horas en las respuestas como se dicen («de 3 de la tarde a 11 de la noche»): la Atkinson tacha el cero y «15:00» parecía «15:ØØ».
-- Preguntas que entiende: quién está (hoy, mañana, pasado, ayer, un día de la semana, «el día 15», ahora, esta mañana/tarde/noche; por comunidad y/o franja), huecos, quién falta (vacaciones/permisos), dónde/cuándo trabaja una persona, la semana o el fin de semana de una comunidad o persona. Lo que no está: «No tengo … en el cuadrante». Teléfonos: «No tengo teléfonos en el cuadrante».
+- Horas en cifras, como en el prototipo (en la v0.1 iban «de 3 de la tarde a 11 de la noche» porque la Atkinson tacha el cero; Carlos prefirió su prototipo).
+- Preguntas que entiende: quién abre / quién cierra (primer y último turno del día en una comunidad o en todas), quién libra (sin turno ese día; «¿libra Luis el lunes?»), quién está (hoy, mañana, pasado, ayer, un día de la semana, «el día 15», ahora, esta mañana/tarde/noche; por comunidad y/o franja), huecos, quién falta (vacaciones/permisos), dónde/cuándo trabaja una persona, la semana o el fin de semana de una comunidad o persona. Lo que no está: «No tengo … en el cuadrante». Teléfonos: «No tengo teléfonos en el cuadrante».
 
 ## Cómo se prueba
 - Motor: `node pruebas/respuestas.test.js` (acaba en `PRUEBAS_OK`).
@@ -64,6 +69,7 @@ Las bases comunes están en `PLATAFORMA.md` (copia tal cual de la maestra de `Ca
 - En el móvil de Carlos: lo que no se puede simular (permiso del micrófono, pitidos de Android al volver a escuchar, voz de lectura).
 
 ## Hecho
+- 12 dic 2026: **v0.2**: pantalla rehecha según el prototipo de Carlos (claro, «T» azul, micrófono verde, pastillas), y preguntas «quién abre», «quién cierra» y «quién libra». 24 pruebas del motor y Chromium a 390 px sin errores.
 - 12 dic 2026: **v0.1, prototipo de la Fase 1** (pantalla del encargado con datos de ejemplo, sin base ni IA). Probado con 20 preguntas automáticas y en Chromium a 390 px sin errores.
 - 12 dic 2026: alta en el repositorio: `PLATAFORMA.md` v16 copiado tal cual de la maestra, este `CLAUDE.md` y `.gitignore` de secretos.
 
@@ -77,4 +83,4 @@ Las bases comunes están en `PLATAFORMA.md` (copia tal cual de la maestra de `Ca
 - Primer producto que usa la API de Claude con datos personales: la regla común podría ser «la clave de la API de IA solo como secreto de Supabase; a la IA, los datos mínimos del negocio que pregunta».
 
 ## Dónde lo dejamos (12 dic 2026)
-- Plan aprobado por Carlos («sí», modelo Haiku 5.5). **v0.1 (prototipo de la Fase 1) hecha** en la rama `claude/hopeful-cori-gg3ga2`, con PR a `main` esperando su «fusiónalo». Para verla en el móvil: DNS `timon` → `carloswxht.github.io` en DonDominio y GitHub Pages desde `main`. Después: sus comentarios y los cuadrantes reales (Fase 2).
+- Plan aprobado por Carlos («sí», modelo Haiku 5.5). **v0.2 (prototipo de la Fase 1, con su diseño) hecha** en la rama `claude/hopeful-cori-gg3ga2`, con PR a `main` esperando su «fusiónalo». Para verla en el móvil: DNS `timon` → `carloswxht.github.io` en DonDominio y GitHub Pages desde `main`. Después: sus comentarios y los cuadrantes reales (Fase 2).
