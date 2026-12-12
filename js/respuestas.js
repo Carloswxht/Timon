@@ -99,10 +99,12 @@
     }
     return null;
   };
+  // Sin motivos de salud: vacaciones, permiso o, sin más, ausente.
+  function tipoAusencia(a) { return a.tipo === 'vacaciones' ? 'de vacaciones' : a.tipo === 'permiso' ? 'con permiso' : 'ausente'; }
   Cuadrante.prototype.textoAusencia = function (a) {
     var hasta = deClave(a.hasta);
-    if (a.desde === a.hasta) return (a.tipo === 'vacaciones' ? 'de vacaciones ' : 'con permiso ') + fechaCorta(hasta);
-    return (a.tipo === 'vacaciones' ? 'de vacaciones' : 'con permiso') + ' hasta ' + fechaCorta(hasta);
+    if (a.desde === a.hasta) return tipoAusencia(a) + ' ' + fechaCorta(hasta);
+    return tipoAusencia(a) + ' hasta ' + fechaCorta(hasta);
   };
 
   // ---------- entender la pregunta ----------
@@ -431,7 +433,7 @@
     }
     var libres = q.c.trabajadores.filter(function (w) { return !trabajan[w.id]; }).map(function (w) {
       var a = q.ausencia(w.id, dia);
-      return w.nombre + (a ? ' (' + (a.tipo === 'vacaciones' ? 'de vacaciones' : 'con permiso') + ')' : '');
+      return w.nombre + (a ? ' (' + tipoAusencia(a) + ')' : '');
     });
     if (!libres.length) return cuando + ' trabaja todo el mundo.';
     return cuando + (libres.length === 1 ? ' libra ' : ' libran ') + listaY(libres) + '.';

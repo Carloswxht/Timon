@@ -1,0 +1,44 @@
+/* Timón · conexión con la base (autonomIA Lab, Supabase).
+   Solo la clave publicable, que es pública por diseño: la seguridad está en las funciones
+   *_timon de la base, que comprueban la cuenta, su empresa y su permiso. */
+(function (raiz) {
+  'use strict';
+  var URL_BASE = 'https://dorunbacwnkwdatfscri.supabase.co';
+  var CLAVE_PUBLICABLE = 'sb_publishable_PK12CcvGBEZsFT9lsLpSIA_IsP-v8iS';
+  var cliente = raiz.supabase.createClient(URL_BASE, CLAVE_PUBLICABLE, {
+    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: 'timon-sesion' }
+  });
+
+  // Mensajes claros para los errores de la base.
+  var MENSAJES = {
+    SESION_CADUCADA: 'Su sesión ha caducado. Vuelva a entrar.',
+    CUENTA_DESACTIVADA: 'Esta cuenta está desactivada. Hable con el dueño de la empresa.',
+    SIN_ROL: 'Esta cuenta aún no tiene un rol. Hable con el dueño de la empresa.',
+    SIN_PERMISO: 'Esta cuenta no tiene permiso para hacer esto.',
+    FALTAN_DATOS: 'Faltan datos: revise el formulario.',
+    DATOS_NO_VALIDOS: 'Algún dato no es válido: revise el formulario.',
+    EMAIL_NO_VALIDO: 'El correo no es válido.',
+    EMAIL_EN_USO: 'Ese correo ya tiene una cuenta en autonomIA Lab. Use otro.',
+    PASSWORD_CORTA: 'La contraseña debe tener al menos 8 caracteres.',
+    NOMBRE_EN_USO: 'Ya hay un rol con ese nombre.',
+    YA_HAY_DATOS: 'La empresa ya tiene datos: el ejemplo solo se carga en una empresa vacía.',
+    DEMASIADOS: 'Se ha llegado al máximo permitido.',
+    DEMASIADOS_INTENTOS: 'Demasiados cambios seguidos. Espere un rato y vuelva a intentarlo.'
+  };
+  function mensaje(error) {
+    var m = String((error && (error.message || error.error_description)) || error || '');
+    for (var k in MENSAJES) if (m.indexOf(k) >= 0) return MENSAJES[k];
+    if (/Invalid login credentials/i.test(m)) return 'Correo o contraseña incorrectos.';
+    if (/fetch|network|Failed/i.test(m)) return 'No hay conexión. Compruebe internet y vuelva a intentarlo.';
+    return 'Algo ha fallado. Vuelva a intentarlo.';
+  }
+  async function llamar(funcion, args) {
+    var r = await cliente.rpc(funcion, args || {});
+    if (r.error) { var e = new Error(r.error.message); e.codigo = r.error.message; throw e; }
+    return r.data;
+  }
+  // El dictado añade a veces espacios o un punto al final del correo.
+  function limpiarCorreo(c) { return String(c || '').trim().replace(/[\s.]+$/, '').toLowerCase(); }
+
+  raiz.TimonBase = { cliente: cliente, llamar: llamar, mensaje: mensaje, limpiarCorreo: limpiarCorreo };
+})(this);

@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="icons/icono-180.png">
 <link rel="preload" href="fuentes/atkinson-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fuentes/atkinson-700.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/timon.css?v=0.4">
+<link rel="stylesheet" href="css/timon.css?v=0.5">
 </head>
 <body>
 <div class="app">
@@ -22,12 +22,28 @@
       <h1 class="titulo">Timón</h1>
       <p class="fecha" id="fecha"></p>
     </div>
-    <p class="version">Ejemplo · v0.4</p>
+    <p class="version" id="version">v0.5</p>
   </header>
 
-  <main class="conversacion" id="conversacion" aria-live="polite"></main>
+  <section class="entrar" id="entrar" hidden>
+    <h2 class="entrar-titulo">Entrar en Timón</h2>
+    <p class="entrar-texto">Solo la primera vez. Después, Timón se queda abierto en este móvil.</p>
+    <form id="entrar-form" novalidate>
+      <p class="entrar-error" id="entrar-error" role="alert" hidden></p>
+      <label class="entrar-campo">Correo
+        <input id="entrar-correo" type="email" inputmode="email" autocomplete="username" autocapitalize="none" spellcheck="false">
+      </label>
+      <label class="entrar-campo">Contraseña
+        <input id="entrar-clave" type="password" autocomplete="current-password">
+      </label>
+      <button type="submit" class="entrar-boton" id="entrar-boton">Entrar</button>
+    </form>
+    <button type="button" class="entrar-ejemplo" id="ver-ejemplo">Ver una demostración</button>
+  </section>
 
-  <footer class="mando">
+  <main class="conversacion" id="conversacion" aria-live="polite" hidden></main>
+
+  <footer class="mando" hidden>
     <div class="sugerencias" id="sugerencias" aria-label="Preguntas rápidas"></div>
     <button type="button" class="microfono" id="microfono" aria-label="Pulse y pregunte">
       <svg class="icono-mic" viewBox="0 0 24 24" aria-hidden="true">
@@ -47,8 +63,11 @@
   </footer>
 </div>
 
-<script src="js/datos-ejemplo.js?v=0.4"></script>
-<script src="js/respuestas.js?v=0.4"></script>
-<script src="js/app.js?v=0.4"></script>
+<script src="js/vendor/supabase-2.120.0.js"></script>
+<script src="js/conexion.js?v=0.5"></script>
+<script src="js/cuadrante.js?v=0.5"></script>
+<script src="js/datos-ejemplo.js?v=0.5"></script>
+<script src="js/respuestas.js?v=0.5"></script>
+<script src="js/app.js?v=0.5"></script>
 </body>
 </html>
