@@ -41,20 +41,20 @@ const VOZ_SIMULADA = () => {
   await p.click('#microfono'); await p.waitForTimeout(700);
   await p.screenshot({ path: CAP + '/3-respuesta.png' });
   const textos = await p.$$eval('.burbuja', bs => bs.map(x => x.innerText.replace(/\n+/g, ' | ')));
-  await p.locator('.burbuja.turnopro .escuchar').last().click(); await p.waitForTimeout(20);
+  await p.locator('.burbuja.turnos .escuchar').last().click(); await p.waitForTimeout(20);
   const leido = await p.evaluate(() => window.__leido);
   await p.click('#microfono'); await p.evaluate(() => window.__decir('qué huecos hay', true)); await p.click('#microfono'); await p.waitForTimeout(700);
   await p.screenshot({ path: CAP + '/4-huecos.png' });
   // como en Android: solo llega lo parcial y la frase buena llega al parar
   await p.click('#microfono'); await p.evaluate(() => window.__decir('quién abre mañana', false)); await p.click('#microfono'); await p.waitForTimeout(700);
-  const android = await p.$$eval('.burbuja.turnopro .texto', bs => bs[bs.length - 1].textContent);
+  const android = await p.$$eval('.burbuja.turnos .texto', bs => bs[bs.length - 1].textContent);
   // silencio: pulsa y vuelve a pulsar sin hablar
   await p.click('#microfono'); await p.waitForTimeout(50); await p.click('#microfono'); await p.waitForTimeout(400);
-  const silencio = await p.$$eval('.burbuja.turnopro .texto', bs => bs[bs.length - 1].textContent);
+  const silencio = await p.$$eval('.burbuja.turnos .texto', bs => bs[bs.length - 1].textContent);
   const q = await pagina(false, HORA);
   await q.screenshot({ path: CAP + '/5-sin-voz.png' });
   await q.fill('#pregunta', '¿Dónde está Luis el lunes?'); await q.press('#pregunta', 'Enter'); await q.waitForTimeout(600);
-  const sinVoz = await q.$$eval('.burbuja.turnopro .texto', bs => bs[bs.length - 1].textContent);
+  const sinVoz = await q.$$eval('.burbuja.turnos .texto', bs => bs[bs.length - 1].textContent);
   await q.screenshot({ path: CAP + '/6-escrito.png' });
   // tamaños mínimos de letra
   const visibles = await p.evaluate(() => ({ pastillas: !!document.querySelector('#sugerencias:not([hidden])'), estado: !!document.querySelector('#estado:not([hidden])') }));

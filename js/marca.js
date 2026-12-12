@@ -1,10 +1,10 @@
-/* TurnoPro · aspecto de cada empresa (nombre, color y logo), guardado en la base por el dueño.
+/* Turnos · aspecto de cada empresa (nombre, color y logo), guardado en la base por el dueño.
    La app del encargado y el panel llevan el nombre y el color de la empresa; «Turnos de autonomIA Lab», pequeño.
    Se guarda una copia en el móvil para que al abrir salga ya con su aspecto. */
 (function (raiz) {
   'use strict';
   var AZUL = '#1F4E99';
-  var CLAVE = 'turnopro-marca';
+  var CLAVE = 'turnos-marca';
 
   function rgb(hex) { var n = parseInt(hex.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
   function luz(hex) {
@@ -51,6 +51,6 @@
   function guardada() { try { return JSON.parse(localStorage.getItem(CLAVE) || 'null'); } catch (e) { return null; } }
   function olvidar() { try { localStorage.removeItem(CLAVE); } catch (e) { /* nada */ } }
 
-  raiz.TurnoProMarca = { AZUL: AZUL, aplicar: aplicar, guardar: guardar, guardada: guardada, olvidar: olvidar,
+  raiz.TurnosMarca = { AZUL: AZUL, aplicar: aplicar, guardar: guardar, guardada: guardada, olvidar: olvidar,
     contrasteBlanco: contrasteBlanco, valido: valido, inicial: inicial };
 })(this);

@@ -1,5 +1,5 @@
 // Prueba de punta a punta del panel y de la app con cuenta, sin Supabase:
-// un Supabase de mentira (entrar y llamar a funciones) que ejecuta las funciones *_turnopro de verdad
+// un Supabase de mentira (entrar y llamar a funciones) que ejecuta las funciones *_turnos de verdad
 // en un Postgres local, como el usuario que ha entrado (rol authenticated).
 // Uso: PGHOST=/tmp PGPORT=5433 PGUSER=postgres NODE_PATH=<carpeta con pg> CAP=<capturas> node herramientas/prueba-panel.js
 const { chromium } = require('playwright');
@@ -24,10 +24,10 @@ const jwt = (sub, email) => b64({ alg: 'HS256', typ: 'JWT' }) + '.' + b64({ sub,
 const subDe = (h) => { try { return JSON.parse(Buffer.from((h || '').replace(/^Bearer /, '').split('.')[1], 'base64url').toString()).sub; } catch (e) { return null; } };
 
 (async () => {
-  execSync('dropdb --if-exists turnopro_panel && createdb turnopro_panel');
-  for (const f of ['pruebas/base-simulada.sql', 'datos/cambios/2026-12-12-turnopro-base.sql']) execSync(`psql -q -X -v ON_ERROR_STOP=1 -d turnopro_panel -f ${f}`, { cwd: RAIZ });
-  const db = new Client({ database: 'turnopro_panel' }); await db.connect();
-  await db.query(`select privado.alta_empresa_turnopro('Conserjería Prueba', 'prueba', 'dueno@prueba.es', 'Carlos')`);
+  execSync('dropdb --if-exists turnos_panel && createdb turnos_panel');
+  for (const f of ['pruebas/base-simulada.sql', 'datos/cambios/2026-12-12-turnos-base.sql']) execSync(`psql -q -X -v ON_ERROR_STOP=1 -d turnos_panel -f ${f}`, { cwd: RAIZ });
+  const db = new Client({ database: 'turnos_panel' }); await db.connect();
+  await db.query(`select privado.alta_empresa_turnos('Conserjería Prueba', 'prueba', 'dueno@prueba.es', 'Carlos')`);
   await db.query(`update comun.usuarios set password_hash = crypt('clave-dueno-1', gen_salt('bf', 4)) where email = 'dueno@prueba.es'`);
   const llamadas = [];
 
@@ -115,14 +115,14 @@ const subDe = (h) => { try { return JSON.parse(Buffer.from((h || '').replace(/^B
     await p.click('#hoja button:has-text("Cancelar")');
   }
 
-  // 2) El encargado entra en TurnoPro una vez y pregunta: el hueco de hoy sale.
+  // 2) El encargado entra en Turnos una vez y pregunta: el hueco de hoy sale.
   const a = await pagina('/', true);
   await a.screenshot({ path: CAP + '/a1-entrar.png' });
   await a.fill('#entrar-correo', 'encargado@prueba.es'); await a.fill('#entrar-clave', 'clave-paco-1'); await a.click('#entrar-boton'); await a.waitForTimeout(900);
-  res.saludo = (await a.locator('.burbuja.turnopro .texto').first().innerText());
+  res.saludo = (await a.locator('.burbuja.turnos .texto').first().innerText());
   async function preguntar(q) {
     await a.click('#microfono'); await a.evaluate((t) => window.__decir(t), q); await a.click('#microfono'); await a.waitForTimeout(700);
-    return a.$$eval('.burbuja.turnopro .texto', (bs) => bs[bs.length - 1].textContent);
+    return a.$$eval('.burbuja.turnos .texto', (bs) => bs[bs.length - 1].textContent);
   }
   res.antes = await preguntar('quién está hoy en los remedios por la mañana');
   await a.screenshot({ path: CAP + '/a2-respuesta.png' });
@@ -163,7 +163,7 @@ const subDe = (h) => { try { return JSON.parse(Buffer.from((h || '').replace(/^B
   await pestana(e, 'cambios');
   res.encargadoPanel = { apuntar: await e.locator('text=Apuntar un cambio').count(), equipo: await e.locator('#pestanas [data-p=equipo]').isVisible(), aspecto: await e.locator('#pestanas [data-p=aspecto]').isVisible() };
 
-  // 6) El dueño le quita el acceso: a la siguiente pregunta, TurnoPro le pide entrar.
+  // 6) El dueño le quita el acceso: a la siguiente pregunta, Turnos le pide entrar.
   await pestana(d, 'equipo'); await d.waitForTimeout(300);
   await d.click('.fila:has-text("Paco Encargado") button'); await d.waitForTimeout(200);
   await d.uncheck('#hoja input[name=activo]'); await d.click('#hoja button[type=submit]'); await d.waitForTimeout(500);

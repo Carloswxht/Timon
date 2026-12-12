@@ -1,4 +1,4 @@
-/* TurnoPro · pantalla del encargado.
+/* Turnos · pantalla del encargado.
    Con su cuenta, lee el cuadrante de la base en cada pregunta (horario fijo + cambios del panel).
    Sin cuenta, se puede ver la demostración con el cuadrante de ejemplo.
    Pulsar una vez para hablar y otra para terminar. Nada se borra ni se rompe. */
@@ -8,7 +8,7 @@
   var ahora = new Date();
   var cuadrante = null;      // lo último que se leyó
   var modo = null;           // 'cuenta' (datos de la base) o 'ejemplo'
-  var B = window.TurnoProBase, CU = window.TurnoProCuadrante, M = window.TurnoProMarca;
+  var B = window.TurnosBase, CU = window.TurnosCuadrante, M = window.TurnosMarca;
   var PRODUCTO = 'Turnos';   // «Turnos, de autonomIA Lab» (Carlos, 12 dic)
   var conv = document.getElementById('conversacion');
   var boton = document.getElementById('microfono');
@@ -43,7 +43,7 @@
   }
   ponerMarca(M.guardada(), false);
 
-  var partesFecha = TurnoProRespuestas.fechaCabecera(ahora).split(', ');
+  var partesFecha = TurnosRespuestas.fechaCabecera(ahora).split(', ');
   document.getElementById('fecha').textContent = 'Hoy, ' + partesFecha[0].toLowerCase() + ' ' + partesFecha[1];
 
   // ---------- burbujas ----------
@@ -54,9 +54,9 @@
     return e;
   }
 
-  function burbujaTurnoPro(texto, opciones) {
+  function burbujaTurnos(texto, opciones) {
     opciones = opciones || {};
-    var b = el('div', 'burbuja turnopro' + (opciones.aviso ? ' aviso' : ''));
+    var b = el('div', 'burbuja turnos' + (opciones.aviso ? ' aviso' : ''));
     if (opciones.aviso) {
       var quien = el('span', 'quien');
       quien.innerHTML = ICONO_AVISO;
@@ -103,11 +103,11 @@
     u.scrollIntoView({ behavior: 'smooth', block: 'start' });
     refrescar().then(function () {
       if (!cuadrante) {
-        burbujaTurnoPro('Ahora no puedo leer el cuadrante. Compruebe que el móvil tiene internet y vuelva a preguntar.');
+        burbujaTurnos('Ahora no puedo leer el cuadrante. Compruebe que el móvil tiene internet y vuelva a preguntar.');
         return;
       }
-      var r = TurnoProRespuestas.responder(texto, cuadrante, new Date());
-      burbujaTurnoPro(r.texto);
+      var r = TurnosRespuestas.responder(texto, cuadrante, new Date());
+      burbujaTurnos(r.texto);
       ponerSugerencias();
       u.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
@@ -119,9 +119,9 @@
   }
   function refrescar() {
     var hoy = new Date();
-    if (modo === 'ejemplo') { cuadrante = TurnoProDatos.crearCuadranteEjemplo(hoy); return Promise.resolve(true); }
+    if (modo === 'ejemplo') { cuadrante = TurnosDatos.crearCuadranteEjemplo(hoy); return Promise.resolve(true); }
     var desde = CU.sumar(CU.clave(hoy), -7), hasta = CU.sumar(CU.clave(hoy), 21);
-    return conPlazo(B.llamar('datos_turnopro', { p_desde: desde, p_hasta: hasta }), 8000).then(function (d) {
+    return conPlazo(B.llamar('datos_turnos', { p_desde: desde, p_hasta: hasta }), 8000).then(function (d) {
       cuadrante = CU.construir(d, desde, hasta);
       if (d.marca) ponerMarca(d.marca, true);
       return true;
@@ -155,7 +155,7 @@
     if (botonSonando) { pintarEscuchar(botonSonando, false); botonSonando = null; }
   }
   function leer(texto, b) {
-    if (!('speechSynthesis' in window)) { burbujaTurnoPro('Este móvil no puede leer en voz alta.'); return; }
+    if (!('speechSynthesis' in window)) { burbujaTurnos('Este móvil no puede leer en voz alta.'); return; }
     if (botonSonando === b) { callar(); return; }
     callar();
     var u = new SpeechSynthesisUtterance(texto.replace(/«|»/g, ''));
@@ -174,7 +174,7 @@
 
   function mostrarEscribir(motivo, decirlo) {
     if (decirlo && motivo && !formulario.hidden) decirlo = false; // ya se dijo
-    if (decirlo && motivo) burbujaTurnoPro(motivo);
+    if (decirlo && motivo) burbujaTurnos(motivo);
     formulario.hidden = false;
     if (motivo) estado.textContent = motivo;
   }
@@ -275,7 +275,7 @@
     quitarEscucha();
     pintarBoton();
     if (errorGrave) {
-      burbujaTurnoPro(errorGrave);
+      burbujaTurnos(errorGrave);
       mostrarEscribir(errorGrave);
       ponerSugerencias();
       return;
@@ -283,7 +283,7 @@
     var texto = oidoFinal.trim();
     oidoFinal = '';
     if (!texto) {
-      burbujaTurnoPro('No le he oído bien. Pulse el botón, hable cerca del móvil y vuelva a pulsar al terminar.');
+      burbujaTurnos('No le he oído bien. Pulse el botón, hable cerca del móvil y vuelva a pulsar al terminar.');
       ponerSugerencias();
       conv.lastChild.scrollIntoView({ behavior: 'smooth', block: 'start' });
       return;
@@ -345,11 +345,11 @@
     refrescar().then(function () {
       ahora = new Date();
       var primera = cuadrante && cuadrante.comunidades[0] ? cuadrante.comunidades[0].nombre : 'Los Remedios';
-      burbujaTurnoPro(TurnoProRespuestas.saludo(ahora) + '. Pulse el botón verde y pregúnteme por los turnos. Por ejemplo: ¿quién está hoy en ' + primera + ' por la tarde?');
-      if (!cuadrante) burbujaTurnoPro('Ahora no puedo leer el cuadrante. Compruebe que el móvil tiene internet.');
+      burbujaTurnos(TurnosRespuestas.saludo(ahora) + '. Pulse el botón verde y pregúnteme por los turnos. Por ejemplo: ¿quién está hoy en ' + primera + ' por la tarde?');
+      if (!cuadrante) burbujaTurnos('Ahora no puedo leer el cuadrante. Compruebe que el móvil tiene internet.');
       else {
-        var aviso = TurnoProRespuestas.avisoAlAbrir(cuadrante, ahora);
-        if (aviso.huecos) burbujaTurnoPro(aviso.texto, { aviso: true });
+        var aviso = TurnosRespuestas.avisoAlAbrir(cuadrante, ahora);
+        if (aviso.huecos) burbujaTurnos(aviso.texto, { aviso: true });
       }
       ponerSugerencias();
       if (!Reconocimiento) {
@@ -363,7 +363,7 @@
     if (/[?&]ejemplo\b/.test(location.search) || !B) return empezarConversacion('ejemplo');
     B.cliente.auth.getSession().then(function (s) {
       if (!s.data.session) return pantallaEntrar();
-      return B.llamar('yo_turnopro').then(function (yo) {
+      return B.llamar('yo_turnos').then(function (yo) {
         if (!yo || yo.otra_cuenta) { M.olvidar(); marcaProducto(); return B.cliente.auth.signOut().then(function () { pantallaEntrar('Esta cuenta no es de esta app.'); }); }
         ponerMarca(yo.marca, true);
         if (!yo.activo) return pantallaEntrar(B.mensaje('CUENTA_DESACTIVADA'));

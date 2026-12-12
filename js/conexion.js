@@ -1,12 +1,12 @@
-/* TurnoPro · conexión con la base (autonomIA Lab, Supabase).
+/* Turnos · conexión con la base (autonomIA Lab, Supabase).
    Solo la clave publicable, que es pública por diseño: la seguridad está en las funciones
-   *_turnopro de la base, que comprueban la cuenta, su empresa y su permiso. */
+   *_turnos de la base, que comprueban la cuenta, su empresa y su permiso. */
 (function (raiz) {
   'use strict';
   var URL_BASE = 'https://dorunbacwnkwdatfscri.supabase.co';
   var CLAVE_PUBLICABLE = 'sb_publishable_PK12CcvGBEZsFT9lsLpSIA_IsP-v8iS';
   var cliente = raiz.supabase.createClient(URL_BASE, CLAVE_PUBLICABLE, {
-    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: 'turnopro-sesion' }
+    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: 'turnos-sesion' }
   });
 
   // Mensajes claros para los errores de la base.
@@ -41,5 +41,5 @@
   // El dictado añade a veces espacios o un punto al final del correo.
   function limpiarCorreo(c) { return String(c || '').trim().replace(/[\s.]+$/, '').toLowerCase(); }
 
-  raiz.TurnoProBase = { cliente: cliente, llamar: llamar, mensaje: mensaje, limpiarCorreo: limpiarCorreo };
+  raiz.TurnosBase = { cliente: cliente, llamar: llamar, mensaje: mensaje, limpiarCorreo: limpiarCorreo };
 })(this);

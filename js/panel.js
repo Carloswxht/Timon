@@ -1,9 +1,9 @@
-/* TurnoPro · panel del dueño: comunidades, personas, horario fijo, cambios y equipo con roles.
-   Todo pasa por las funciones *_turnopro de la base; aquí no se decide quién puede qué. */
+/* Turnos · panel del dueño: comunidades, personas, horario fijo, cambios y equipo con roles.
+   Todo pasa por las funciones *_turnos de la base; aquí no se decide quién puede qué. */
 (function () {
   'use strict';
 
-  var B = window.TurnoProBase, CU = window.TurnoProCuadrante, M = window.TurnoProMarca;
+  var B = window.TurnosBase, CU = window.TurnosCuadrante, M = window.TurnosMarca;
   var $ = function (id) { return document.getElementById(id); };
   var contenido = $('contenido');
   var DIAS_CORTOS = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
@@ -157,7 +157,7 @@
   async function arrancar() {
     var s = await B.cliente.auth.getSession();
     if (!s.data.session) return pantallaEntrar();
-    try { yo = await B.llamar('yo_turnopro'); } catch (e) { return pantallaEntrar(B.mensaje(e)); }
+    try { yo = await B.llamar('yo_turnos'); } catch (e) { return pantallaEntrar(B.mensaje(e)); }
     $('salir').hidden = false;
     if (!yo || yo.otra_cuenta) { contenido.innerHTML = ''; contenido.appendChild(h('p', { clase: 'error', texto: 'Esta cuenta no es de esta app.' })); return; }
     if (!yo.activo) { contenido.innerHTML = ''; contenido.appendChild(h('p', { clase: 'error', texto: B.mensaje('CUENTA_DESACTIVADA') })); return; }
@@ -189,7 +189,7 @@
         var desde = lunes < CU.sumar(hoy, -31) ? lunes : CU.sumar(hoy, -31);
         var hasta = CU.sumar(desde, 93);
         if (CU.sumar(lunes, 6) > hasta) { desde = lunes; hasta = CU.sumar(lunes, 93); }
-        datos = await B.llamar('datos_turnopro', { p_desde: desde, p_hasta: hasta });
+        datos = await B.llamar('datos_turnos', { p_desde: desde, p_hasta: hasta });
         datos.desde = desde; datos.hasta = hasta;
       }
       pintar();
@@ -214,7 +214,7 @@
       h('p', { clase: 'intro', texto: 'Añada las comunidades y las personas, y después su horario fijo. Los cambios del día a día se apuntan en «Cambios».' }));
     if (yo.es_dueno) caja.appendChild(h('button', { clase: 'boton sec', texto: 'Cargar el cuadrante de ejemplo', onclick: async function () {
       if (!confirm('Se cargarán 5 comunidades, 10 personas y sus turnos de ejemplo. Podrá cambiarlos o archivarlos después. ¿Seguir?')) return;
-      try { await B.llamar('cargar_ejemplo_turnopro'); avisar('Ejemplo cargado.'); await recargar(); } catch (e) { alert(B.mensaje(e)); }
+      try { await B.llamar('cargar_ejemplo_turnos'); avisar('Ejemplo cargado.'); await recargar(); } catch (e) { alert(B.mensaje(e)); }
     } }));
     return caja;
   }
@@ -306,12 +306,12 @@
       campo('Hasta (opcional)', entrada('hasta', f ? f.hasta : '', 'date'), 'Déjelo vacío si es para siempre.')
     ], f ? 'Guardar' : 'Añadir', async function (fm) {
       if (!dias.length) throw new Error('FALTAN_DATOS');
-      await B.llamar('guardar_turno_fijo_turnopro', { p: { id: f ? f.id : null, comunidad_id: valor(fm, 'comunidad'), franja: valor(fm, 'franja'),
+      await B.llamar('guardar_turno_fijo_turnos', { p: { id: f ? f.id : null, comunidad_id: valor(fm, 'comunidad'), franja: valor(fm, 'franja'),
         dias: dias.slice().sort(), trabajador_id: valor(fm, 'persona') || null, desde: valor(fm, 'desde') || null, hasta: valor(fm, 'hasta') || null } });
       await hecho('Horario guardado.');
     }, f ? h('button', { type: 'button', clase: 'boton peligro', texto: 'Quitar este turno', onclick: async function () {
       if (!confirm('¿Quitar este turno fijo del cuadrante?')) return;
-      try { await B.llamar('quitar_turno_fijo_turnopro', { p_id: f.id }); await hecho('Turno quitado.'); } catch (e) { alert(B.mensaje(e)); }
+      try { await B.llamar('quitar_turno_fijo_turnos', { p_id: f.id }); await hecho('Turno quitado.'); } catch (e) { alert(B.mensaje(e)); }
     } }) : null);
     abrirHoja(f ? 'Cambiar turno fijo' : 'Añadir turno fijo', form);
   }
@@ -339,7 +339,7 @@
           return h('div', { clase: 'fila' }, h('div', { clase: 'principal' }, h('span', { texto: textoCambio(c) })),
             editar && c.hasta >= hoy ? h('button', { clase: 'mini', texto: 'Anular', onclick: async function () {
               if (!confirm('¿Anular este cambio?\n\n' + textoCambio(c))) return;
-              try { await B.llamar('anular_cambio_turnopro', { p_id: c.id }); avisar('Cambio anulado.'); await recargar(); } catch (e) { alert(B.mensaje(e)); }
+              try { await B.llamar('anular_cambio_turnos', { p_id: c.id }); avisar('Cambio anulado.'); await recargar(); } catch (e) { alert(B.mensaje(e)); }
             } }) : null);
         }) : h('div', { clase: 'fila' }, h('span', { clase: 'nota', texto: 'Ninguno.' }))));
     }
@@ -379,7 +379,7 @@
     }
     pintarTipos(); pintarZona();
     var form = formulario([h('div', { clase: 'campo' }, h('span', { texto: 'Qué pasa' }), cajaTipos), zona], 'Apuntar', async function (fm) {
-      await B.llamar('guardar_cambio_turnopro', { p: { tipo: tipo, trabajador_id: valor(fm, 'persona') || null, comunidad_id: valor(fm, 'comunidad') || null,
+      await B.llamar('guardar_cambio_turnos', { p: { tipo: tipo, trabajador_id: valor(fm, 'persona') || null, comunidad_id: valor(fm, 'comunidad') || null,
         franja: valor(fm, 'franja') || null, motivo: valor(fm, 'motivo') || null, desde: valor(fm, 'desde') || null, hasta: valor(fm, 'hasta') || null } });
       await hecho('Cambio apuntado.');
     });
@@ -420,18 +420,18 @@
   }
   function pintarComunidades() {
     pintarLista('Comunidades', 'Los sitios donde trabaja su gente.', datos.comunidades, true,
-      function (p) { return B.llamar('guardar_comunidad_turnopro', { p: p }); }, 'Añadir comunidad');
+      function (p) { return B.llamar('guardar_comunidad_turnos', { p: p }); }, 'Añadir comunidad');
   }
   function pintarPersonas() {
     pintarLista('Personas', 'Quién hace los turnos. Solo el nombre: la app no necesita más datos.', datos.trabajadores, false,
-      function (p) { return B.llamar('guardar_trabajador_turnopro', { p: p }); }, 'Añadir persona');
+      function (p) { return B.llamar('guardar_trabajador_turnos', { p: p }); }, 'Añadir persona');
   }
 
   // ---------- equipo y roles ----------
   async function pintarEquipo() {
     contenido.appendChild(h('p', { clase: 'cargando', texto: 'Cargando…' }));
     var eq;
-    try { eq = await B.llamar('equipo_turnopro'); } catch (e) { contenido.innerHTML = ''; contenido.appendChild(h('p', { clase: 'error', texto: B.mensaje(e) })); return; }
+    try { eq = await B.llamar('equipo_turnos'); } catch (e) { contenido.innerHTML = ''; contenido.appendChild(h('p', { clase: 'error', texto: B.mensaje(e) })); return; }
     if (pestana !== 'equipo') return;
     contenido.innerHTML = '';
     var roles = eq.roles;
@@ -463,7 +463,7 @@
         campo('Contraseña para empezar', entrada('clave', '', 'text', { minlength: 8 }), 'Al menos 8 caracteres. Désela usted; podrá cambiarla con «He olvidado mi contraseña».'),
         campo('Rol', selector('rol', opcionesRoles()))
       ], 'Dar acceso', async function (fm) {
-        await B.llamar('alta_miembro_turnopro', { p_email: B.limpiarCorreo(valor(fm, 'correo')), p_nombre: valor(fm, 'nombre'), p_password: fm.elements.clave.value, p_rol: valor(fm, 'rol') });
+        await B.llamar('alta_miembro_turnos', { p_email: B.limpiarCorreo(valor(fm, 'correo')), p_nombre: valor(fm, 'nombre'), p_password: fm.elements.clave.value, p_rol: valor(fm, 'rol') });
         cerrarHoja(); avisar('Acceso creado.'); pintar();
       }));
     }
@@ -473,7 +473,7 @@
         campo('Rol', selector('rol', opcionesRoles(), m.rol_id)),
         h('label', { clase: 'opcion', style: 'margin-bottom:14px' }, activo, h('span', { texto: 'Puede entrar' }))
       ], 'Guardar', async function (fm) {
-        await B.llamar('cambiar_miembro_turnopro', { p_usuario: m.id, p_rol: valor(fm, 'rol') || null, p_activo: activo.checked });
+        await B.llamar('cambiar_miembro_turnos', { p_usuario: m.id, p_rol: valor(fm, 'rol') || null, p_activo: activo.checked });
         cerrarHoja(); avisar('Guardado.'); pintar();
       }));
     }
@@ -489,7 +489,7 @@
         r ? h('label', { clase: 'opcion', style: 'margin-bottom:14px' }, activo, h('span', { texto: 'Rol en uso (si lo apaga, quien lo tenga no podrá hacer nada)' })) : null
       ], r ? 'Guardar' : 'Crear', async function (fm) {
         var permisos = Array.prototype.filter.call(fm.querySelectorAll('input[name="permiso"]'), function (c) { return c.checked; }).map(function (c) { return c.value; });
-        await B.llamar('guardar_rol_turnopro', { p: { id: r ? r.id : null, nombre: valor(fm, 'nombre'), permisos: permisos, activo: activo.checked } });
+        await B.llamar('guardar_rol_turnos', { p: { id: r ? r.id : null, nombre: valor(fm, 'nombre'), permisos: permisos, activo: activo.checked } });
         cerrarHoja(); avisar('Rol guardado.'); pintar();
       }));
     }
@@ -532,7 +532,7 @@
     f.addEventListener('submit', async function (ev) {
       ev.preventDefault(); err.hidden = true; boton.disabled = true;
       try {
-        yo.marca = await B.llamar('guardar_marca_turnopro', { p: { nombre: nombre.value.trim(), color: color, logo: logo.value.trim() } });
+        yo.marca = await B.llamar('guardar_marca_turnos', { p: { nombre: nombre.value.trim(), color: color, logo: logo.value.trim() } });
         ponerMarca(yo.marca); avisar('Aspecto guardado. El encargado lo verá en su próxima pregunta.');
       } catch (e) { err.textContent = B.mensaje(e); err.hidden = false; }
       boton.disabled = false;
