@@ -235,6 +235,33 @@ const subDe = (h) => { try { return JSON.parse(Buffer.from((h || '').replace(/^B
   await ad.screenshot({ path: CAP + '/d1-administracion-cambios.png' });
   await pestana(ad, 'preguntar'); await ad.screenshot({ path: CAP + '/d2-administracion-preguntar.png' });
 
+  // 5b) «Ver como» (solo el dueño): Administración, Encargado y Conserje, y volver a su vista.
+  async function verComo(vista, persona) {
+    await d.click('#yo'); await d.waitForTimeout(200);
+    await d.click('#hoja [data-m="vercomo"]'); await d.waitForTimeout(200);
+    await d.click(`#hoja [data-vista="${vista}"]`); await d.waitForTimeout(300);
+    if (persona) { await d.click(`#hoja [data-persona="${persona}"]`); }
+    await d.waitForTimeout(900);
+  }
+  await verComo('administracion');
+  res.verAdministracion = { banda: await d.locator('#vercomo').innerText(), pestanas: await d.$$eval('#tabs button', (bs) => bs.map((x) => x.innerText.trim())) };
+  await d.click('#yo'); await d.waitForTimeout(200);
+  res.verAdministracion.menu = await d.$$eval('#hoja [data-m]', (bs) => bs.map((x) => x.dataset.m));
+  await d.screenshot({ path: CAP + '/e1-ver-como-menu.png' });
+  await d.click('#hoja [data-m="vercomo"]'); await d.waitForTimeout(200);
+  await d.screenshot({ path: CAP + '/e2-ver-como-elegir.png' });
+  await d.click('#hoja [data-vista="encargado"]'); await d.waitForTimeout(800);
+  res.verEncargado = { banda: await d.locator('#vercomo').innerText(), voz: await d.locator('#preguntar').isVisible(), pestanas: await d.locator('#tabs').isVisible(), circulo: await d.locator('#yo').isVisible() };
+  await d.screenshot({ path: CAP + '/e3-ver-como-encargado.png' });
+  await d.click('#vercomo-volver'); await d.waitForTimeout(700);
+  await verComo('conserje', 'Luis Moreno');
+  res.verConserje = { banda: await d.locator('#vercomo').innerText(), titulo: await d.locator('.conserje h1').innerText(),
+    hoy: await d.locator('.hero').innerText().catch(() => null), igualQueLuis: (await d.locator('.hero').innerText().catch(() => 'a')) === (await c.locator('.hero').innerText().catch(() => 'b')),
+    manana: (await d.locator('.card.caja >> nth=0').innerText()).replace(/\n+/g, ' | ') };
+  await d.screenshot({ path: CAP + '/e4-ver-como-conserje.png', fullPage: true });
+  await d.click('#vercomo-volver'); await d.waitForTimeout(900);
+  res.vueltaDueno = { banda: await d.locator('#vercomo').isVisible(), pestanas: await d.$$eval('#tabs button', (bs) => bs.map((x) => x.innerText.trim())) };
+
   // 6) El dueño le quita el acceso al encargado: a la siguiente pregunta, la app le pide entrar.
   await menu(d, 'equipo');
   await d.click('#miembros .f:has-text("Paco Encargado")'); await d.waitForTimeout(200);
