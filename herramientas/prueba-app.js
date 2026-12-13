@@ -221,7 +221,7 @@ const subDe = (h) => { try { return JSON.parse(Buffer.from((h || '').replace(/^B
   await d.fill('#hoja input[name=desde]', manana);
   await d.click('#hoja button[type=submit]'); await d.waitForTimeout(700);
   await c.reload(); await c.waitForTimeout(1200);
-  res.conserjeManana = (await c.locator('.card.caja >> nth=0').innerText()).replace(/\n+/g, ' | ');
+  res.conserjeManana = (await c.locator('.hero >> nth=1').innerText()).replace(/\n+/g, ' | ');
   await c.screenshot({ path: CAP + '/c2-conserje-permiso.png', fullPage: true });
 
   // 5) Administración: todo menos el equipo y el aspecto.
@@ -256,8 +256,8 @@ const subDe = (h) => { try { return JSON.parse(Buffer.from((h || '').replace(/^B
   await d.click('#vercomo-volver'); await d.waitForTimeout(700);
   await verComo('conserje', 'Luis Moreno');
   res.verConserje = { banda: await d.locator('#vercomo').innerText(), titulo: await d.locator('.conserje h1').innerText(),
-    hoy: await d.locator('.hero').innerText().catch(() => null), igualQueLuis: (await d.locator('.hero').innerText().catch(() => 'a')) === (await c.locator('.hero').innerText().catch(() => 'b')),
-    manana: (await d.locator('.card.caja >> nth=0').innerText()).replace(/\n+/g, ' | ') };
+    hoy: await d.locator('.hero >> nth=0').innerText().catch(() => null), igualQueLuis: (await d.locator('#vista').innerText().catch(() => 'a')) === (await c.locator('#vista').innerText().catch(() => 'b')),
+    manana: (await d.locator('.hero >> nth=1').innerText()).replace(/\n+/g, ' | ') };
   await d.screenshot({ path: CAP + '/e4-ver-como-conserje.png', fullPage: true });
   await d.click('#vercomo-volver'); await d.waitForTimeout(900);
   res.vueltaDueno = { banda: await d.locator('#vercomo').isVisible(), pestanas: await d.$$eval('#tabs button', (bs) => bs.map((x) => x.innerText.trim())) };
