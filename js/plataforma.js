@@ -102,11 +102,11 @@
   }
 
   // Enlaces de cada empresa: abren la app y el panel ya con su nombre, color y logo.
-  function enlaces(slug) { return { app: location.origin + '/?e=' + slug, panel: location.origin + '/panel/?e=' + slug }; }
+  function enlaces(slug) { return { app: location.origin + '/?e=' + slug }; }
 
-  // Correo al dueño para que ponga su contraseña (vuelve al panel de su empresa, con su imagen).
+  // Correo al dueño para que ponga su contraseña (vuelve a la app de su empresa, con su imagen).
   async function correoContrasena(email, slug) {
-    var r = await B.cliente.auth.resetPasswordForEmail(email, { redirectTo: slug ? enlaces(slug).panel : location.origin + '/panel/' });
+    var r = await B.cliente.auth.resetPasswordForEmail(email, { redirectTo: slug ? enlaces(slug).app : location.origin + '/' });
     if (r.error) throw r.error;
   }
 
@@ -278,12 +278,10 @@
       return h('div', { clase: 'enlace-empresa' }, h('span', null, h('b', { texto: titulo }), h('code', { texto: url })),
         h('button', { type: 'button', clase: 'boton sec', texto: 'Copiar', onclick: function () { copiar(url, titulo + ' copiado.'); } }));
     }
-    var textoEnlaces = 'App del encargado: ' + dirs.app + '\nPanel del dueño: ' + dirs.panel;
     var bloqueEnlaces = h('div', { style: 'margin-top:18px' },
-      h('p', { clase: 'etiqueta', texto: 'Enlaces de la empresa' }),
-      h('p', { clase: 'nota', texto: 'Con estos enlaces la app y el panel se abren ya con su nombre, color y logo. Mándeselos al dueño.' }),
-      filaEnlace('App del encargado', dirs.app), filaEnlace('Panel del dueño', dirs.panel),
-      h('div', { clase: 'acciones' }, h('button', { type: 'button', clase: 'boton', texto: 'Copiar los dos enlaces', onclick: function () { copiar(textoEnlaces, 'Enlaces copiados.'); } })));
+      h('p', { clase: 'etiqueta', texto: 'Enlace de la empresa' }),
+      h('p', { clase: 'nota', texto: 'Con este enlace la app se abre ya con su nombre, color y logo. Es el mismo para el dueño y para su equipo: cada uno ve lo que le toca. Mándeselo al dueño.' }),
+      filaEnlace('App de la empresa', dirs.app));
     var acciones = h('div', { style: 'margin-top:18px' },
       h('p', { clase: 'etiqueta', texto: 'Acciones' }),
       h('div', { clase: 'acciones' },

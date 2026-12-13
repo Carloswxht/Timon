@@ -130,7 +130,7 @@ const subDe = (h) => { try { return JSON.parse(Buffer.from((h || '').replace(/^B
   res.enlacesFicha = await p.$$eval('#hoja .enlace-empresa code', (cs) => cs.map((c) => c.textContent));
   await p.locator('#hoja .enlace-empresa').first().scrollIntoViewIfNeeded();
   await p.screenshot({ path: CAP + '/pl5b-enlaces.png' });
-  await p.click('#hoja button:has-text("Copiar los dos enlaces")'); await p.waitForTimeout(200);
+  await p.click('#hoja .enlace-empresa button:has-text("Copiar")'); await p.waitForTimeout(200);
   res.copiado = await p.evaluate(() => navigator.clipboard.readText());
   await p.click('#hoja button:has-text("Mandar al dueño el correo")'); await p.waitForTimeout(400);
   res.correoFicha = correos[correos.length - 1];
