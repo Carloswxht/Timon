@@ -11,7 +11,7 @@
 <link rel="icon" href="icons/icono-192.png">
 <link rel="apple-touch-icon" href="icons/icono-180.png">
 <link rel="preload" href="fuentes/inter.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/turnos.css?v=0.9.4">
+<link rel="stylesheet" href="css/turnos.css?v=0.9.5">
 </head>
 <body>
 <div class="app" id="app">
@@ -20,12 +20,13 @@
     <div class="logo" id="logo" aria-hidden="true">T</div>
     <div class="q"><b id="empresa">Turnos</b><span id="quien"></span></div>
     <button type="button" class="yo" id="yo" hidden></button>
-    <span class="firma" id="firma">Turnos de autonomIA Lab · v0.9.4</span>
+    <span class="firma" id="firma">Turnos de autonomIA Lab · v0.9.5</span>
   </header>
 
   <!-- Preguntar por voz: se queda montado para no perder la conversación al cambiar de pestaña -->
   <section class="vista" id="preguntar" hidden>
-    <div class="tit"><small id="preguntar-fecha"></small><h1 id="preguntar-titulo">¿Qué necesita saber?</h1></div>
+    <div class="tit"><small id="preguntar-fecha"></small><h1 id="preguntar-titulo">¿Qué necesita saber?</h1>
+      <button type="button" class="ver-todos" id="ver-todos" hidden><svg class="ico" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg><span>Ver todos los turnos</span><svg class="ico" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button></div>
     <main class="conversacion" id="conversacion" aria-live="polite"></main>
     <footer class="mando" id="mando">
       <button type="button" class="microfono" id="microfono" aria-label="Pulse y pregunte">
@@ -56,14 +57,15 @@
 <div class="aviso-flotante" id="aviso" role="status" hidden></div>
 
 <script src="js/vendor/supabase-2.120.0.js"></script>
-<script src="js/conexion.js?v=0.9.4"></script>
-<script src="js/marca.js?v=0.9.4"></script>
-<script src="js/cuadrante.js?v=0.9.4"></script>
-<script src="js/datos-ejemplo.js?v=0.9.4"></script>
-<script src="js/respuestas.js?v=0.9.4"></script>
-<script src="js/ui.js?v=0.9.4"></script>
-<script src="js/conserje.js?v=0.9.4"></script>
-<script src="js/gestion.js?v=0.9.4"></script>
-<script src="js/app.js?v=0.9.4"></script>
+<script src="js/conexion.js?v=0.9.5"></script>
+<script src="js/marca.js?v=0.9.5"></script>
+<script src="js/cuadrante.js?v=0.9.5"></script>
+<script src="js/datos-ejemplo.js?v=0.9.5"></script>
+<script src="js/respuestas.js?v=0.9.5"></script>
+<script src="js/ui.js?v=0.9.5"></script>
+<script src="js/conserje.js?v=0.9.5"></script>
+<script src="js/todos.js?v=0.9.5"></script>
+<script src="js/gestion.js?v=0.9.5"></script>
+<script src="js/app.js?v=0.9.5"></script>
 </body>
 </html>
