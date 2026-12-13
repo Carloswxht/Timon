@@ -117,7 +117,7 @@ svg.ico { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: rou
 /* ---------- conserje ---------- */
 .conserje .tit h1 { font-size: 28px; }
 .conserje .cuerpo { gap: 12px; padding-top: 6px; }
-.hero { background: var(--marca); color: #fff; border-radius: 24px; overflow: hidden; box-shadow: 0 10px 24px color-mix(in srgb, var(--azul) 25%, transparent); }
+.hero { background: var(--marca); color: #fff; border-radius: 24px; overflow: hidden; box-shadow: var(--sombra); }
 .hero .r { background: var(--marca-o); padding: 10px 20px; font-size: 15px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
 .hero .cu { padding: 14px 20px 18px; }
 .hero .cu + .cu { border-top: 1px solid rgba(255, 255, 255, .15); }
@@ -127,9 +127,9 @@ svg.ico { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: rou
 .hero .dir { display: flex; align-items: center; gap: 7px; font-size: 17px; opacity: .92; margin-top: 8px; }
 .hero .ir { display: flex; align-items: center; justify-content: center; gap: 9px; background: #fff; color: var(--marca); font-weight: 700;
   font-size: 18px; border-radius: 16px; height: 52px; margin-top: 14px; }
-.hero.libre { background: #0F6B4B; box-shadow: 0 10px 24px rgba(15, 107, 75, .25); }
+.hero.libre { background: #0F6B4B; box-shadow: var(--sombra); }
 .hero.libre .r { background: #0A4D36; }
-.hero.fuera { background: #8A5300; box-shadow: 0 10px 24px rgba(138, 83, 0, .22); }
+.hero.fuera { background: #8A5300; box-shadow: var(--sombra); }
 .hero.fuera .r { background: #6B4000; }
 .hero .gran { font-size: 30px; font-weight: 700; letter-spacing: -.035em; display: flex; align-items: center; gap: 10px; }
 .hero p { font-size: 18px; line-height: 1.4; margin-top: 6px; opacity: .95; }
