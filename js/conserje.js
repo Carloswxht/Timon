@@ -96,12 +96,22 @@
     cuerpo.appendChild(tarjetaDia('Hoy', hoy, hoyTs, false));
     cuerpo.appendChild(tarjetaDia('Mañana', manana, delDia(datos, manana), true));
 
-    // ---- PRÓXIMOS DÍAS (los 7 siguientes, más pequeños) ----
-    var desde = CU.sumar(hoy, 2), hasta = CU.sumar(hoy, 8);
+    // ---- PRÓXIMOS DÍAS: todos los que hay en el cuadrante, desde pasado mañana hasta el último día con algo suyo ----
+    var desde = CU.sumar(hoy, 2), hasta = desde;
+    (datos.turnos || []).forEach(function (t) { if (t.fecha > hasta) hasta = t.fecha; });
+    (datos.ausencias || []).forEach(function (a) { var fin = a.hasta > CU.sumar(hoy, 30) ? CU.sumar(hoy, 30) : a.hasta; if (fin > hasta) hasta = fin; });
+    if (hasta < CU.sumar(hoy, 8)) hasta = CU.sumar(hoy, 8);
     var fechas = U.deClave(desde).getMonth() === U.deClave(hasta).getMonth()
       ? U.deClave(desde).getDate() + ' al ' + U.diaMesC(hasta) : U.diaMesC(desde) + ' al ' + U.diaMesC(hasta);
     var lista = h('div', { clase: 'lista' });
     for (var k = desde; k <= hasta; k = CU.sumar(k, 1)) {
+      // Cada lunes (salvo el primero), una línea con la semana, para no perderse en la lista.
+      if (k !== desde && U.deClave(k).getDay() === 1) {
+        var dom = CU.sumar(k, 6);
+        var fin = dom > hasta ? hasta : dom;
+        var ini = U.deClave(k).getMonth() === U.deClave(fin).getMonth() ? String(U.deClave(k).getDate()) : U.diaMesC(k);
+        lista.appendChild(h('div', { clase: 'semana-sep', texto: 'Semana del ' + ini + ' al ' + U.diaMesC(fin) }));
+      }
       var ts = delDia(datos, k);
       var dia = h('div', { clase: 'd' }, U.diaCorto(k) + ' ', h('b', { texto: String(U.deClave(k).getDate()) }));
       if (ts.length) ts.forEach(function (t, i) {

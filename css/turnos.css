@@ -330,3 +330,8 @@ body.viendo-como .cab { padding-top: 14px; }
   background: rgba(255, 255, 255, .16); }
 .hero.claro .enlace-mapa { border-top-color: var(--linea); }
 .hero.claro .ir-mini { background: var(--marca-s); color: var(--marca); }
+
+/* Próximos días: separador de cada semana */
+.lista .semana-sep { font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--marca-o);
+  padding: 14px 0 6px; border-top: 1px solid var(--linea); }
+.lista .semana-sep + .fila { border-top: 0; }

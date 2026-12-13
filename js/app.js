@@ -191,6 +191,8 @@
   var NOMBRE_VISTA = { dueno: 'Dueño', administracion: 'Administración', encargado: 'Encargado', conserje: 'Conserje' };
   var PERMISOS_VISTA = { administracion: ['preguntar', 'ver_cuadrante', 'editar_cuadrante'], encargado: ['preguntar', 'ver_cuadrante'], conserje: ['mis_turnos'] };
   var vistaComo = null, yoReal = null;
+  // El conserje ve desde ayer hasta 30 días adelante (lo máximo que da la base de una vez: 31 días).
+  var DIAS_ADELANTE = 30;
   function verComo(v) {
     U.cerrarHoja(); Voz.callar();
     if (!yoReal) { if (!yo || !yo.es_dueno) return; yoReal = yo; }
@@ -209,7 +211,7 @@
   $('vercomo-volver').addEventListener('click', function () { verComo(null); });
   // Los turnos de una persona, como los vería ella (se calculan con el cuadrante del dueño).
   function turnosDePersona(persona) {
-    var hoy = U.hoy(), desde = CU.sumar(hoy, -1), hasta = CU.sumar(hoy, 8);
+    var hoy = U.hoy(), desde = CU.sumar(hoy, -1), hasta = CU.sumar(hoy, DIAS_ADELANTE);
     return B.llamar('datos_turnos', { p_desde: desde, p_hasta: hasta }).then(function (d) {
       var c = CU.construir(d, desde, hasta), tid = 't' + persona.id, com = {};
       (d.comunidades || []).forEach(function (x) { com['c' + x.id] = x; });
@@ -249,7 +251,7 @@
     function leer() {
       if (rol !== 'conserje' || vistaComo) return;
       var hoy = U.hoy();
-      B.llamar('mis_turnos_turnos', { p_desde: CU.sumar(hoy, -1), p_hasta: CU.sumar(hoy, 8) }).then(function (d) {
+      B.llamar('mis_turnos_turnos', { p_desde: CU.sumar(hoy, -1), p_hasta: CU.sumar(hoy, DIAS_ADELANTE) }).then(function (d) {
         if (rol !== 'conserje') return;
         d.nombre = yo && yo.nombre;
         if (d.marca) ponerMarca(d.marca, true);
