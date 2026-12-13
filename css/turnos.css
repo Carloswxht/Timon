@@ -322,3 +322,11 @@ body.viendo-como .cab { padding-top: 14px; }
 .hero.claro.libre .r { background: #E3F1EA; color: #0A4D36; }
 .hero.claro.fuera { background: #fff; box-shadow: inset 0 0 0 2px #8A5300; color: #8A5300; }
 .hero.claro.fuera .r { background: #FBEFD9; color: #6B4000; }
+
+/* Dirección que lleva al mapa: tranquila, con una flecha pequeña al final */
+.hero .enlace-mapa { color: inherit; text-decoration: none; margin-top: 12px; padding-top: 12px; border-top: 1px solid rgba(255, 255, 255, .18); }
+.hero .enlace-mapa .txt { flex: 1; min-width: 0; }
+.hero .ir-mini { flex: none; width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  background: rgba(255, 255, 255, .16); }
+.hero.claro .enlace-mapa { border-top-color: var(--linea); }
+.hero.claro .ir-mini { background: var(--marca-s); color: var(--marca); }

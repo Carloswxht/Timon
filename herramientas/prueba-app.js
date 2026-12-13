@@ -211,7 +211,7 @@ const subDe = (h) => { try { return JSON.parse(Buffer.from((h || '').replace(/^B
     titulo: document.querySelector('.conserje h1') && document.querySelector('.conserje h1').textContent,
     cabecera: document.getElementById('quien').textContent,
     pestanas: !document.getElementById('tabs').hidden, circulo: !document.getElementById('yo').hidden, micro: !document.getElementById('preguntar').hidden,
-    hoy: (document.querySelector('.hero') || {}).innerText, mapa: ((document.querySelector('.hero .ir, .mapa') || {}).href || null),
+    hoy: (document.querySelector('.hero') || {}).innerText, mapa: ((document.querySelector('.hero .enlace-mapa, .hero .ir, .mapa') || {}).href || null),
     otros: ['Pepa', 'Antonio', 'Rafael', 'Manuel', 'Lola', 'Carmen', 'Rocío', 'Javier', 'Paco'].filter((n) => document.body.innerText.includes(n)) }));
   // El dueño le pone un permiso mañana: el conserje lo ve al volver a abrir.
   const manana = (await db.query(`select to_char((now() at time zone 'Europe/Madrid')::date + 1, 'YYYY-MM-DD') d`)).rows[0].d;

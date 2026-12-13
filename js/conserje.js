@@ -26,6 +26,15 @@
     if (grande) return h('a', { clase: 'ir', href: url, target: '_blank', rel: 'noopener' }, ic('nav', 20), 'Cómo llegar');
     return h('a', { clase: 'mapa', href: url, target: '_blank', rel: 'noopener', 'aria-label': 'Cómo llegar a ' + t.comunidad }, ic('nav', 22), h('small', {}, 'Cómo', h('br'), 'llegar'));
   }
+  // La dirección es el enlace al mapa: chincheta, la calle y una flecha discreta al final (sin botón grande).
+  function lineaDireccion(t) {
+    var url = U.mapa(t);
+    if (!t.direccion && !url) return null;
+    var texto = h('span', { clase: 'txt', texto: t.direccion || 'Ver en el mapa' });
+    if (!url) return h('div', { clase: 'dir' }, ic('pin', 18), texto);
+    return h('a', { clase: 'dir enlace-mapa', href: url, target: '_blank', rel: 'noopener', 'aria-label': 'Cómo llegar a ' + (t.comunidad || '') + (t.direccion ? ', ' + t.direccion : '') },
+      ic('pin', 18), texto, h('span', { clase: 'ir-mini', 'aria-hidden': 'true' }, ic('nav', 16)));
+  }
   function banda(clase, titulo, fecha) { return h('div', { clase: clase }, titulo, h('i', { clase: 'sep' }), fecha); }
 
   // El próximo turno después de hoy, para «Su próximo turno es mañana, a las 7:00, en Los Remedios».
@@ -72,8 +81,7 @@
           t0.appendChild(h('div', { clase: 'cu' },
             h('div', { clase: 'sitio', texto: t.comunidad }),
             h('div', { clase: 'hora' }, h('small', { texto: 'De' }), ' ' + t.desde + ' ', h('small', { texto: 'a' }), ' ' + t.hasta),
-            t.direccion ? h('div', { clase: 'dir' }, ic('pin', 18), t.direccion) : null,
-            botonMapa(t, true)));
+            lineaDireccion(t)));
         });
         return t0;
       }
