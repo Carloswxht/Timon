@@ -3,7 +3,7 @@
 
 Las bases comunes están en `PLATAFORMA.md` (copia tal cual de la maestra de `Carloswxht/AutonomIA-Lab`; no se cambia aquí). Si este archivo contradice a `PLATAFORMA.md`, gana `PLATAFORMA.md`.
 
-- **Al empezar cada sesión:** comparar la versión de `PLATAFORMA.md` (hoy: **17, 13 dic 2026**; copiada de la maestra el 13 dic, PR #8) con la maestra. Si la de aquí es más vieja, avisar a Carlos y copiar la maestra tal cual antes de trabajar.
+- **Al empezar cada sesión:** comparar la versión de `PLATAFORMA.md` (hoy: **19, 13 dic 2026**; copiada de la maestra el 13 dic, PR #11; desde la v19 la copia se fusiona sola, sin preguntar) con la maestra. Si la de aquí es más vieja, avisar a Carlos y copiar la maestra tal cual antes de trabajar.
 - **Nunca editar `PLATAFORMA.md` aquí.** Lo que afecte a todos los productos se apunta en «Para llevar a las bases».
 - **Al terminar cada bloque de trabajo:** actualizar este archivo («Hecho», «Pendiente» y «Dónde lo dejamos»).
 
@@ -111,6 +111,6 @@ Las bases comunes están en `PLATAFORMA.md` (copia tal cual de la maestra de `Ca
 
 ## Dónde lo dejamos (13 dic 2026)
 - **v0.8 publicada (enlace de cada empresa) y probada por Carlos en su móvil** («Ya lo probé, funciona»). Comprobado en la base: la cuenta del dueño de Timón entró a las 10:44 UTC. Enlaces de Timón: `https://turnos.autonomialab.es/?e=timon` y `https://turnos.autonomialab.es/panel/?e=timon`.
-- `PLATAFORMA.md` en la v17 (13 dic), igual que la maestra.
+- `PLATAFORMA.md` en la v19 (13 dic, PR #11), igual que la maestra (md5 comprobada).
 - El producto se llama **«Turnos, de autonomIA Lab»**, en `https://turnos.autonomialab.es` (repositorio `Carloswxht/Turnos`). Desde la v0.7: panel de plataforma en `/plataforma/`, correos con la imagen de cada empresa y Timón como cliente de muestra.
 - Después: Carlos entra en `/plataforma/`, mira Timón y da de alta sus clientes; prueba el correo de contraseña (debe llegar como «Timón», azul marino y con el timón dorado) y manda los cuadrantes reales.
