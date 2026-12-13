@@ -19,10 +19,21 @@ psql -q -X -tA -v ON_ERROR_STOP=1 -d turnos_plataforma -f pruebas/plataforma.tes
 
 # v0.9: roles Conserje y Administración, «mis turnos» y ubicación (dos veces: no rompe).
 dropdb --if-exists turnos_roles && createdb turnos_roles
-for f in pruebas/base-simulada.sql datos/cambios/2026-12-12-turnos-base.sql datos/cambios/2026-12-13-turnos-plataforma.sql datos/cambios/2026-12-13-turnos-enlaces.sql datos/cambios/2026-12-13-turnos-roles.sql datos/cambios/2026-12-13-turnos-roles.sql; do
+for f in pruebas/base-simulada.sql datos/cambios/2026-12-12-turnos-base.sql datos/cambios/2026-12-13-turnos-plataforma.sql datos/cambios/2026-12-13-turnos-enlaces.sql datos/cambios/2026-12-13-turnos-roles.sql datos/cambios/2026-12-13-turnos-roles.sql datos/cambios/2026-12-13-turnos-cuatro-roles.sql datos/cambios/2026-12-13-turnos-cuatro-roles.sql; do
   psql -q -X -v ON_ERROR_STOP=1 -d turnos_roles -f $f
 done
 psql -q -X -tA -v ON_ERROR_STOP=1 -d turnos_roles -f pruebas/roles.test.sql | tail -1
+# Cuatro roles: «Solo preguntar» apagado si nadie lo usa, y las empresas nuevas ya no lo tienen.
+psql -X -tA -v ON_ERROR_STOP=1 -d turnos_roles <<'SQL'
+select privado.roles_por_defecto_turnos(n.id) from comun.negocios n where n.tipo = 'turnos';
+select privado.alta_empresa_turnos('Empresa nueva', 'empresa-nueva', 'nueva@prueba.es', 'Ana') is not null;
+select case when
+  not exists (select 1 from turnos.roles_turnos where nombre = 'Solo preguntar' and activo
+               and not exists (select 1 from turnos.miembros_turnos m where m.rol_id = roles_turnos.id))
+  and (select string_agg(r.nombre, ',' order by r.id) from turnos.roles_turnos r join comun.negocios n on n.id = r.negocio_id
+        where n.slug = 'empresa-nueva') = 'Encargado,Administración,Conserje'
+  then 'CUATRO_ROLES_OK' else 'CUATRO_ROLES_MAL' end;
+SQL
 
 # La empresa de prueba pasa a ser Timón (como en Supabase), y repetirlo no cambia nada.
 dropdb --if-exists turnos_timon && createdb turnos_timon
