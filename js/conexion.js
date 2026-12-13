@@ -6,7 +6,7 @@
   var URL_BASE = 'https://dorunbacwnkwdatfscri.supabase.co';
   var CLAVE_PUBLICABLE = 'sb_publishable_PK12CcvGBEZsFT9lsLpSIA_IsP-v8iS';
   var cliente = raiz.supabase.createClient(URL_BASE, CLAVE_PUBLICABLE, {
-    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: 'turnos-sesion' }
+    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: raiz.TURNOS_SESION || 'turnos-sesion' }
   });
 
   // Mensajes claros para los errores de la base.
@@ -24,12 +24,16 @@
     YA_HAY_DATOS: 'La empresa ya tiene datos: el ejemplo solo se carga en una empresa vacía.',
     LOGO_NO_VALIDO: 'El logo debe ser una dirección que empiece por https://',
     DEMASIADOS: 'Se ha llegado al máximo permitido.',
-    DEMASIADOS_INTENTOS: 'Demasiados cambios seguidos. Espere un rato y vuelva a intentarlo.'
+    DEMASIADOS_INTENTOS: 'Demasiados cambios seguidos. Espere un rato y vuelva a intentarlo.',
+    SLUG_NO_VALIDO: 'La dirección corta solo admite minúsculas, números y guiones (de 2 a 40).',
+    SLUG_EN_USO: 'Esa dirección corta ya la usa otra empresa. Elija otra.',
+    NO_EXISTE: 'Esa empresa no existe.'
   };
   function mensaje(error) {
     var m = String((error && (error.message || error.error_description)) || error || '');
     for (var k in MENSAJES) if (m.indexOf(k) >= 0) return MENSAJES[k];
     if (/Invalid login credentials/i.test(m)) return 'Correo o contraseña incorrectos.';
+    if (/security purposes|rate limit|after \d+ seconds/i.test(m)) return 'Espere un minuto antes de pedir otro correo.';
     if (/fetch|network|Failed/i.test(m)) return 'No hay conexión. Compruebe internet y vuelva a intentarlo.';
     return 'Algo ha fallado. Vuelva a intentarlo.';
   }

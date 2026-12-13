@@ -10,6 +10,30 @@ psql -q -X -v ON_ERROR_STOP=1 -d turnos_prueba -f datos/cambios/2026-12-12-turno
 psql -q -X -v ON_ERROR_STOP=1 -d turnos_prueba -f datos/cambios/2026-12-12-turnos-base.sql   # dos veces: no rompe
 psql -q -X -tA -v ON_ERROR_STOP=1 -d turnos_prueba -f pruebas/base.test.sql | tail -1
 
+# Panel de plataforma y correos (empresa vacía cada vez).
+dropdb --if-exists turnos_plataforma && createdb turnos_plataforma
+for f in pruebas/base-simulada.sql datos/cambios/2026-12-12-turnos-base.sql datos/cambios/2026-12-13-turnos-plataforma.sql datos/cambios/2026-12-13-turnos-plataforma.sql; do
+  psql -q -X -v ON_ERROR_STOP=1 -d turnos_plataforma -f $f
+done
+psql -q -X -tA -v ON_ERROR_STOP=1 -d turnos_plataforma -f pruebas/plataforma.test.sql | tail -1
+
+# La empresa de prueba pasa a ser Timón (como en Supabase), y repetirlo no cambia nada.
+dropdb --if-exists turnos_timon && createdb turnos_timon
+psql -q -X -v ON_ERROR_STOP=1 -d turnos_timon -f pruebas/base-simulada.sql
+psql -q -X -v ON_ERROR_STOP=1 -d turnos_timon -f datos/cambios/2026-12-12-turnos-base.sql
+psql -q -X -v ON_ERROR_STOP=1 -d turnos_timon -c "select privado.alta_empresa_turnos('Conserjería de prueba', 'conserjeria-prueba', 'dueno@prueba.es', 'Carlos')" > /dev/null
+psql -q -X -v ON_ERROR_STOP=1 -d turnos_timon -c "update comun.negocios set correo_legal = 'viejo@prueba.es'"
+psql -q -X -v ON_ERROR_STOP=1 -d turnos_timon -f datos/cambios/2026-12-13-turnos-plataforma.sql
+psql -q -X -v ON_ERROR_STOP=1 -d turnos_timon -c "update turnos.ajustes_turnos set marca = marca || '{\"color\":\"#123456\"}'"
+psql -q -X -v ON_ERROR_STOP=1 -d turnos_timon -f datos/cambios/2026-12-13-turnos-plataforma.sql
+psql -X -tA -v ON_ERROR_STOP=1 -d turnos_timon <<'SQL'
+select case when
+  (select nombre || '|' || slug || '|' || correo_legal from comun.negocios where tipo = 'turnos') = 'Timón|timon|dueno@prueba.es'
+  and (select marca->>'color' from turnos.ajustes_turnos) = '#123456'
+  and public.marca_correo_turnos((select id from comun.negocios where slug = 'timon'))->>'nombre' = 'Timón'
+  then 'TIMON_OK' else 'TIMON_MAL' end;
+SQL
+
 # Cambio de nombre en una base que ya tenía Timón y luego TurnoPro (con una empresa y su ejemplo).
 dropdb --if-exists turnos_cambio && createdb turnos_cambio
 psql -q -X -v ON_ERROR_STOP=1 -d turnos_cambio -f pruebas/base-simulada.sql

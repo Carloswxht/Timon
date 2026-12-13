@@ -18,7 +18,7 @@
 
   // Carlos, 12 dic: en el panel del micrófono, solo el botón verde (sin pastillas ni texto).
   // Se dejan apagadas, no borradas, por si se quieren otra vez.
-  var VERSION = '0.6';
+  var VERSION = '0.7';
   var MOSTRAR_SUGERENCIAS = false;
   var MOSTRAR_ESTADO = false;
   var SUGERENCIAS = ['¿Quién trabaja hoy?', '¿Quién libra mañana?', '¿Qué huecos hay?', '¿Quién está ahora?', '¿Quién falta esta semana?'];

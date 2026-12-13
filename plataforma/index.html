@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Turnos · Plataforma · autonomIA Lab</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0A0B0D">
+<link rel="icon" href="../icons/icono-192.png">
+<link rel="stylesheet" href="../css/plataforma.css?v=0.7">
+</head>
+<body>
+<header class="barra">
+  <div class="marca"><span class="corchetes">[autonomIA Lab]</span><span class="producto">Turnos · plataforma</span></div>
+  <div class="barra-der"><span class="version">v0.7</span><button type="button" class="enlace" id="salir" hidden>Salir</button></div>
+</header>
+
+<main class="contenido" id="contenido">
+  <p class="cargando">Cargando…</p>
+</main>
+
+<div class="hoja-fondo" id="hoja" hidden>
+  <div class="hoja" role="dialog" aria-modal="true" aria-labelledby="hoja-titulo">
+    <h2 id="hoja-titulo"></h2>
+    <div id="hoja-cuerpo"></div>
+  </div>
+</div>
+<div class="aviso-flotante" id="aviso" role="status" hidden></div>
+
+<script>window.TURNOS_SESION = 'turnos-plataforma-sesion';</script>
+<script src="../js/vendor/supabase-2.120.0.js"></script>
+<script src="../js/conexion.js?v=0.7"></script>
+<script src="../js/marca.js?v=0.7"></script>
+<script src="../js/plataforma.js?v=0.7"></script>
+</body>
+</html>
