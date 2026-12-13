@@ -1,13 +1,13 @@
 # PLATAFORMA · las bases de todo el plan de autonomIA Lab
 
-> **Versión de las bases: 18 (13 dic 2026).** Al empezar una sesión, comparar este número con la copia maestra (`https://raw.githubusercontent.com/Carloswxht/AutonomIA-Lab/main/PLATAFORMA.md`); si la de aquí es más antigua, copiarse la maestra como dice «Cómo se actualiza este archivo» antes de trabajar. Cada cambio en este archivo sube el número.
+> **Versión de las bases: 19 (13 dic 2026).** Al empezar una sesión, comparar este número con la copia maestra (`https://raw.githubusercontent.com/Carloswxht/AutonomIA-Lab/main/PLATAFORMA.md`); si la de aquí es más antigua, copiarse la maestra como dice «Cómo se actualiza este archivo» antes de trabajar. Cada cambio en este archivo sube el número.
 >
 > **Archivo común a todos los repositorios de autonomIA Lab.** Es idéntico en cada uno (`AutonomIA-Lab`, `multibar-platform`, `gymbro`, `SueloPro`, `Sueloslagiralda-web`, `Turnos` y los que vengan). La **copia maestra** está en el repositorio `AutonomIA-Lab` y solo se cambia allí; cada repositorio se copia la maestra él mismo. Lo propio de cada producto va en el `CLAUDE.md` de su repositorio, no aquí.
 
 ## Cómo se actualiza este archivo (cada repositorio se copia la maestra él mismo; decisión de Carlos, 13 dic)
 1. **Solo se cambia la copia maestra, desde la sesión de `autonomialab`**, y al cambiarla se sube el **número de versión** de arriba. Si otra sesión decide algo que afecta a todos, no toca su copia: lo apunta en su `CLAUDE.md` («Para llevar a las bases») y le dice a Carlos «hay que llevarlo a las bases desde `autonomialab`».
 2. **Toda sesión, al empezar, lee la maestra** (solo leer; el repositorio `AutonomIA-Lab` es público: `https://raw.githubusercontent.com/Carloswxht/AutonomIA-Lab/main/PLATAFORMA.md`, sin `add_repo`) y compara la versión con la suya.
-3. **Si la maestra es más nueva, la sesión se la copia en su propio repositorio**, idéntica (misma huella md5), en una rama con su PR, y se lo dice a Carlos en una línea al principio de la respuesta («Hay bases nuevas (vN): copiadas en el PR …. ¿Lo fusiono?»). Si la nueva versión le pide algo a su producto, lo apunta en sus pendientes en ese mismo PR. Luego sigue con lo que pidió Carlos.
+3. **Si la maestra es más nueva, la sesión se la copia en su propio repositorio y la fusiona en el acto, sin preguntar** (Carlos, 13 dic: es la única excepción a «fusionar solo con su OK»): rama propia, solo el archivo `PLATAFORMA.md`, copia idéntica (misma huella md5 que la maestra, comprobada antes de fusionar), PR y fusión en `main`. Luego se lo dice a Carlos en una línea al principio de la respuesta («Bases actualizadas a la vN (PR …, fusionado).») y sigue con lo que pidió. Si la copia no sale idéntica o algo falla, no fusiona y se lo dice. Si la versión nueva le pide algo a su producto, lo apunta en sus pendientes en otro PR, que sí espera el «sí» de Carlos.
 4. **La sesión de `autonomialab` no toca los demás repositorios** para esto: cambia la maestra y nada más; cada uno se actualiza solo la próxima vez que se abra su sesión.
 
 ## Quién es Carlos y cómo se trabaja con él (en todos los repositorios)
