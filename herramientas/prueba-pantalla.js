@@ -1,4 +1,4 @@
-// Prueba de la pantalla del encargado con la voz simulada.
+// Prueba de la app (v0.9) sin base: preguntar por voz simulada, la pantalla del conserje y la de entrar.
 // Uso: CAP=<carpeta de capturas> node herramientas/prueba-pantalla.js  (sirve el repositorio en :8765)
 const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path');
@@ -20,13 +20,13 @@ const VOZ_SIMULADA = () => {
 (async () => {
   const b = await chromium.launch();
   const errores = [];
-  async function pagina(conVoz, hora) {
+  async function pagina(conVoz, hora, ruta) {
     const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'es-ES', timezoneId: 'Europe/Madrid' });
     if (hora) await ctx.addInitScript(`{const F=${hora};const D=Date;window.Date=class extends D{constructor(...a){super(...(a.length?a:[F]))} static now(){return F}};}`);
     if (conVoz) await ctx.addInitScript(VOZ_SIMULADA); else await ctx.addInitScript(() => { delete window.webkitSpeechRecognition; delete window.SpeechRecognition; });
     const p = await ctx.newPage();
     p.on('pageerror', e => errores.push(e.message)); p.on('console', m => m.type() === 'error' && errores.push(m.text()));
-    await p.goto('http://localhost:8765/?ejemplo'); await p.waitForTimeout(400);
+    await p.goto('http://localhost:8765/' + (ruta == null ? '?ejemplo' : ruta)); await p.waitForTimeout(400);
     return p;
   }
   const HORA = new Date(2026, 11, 12, 10, 30).getTime();
@@ -56,9 +56,27 @@ const VOZ_SIMULADA = () => {
   await q.fill('#pregunta', '¿Dónde está Luis el lunes?'); await q.press('#pregunta', 'Enter'); await q.waitForTimeout(600);
   const sinVoz = await q.$$eval('.burbuja.turnos .texto', bs => bs[bs.length - 1].textContent);
   await q.screenshot({ path: CAP + '/6-escrito.png' });
-  // tamaños mínimos de letra
-  const visibles = await p.evaluate(() => ({ pastillas: !!document.querySelector('#sugerencias:not([hidden])'), estado: !!document.querySelector('#estado:not([hidden])') }));
-  const minLetra = await p.$$eval('.burbuja .texto, .escuchar', es => Math.min(...es.map(e => parseFloat(getComputedStyle(e).fontSize))));
-  console.log(JSON.stringify({ visibles, android, arranques, textos, leido, silencio, sinVoz, minLetra, errores }, null, 1));
+  // tamaños mínimos de letra en la conversación
+  const visibles = await p.evaluate(() => ({ estado: !!document.querySelector('#estado:not([hidden])'), pestanas: !document.getElementById('tabs').hidden }));
+  const minLetra = await p.$$eval('.burbuja .texto', es => Math.min(...es.map(e => parseFloat(getComputedStyle(e).fontSize))));
+  // Conserje (demostración con Luis Moreno): viernes trabajando, sábado de día libre
+  const conserje = {};
+  for (const [nombre, hora] of [['7-conserje', new Date(2026, 11, 11, 9, 0).getTime()], ['8-conserje-libre', HORA]]) {
+    const c = await pagina(false, hora, '?ejemplo=conserje');
+    await c.screenshot({ path: CAP + '/' + nombre + '.png' });
+    conserje[nombre] = await c.evaluate(() => ({
+      titulo: document.querySelector('.conserje h1').textContent,
+      hoy: document.querySelector('.hero').innerText.replace(/\n+/g, ' | '),
+      manana: document.querySelectorAll('.card.caja')[0].innerText.replace(/\n+/g, ' | '),
+      proximos: document.querySelectorAll('.lista .fila').length,
+      mapa: (document.querySelector('.hero .ir') || {}).href || null,
+      otros: ['Pepa', 'Antonio', 'Rafael', 'Triana'].filter(n => document.body.innerText.includes(n)),
+      pestanas: !document.getElementById('tabs').hidden,
+      hayQueBajar: document.documentElement.scrollHeight > 844 }));
+  }
+  const e = await pagina(false, null, ''); await e.waitForSelector('.entrar h1');
+  await e.screenshot({ path: CAP + '/9-entrar.png' });
+  const entrar = await e.evaluate(() => ({ titulo: document.querySelector('.entrar h1').textContent, form: !!document.getElementById('entrar-form') }));
+  console.log(JSON.stringify({ visibles, android, arranques, textos, leido, silencio, sinVoz, minLetra, conserje, entrar, errores }, null, 1));
   await b.close(); srv.close();
 })();

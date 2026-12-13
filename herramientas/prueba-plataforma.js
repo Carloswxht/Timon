@@ -34,6 +34,7 @@ const subDe = (h) => { try { return JSON.parse(Buffer.from((h || '').replace(/^B
   // Como en Supabase: la empresa de prueba pasa a ser Timón (se aplica el archivo otra vez con la empresa ya creada).
   execSync('psql -q -X -v ON_ERROR_STOP=1 -d turnos_plat -f datos/cambios/2026-12-13-turnos-plataforma.sql', { cwd: RAIZ });
   execSync('psql -q -X -v ON_ERROR_STOP=1 -d turnos_plat -f datos/cambios/2026-12-13-turnos-enlaces.sql', { cwd: RAIZ });
+  execSync('psql -q -X -v ON_ERROR_STOP=1 -d turnos_plat -f datos/cambios/2026-12-13-turnos-roles.sql', { cwd: RAIZ, env: Object.assign({}, process.env, { PGOPTIONS: '-c client_min_messages=warning' }) });
   const llamadas = [], correos = [];
 
   async function supabaseFalso(route) {
@@ -142,32 +143,34 @@ const subDe = (h) => { try { return JSON.parse(Buffer.from((h || '').replace(/^B
   res.estados = await p.$$eval('.empresa', (es) => es.map((e) => e.querySelector('b').textContent + ': ' + e.querySelector('.estado').textContent));
   await p.screenshot({ path: CAP + '/pl6-baja.png', fullPage: true });
 
-  // 5) El dueño de Timón ve su app con nombre, color y logo de Timón.
+  // 5) El dueño de Timón ve su app con nombre, color y logo de Timón (v0.9: app y panel son la misma).
   const a = await pagina('/');
+  await a.waitForSelector('#entrar-correo');
   await a.fill('#entrar-correo', 'dueno@prueba.es'); await a.fill('#entrar-clave', 'clave-prueba-1'); await a.click('#entrar-boton'); await a.waitForTimeout(900);
-  res.appTimon = { titulo: await a.locator('.cabecera .titulo').innerText(), logo: await a.locator('.cabecera .avatar img').getAttribute('src').catch(() => null),
-    version: await a.locator('#version').innerText() };
+  res.appTimon = { titulo: await a.locator('#empresa').innerText(), logo: await a.locator('#logo img').getAttribute('src').catch(() => null),
+    version: await a.locator('#firma').innerText() };
   await a.screenshot({ path: CAP + '/pl7-app-timon.png' });
-  // 6) Los enlaces de cada empresa, sin haber entrado: la app y el panel ya salen con su imagen.
-  const e1 = await pagina('/?e=timon'); await e1.waitForTimeout(400);
-  res.enlaceApp = { titulo: await e1.locator('.cabecera .titulo').innerText(), logo: await e1.locator('.cabecera .avatar img').getAttribute('src').catch(() => null),
-    entrar: await e1.locator('#entrar').isVisible(), pestana: await e1.title() };
+  // 6) Los enlaces de cada empresa, sin haber entrado: la entrada ya sale con su imagen.
+  const enlace = async (url) => { const e = await pagina(url); await e.waitForSelector('.entrar h1'); await e.waitForTimeout(300); return e; };
+  const e1 = await enlace('/?e=timon');
+  res.enlaceApp = { titulo: await e1.locator('.entrar h1').innerText(), logo: await e1.locator('.entrar .logo img').getAttribute('src').catch(() => null),
+    entrar: await e1.locator('#entrar-form').isVisible(), pestana: await e1.title() };
   await e1.screenshot({ path: CAP + '/pl8-enlace-app.png' });
-  const e2 = await pagina('/panel/?e=timon'); await e2.waitForTimeout(400);
-  res.enlacePanel = { titulo: await e2.locator('.barra .marca strong').innerText(), h1: await e2.locator('h1').first().innerText(), pestana: await e2.title() };
+  const e2 = await enlace('/panel/?e=timon');
+  res.enlacePanel = { direccion: new URL(e2.url()).pathname + new URL(e2.url()).search, h1: await e2.locator('.entrar h1').innerText(), pestana: await e2.title() };
   await e2.screenshot({ path: CAP + '/pl9-enlace-panel.png' });
-  await e2.fill('input[name=correo]', 'dueno@prueba.es'); await e2.click('text=He olvidado mi contraseña'); await e2.waitForTimeout(400);
+  await e2.fill('#entrar-correo', 'dueno@prueba.es'); await e2.click('text=He olvidado mi contraseña'); await e2.waitForTimeout(400);
   res.correoPanel = correos[correos.length - 1];
-  const e3 = await pagina('/?e=no-existe'); await e3.waitForTimeout(400);
-  res.enlaceNoExiste = await e3.locator('.cabecera .titulo').innerText();
-  const e4 = await pagina('/?e=limpiezas-sur-sl'); await e4.waitForTimeout(400);
-  res.enlaceDeBaja = await e4.locator('.cabecera .titulo').innerText();
+  const e3 = await enlace('/?e=no-existe');
+  res.enlaceNoExiste = await e3.locator('.entrar h1').innerText();
+  const e4 = await enlace('/?e=limpiezas-sur-sl');
+  res.enlaceDeBaja = await e4.locator('.entrar h1').innerText();
   // Una cuenta de otra empresa que entra por el enlace de Timón: entra en la suya y ve lo suyo, nunca Timón.
   await db.query(`update comun.negocios set activo = true where slug = 'limpiezas-sur-sl'`);
   await db.query(`update comun.usuarios set password_hash = crypt('clave-prueba-1', gen_salt('bf', 4)) where email = 'marta@sur.es'`);
-  const e5 = await pagina('/panel/?e=timon'); await e5.waitForTimeout(300);
-  await entrar(e5, 'marta@sur.es'); await e5.waitForTimeout(400);
-  res.otraConEnlace = { titulo: await e5.locator('.barra .marca strong').innerText(), pestana: await e5.title() };
+  const e5 = await enlace('/panel/?e=timon');
+  await e5.fill('#entrar-correo', 'marta@sur.es'); await e5.fill('#entrar-clave', 'clave-prueba-1'); await e5.click('#entrar-boton'); await e5.waitForTimeout(1100);
+  res.otraConEnlace = { titulo: await e5.locator('#empresa').innerText(), pestana: await e5.title() };
   const r = await db.query(`select public.marca_correo_turnos(id) m from comun.negocios where slug = 'timon'`);
   res.correoTimon = r.rows[0].m;
 

@@ -1,0 +1,146 @@
+/* Turnos · pantalla del conserje (Carlos, 13 dic: «solo tu turno: hoy, abajo mañana y los próximos 7 días,
+   más pequeños; no ve más pantallas»). Sus datos llegan de mis_turnos_turnos: solo sus turnos, sin nombres de
+   compañeros. Cada turno lleva la dirección del cliente y el botón «Cómo llegar». */
+(function (raiz) {
+  'use strict';
+  var U = raiz.TurnosUI, CU = raiz.TurnosCuadrante;
+  var h = U.h, ic = U.ic;
+  var MOTIVO = { vacaciones: 'Vacaciones', permiso: 'Permiso', ausencia: 'Ausencia' };
+
+  function hora(F, franja, cual) { return (F[franja] || {})[cual] || ''; }
+  function minutos(hhmm) { var m = /^(\d{1,2}):(\d{2})/.exec(hhmm || ''); return m ? +m[1] * 60 + +m[2] : 0; }
+  function ausenciaDe(datos, k) {
+    var as = datos.ausencias || [];
+    for (var i = 0; i < as.length; i++) if (as[i].desde <= k && k <= as[i].hasta) return as[i];
+    return null;
+  }
+  function delDia(datos, k) {
+    var F = CU.franjas(datos.franjas), orden = { manana: 1, tarde: 2, noche: 3 };
+    return (datos.turnos || []).filter(function (t) { return t.fecha === k; })
+      .sort(function (a, b) { return orden[a.franja] - orden[b.franja]; })
+      .map(function (t) { return Object.assign({ desde: hora(F, t.franja, 'desde'), hasta: hora(F, t.franja, 'hasta') }, t); });
+  }
+  function botonMapa(t, grande) {
+    var url = U.mapa(t);
+    if (!url) return null;
+    if (grande) return h('a', { clase: 'ir', href: url, target: '_blank', rel: 'noopener' }, ic('nav', 20), 'Cómo llegar');
+    return h('a', { clase: 'mapa', href: url, target: '_blank', rel: 'noopener', 'aria-label': 'Cómo llegar a ' + t.comunidad }, ic('nav', 22), h('small', {}, 'Cómo', h('br'), 'llegar'));
+  }
+  function banda(clase, titulo, fecha) { return h('div', { clase: clase }, titulo, h('i', { clase: 'sep' }), fecha); }
+
+  // El próximo turno después de hoy, para «Su próximo turno es mañana, a las 7:00, en Los Remedios».
+  function proximo(datos, hoy) {
+    for (var k = CU.sumar(hoy, 1), n = 0; n < 10; k = CU.sumar(k, 1), n++) {
+      var ts = delDia(datos, k);
+      if (ts.length) {
+        var cuando = n === 0 ? 'mañana' : n === 1 ? 'pasado mañana' : 'el ' + U.diaNombre(k) + ' ' + U.deClave(k).getDate();
+        return 'Su próximo turno es ' + cuando + ', a las ' + ts[0].desde + ', en ' + ts[0].comunidad + '.';
+      }
+    }
+    return '';
+  }
+
+  function pintar(cont, datos, ahora) {
+    ahora = ahora || new Date();
+    var hoy = CU.clave(ahora), manana = CU.sumar(hoy, 1);
+    cont.innerHTML = '';
+    cont.className = 'vista conserje';
+    cont.appendChild(h('div', { clase: 'tit' }, h('h1', { texto: datos.persona || datos.nombre || '' })));
+    var cuerpo = h('div', { clase: 'cuerpo' });
+    cont.appendChild(cuerpo);
+
+    if (!datos.persona) {
+      cuerpo.appendChild(h('div', { clase: 'card vacio' }, h('h2', { texto: 'Aún no tiene turnos aquí' }),
+        'Su cuenta todavía no está unida a su nombre en el cuadrante. Dígaselo a su encargado.'));
+      return;
+    }
+
+    // ---- HOY (y el turno de noche de ayer, si aún no ha terminado) ----
+    var hoyTs = delDia(datos, hoy);
+    var ayerNoche = delDia(datos, CU.sumar(hoy, -1)).filter(function (t) {
+      var fin = minutos(t.hasta), ini = minutos(t.desde);
+      return fin < ini && ahora.getHours() * 60 + ahora.getMinutes() < fin;
+    });
+    hoyTs = ayerNoche.concat(hoyTs);
+    var fechaHoy = U.fechaBanda(hoy);
+    if (hoyTs.length) {
+      var hero = h('div', { clase: 'hero' }, banda('r', 'Hoy', fechaHoy));
+      hoyTs.forEach(function (t) {
+        hero.appendChild(h('div', { clase: 'cu' },
+          h('div', { clase: 'sitio', texto: t.comunidad }),
+          h('div', { clase: 'hora' }, h('small', { texto: 'De' }), ' ' + t.desde + ' ', h('small', { texto: 'a' }), ' ' + t.hasta),
+          t.direccion ? h('div', { clase: 'dir' }, ic('pin', 18), t.direccion) : null,
+          botonMapa(t, true)));
+      });
+      cuerpo.appendChild(hero);
+    } else {
+      var aus = ausenciaDe(datos, hoy);
+      var sig = proximo(datos, hoy);
+      if (aus) {
+        cuerpo.appendChild(h('div', { clase: 'hero fuera' }, banda('r', 'Hoy', fechaHoy),
+          h('div', { clase: 'cu' }, h('div', { clase: 'gran' }, ic('cal', 30), MOTIVO[aus.motivo] || 'Ausencia'),
+            h('p', { texto: (aus.hasta > hoy ? 'Hasta el ' + U.fechaLarga(aus.hasta) + '. ' : '') + sig }))));
+      } else {
+        cuerpo.appendChild(h('div', { clase: 'hero libre' }, banda('r', 'Hoy', fechaHoy),
+          h('div', { clase: 'cu' }, h('div', { clase: 'gran' }, ic('check', 30), 'Día libre'),
+            h('p', { texto: 'Descanse.' + (sig ? ' ' + sig : '') }))));
+      }
+    }
+
+    // ---- MAÑANA ----
+    var manTs = delDia(datos, manana);
+    var cajaMan = h('div', { clase: 'card caja' }, banda('banda', 'Mañana', U.fechaBanda(manana)));
+    if (manTs.length) manTs.forEach(function (t) {
+      cajaMan.appendChild(h('div', { clase: 'man' },
+        h('div', { clase: 't' }, h('b', { texto: t.comunidad }), h('span', { texto: 'De ' + t.desde + ' a ' + t.hasta }),
+          t.direccion ? h('em', {}, ic('pin', 15), t.direccion) : null),
+        botonMapa(t, false)));
+    });
+    else {
+      var ausM = ausenciaDe(datos, manana);
+      cajaMan.appendChild(h('div', { clase: 'man' }, h('div', { clase: 't' },
+        h('span', { clase: 'pill ' + (ausM ? 'av' : 'ok'), texto: ausM ? MOTIVO[ausM.motivo] || 'Ausencia' : 'Día libre' }))));
+    }
+    cuerpo.appendChild(cajaMan);
+
+    // ---- PRÓXIMOS DÍAS (los 7 siguientes, más pequeños) ----
+    var desde = CU.sumar(hoy, 2), hasta = CU.sumar(hoy, 8);
+    var fechas = U.deClave(desde).getMonth() === U.deClave(hasta).getMonth()
+      ? U.deClave(desde).getDate() + ' al ' + U.diaMesC(hasta) : U.diaMesC(desde) + ' al ' + U.diaMesC(hasta);
+    var lista = h('div', { clase: 'lista' });
+    for (var k = desde; k <= hasta; k = CU.sumar(k, 1)) {
+      var ts = delDia(datos, k);
+      var dia = h('div', { clase: 'd' }, U.diaCorto(k) + ' ', h('b', { texto: String(U.deClave(k).getDate()) }));
+      if (ts.length) ts.forEach(function (t, i) {
+        lista.appendChild(h('div', { clase: 'fila' }, i ? h('div', { clase: 'd' }) : dia,
+          h('div', { clase: 'c', texto: t.comunidad }), h('div', { clase: 'h', texto: t.desde + ' – ' + t.hasta })));
+      });
+      else {
+        var a = ausenciaDe(datos, k);
+        lista.appendChild(h('div', { clase: 'fila' }, dia, h('div', { clase: 'c' }),
+          h('div', { clase: 'h' }, h('span', { clase: 'pill ' + (a ? 'av' : 'ok'), texto: a ? MOTIVO[a.motivo] || 'Ausencia' : 'Día libre' }))));
+      }
+    }
+    cuerpo.appendChild(h('div', { clase: 'card caja' }, banda('banda', 'Próximos días', fechas), lista));
+    cuerpo.appendChild(h('p', { clase: 'aviso-pie', texto: 'Si su encargado cambia algo, lo verá aquí.' }));
+  }
+
+  // Demostración: los turnos de Luis Moreno en el cuadrante de ejemplo.
+  function ejemplo(ahora) {
+    var c = raiz.TurnosDatos.crearCuadranteEjemplo(ahora || new Date());
+    var com = {};
+    c.comunidades.forEach(function (x) { com[x.id] = x; });
+    var quien = 'luis';
+    return {
+      persona: 'Luis Moreno',
+      franjas: null,
+      turnos: c.turnos.filter(function (t) { return t.trabajador === quien; }).map(function (t) {
+        var x = com[t.comunidad];
+        return { fecha: t.fecha, franja: t.franja, comunidad: x.nombre, direccion: x.direccion ? U.mayus(x.direccion) + ', Sevilla' : null, lat: null, lng: null };
+      }),
+      ausencias: c.ausencias.filter(function (a) { return a.trabajador === quien; }).map(function (a) { return { motivo: a.tipo, desde: a.desde, hasta: a.hasta }; })
+    };
+  }
+
+  raiz.TurnosConserje = { pintar: pintar, ejemplo: ejemplo };
+})(this);

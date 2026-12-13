@@ -2,48 +2,12 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Turnos · Panel</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Turnos</title>
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#FFFFFF">
-<link rel="icon" href="../icons/icono-192.png">
-<link rel="apple-touch-icon" href="../icons/icono-180.png">
-<link rel="preload" href="../fuentes/atkinson-400.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="../fuentes/atkinson-700.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../css/panel.css?v=0.8">
+<!-- Desde la v0.9 el panel está dentro de la app: esta dirección lleva a ella con el mismo enlace (?e=…) y el correo (?token_hash=…). -->
+<script>location.replace('../' + location.search + location.hash);</script>
+<meta http-equiv="refresh" content="0; url=../">
 </head>
-<body>
-<header class="barra">
-  <div class="marca"><span class="avatar" aria-hidden="true">T</span><span><strong>Turnos</strong><small id="empresa">de autonomIA Lab</small></span></div>
-  <div class="barra-der"><span class="version">v0.8</span><button type="button" class="enlace" id="salir" hidden>Salir</button></div>
-</header>
-
-<nav class="pestanas" id="pestanas" hidden>
-  <button type="button" data-p="semana" class="activa">Semana</button>
-  <button type="button" data-p="fijos">Horario fijo</button>
-  <button type="button" data-p="cambios">Cambios</button>
-  <button type="button" data-p="comunidades">Comunidades</button>
-  <button type="button" data-p="personas">Personas</button>
-  <button type="button" data-p="equipo" hidden>Equipo</button>
-  <button type="button" data-p="aspecto" hidden>Aspecto</button>
-</nav>
-
-<main class="contenido" id="contenido">
-  <p class="cargando">Cargando…</p>
-</main>
-
-<div class="hoja-fondo" id="hoja" hidden>
-  <div class="hoja" role="dialog" aria-modal="true" aria-labelledby="hoja-titulo">
-    <h2 id="hoja-titulo"></h2>
-    <div id="hoja-cuerpo"></div>
-  </div>
-</div>
-<div class="aviso-flotante" id="aviso" role="status" hidden></div>
-
-<script src="../js/vendor/supabase-2.120.0.js"></script>
-<script src="../js/conexion.js?v=0.8"></script>
-<script src="../js/marca.js?v=0.8"></script>
-<script src="../js/cuadrante.js?v=0.8"></script>
-<script src="../js/panel.js?v=0.8"></script>
-</body>
+<body><p><a href="../">Abrir Turnos</a></p></body>
 </html>

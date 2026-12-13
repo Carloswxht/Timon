@@ -1,385 +1,432 @@
-/* Turnos · pantalla del encargado.
-   Con su cuenta, lee el cuadrante de la base en cada pregunta (horario fijo + cambios del panel).
-   Sin cuenta, se puede ver la demostración con el cuadrante de ejemplo.
-   Pulsar una vez para hablar y otra para terminar. Nada se borra ni se rompe. */
+/* Turnos · una sola app para todos (v0.9). Cada cuenta ve lo suyo según su rol:
+   - Conserje: solo sus turnos (hoy, mañana y los 7 días siguientes).
+   - Encargado: pregunta por voz por todos.
+   - Dueño y Administración: Preguntar, Semana, Horario, Cambios y Clientes (y el dueño, el equipo).
+   Quien decide qué puede cada uno es la base; aquí solo se elige qué pantalla enseñar. */
 (function () {
   'use strict';
 
-  var ahora = new Date();
-  var cuadrante = null;      // lo último que se leyó
-  var modo = null;           // 'cuenta' (datos de la base) o 'ejemplo'
-  var B = window.TurnosBase, CU = window.TurnosCuadrante, M = window.TurnosMarca;
-  var PRODUCTO = 'Turnos';   // «Turnos, de autonomIA Lab» (Carlos, 12 dic)
-  var conv = document.getElementById('conversacion');
-  var boton = document.getElementById('microfono');
-  var estado = document.getElementById('estado');
-  var formulario = document.getElementById('escribir');
-  var campo = document.getElementById('pregunta');
+  var VERSION = '0.9';
+  var PRODUCTO = 'Turnos';
+  var B = window.TurnosBase, CU = window.TurnosCuadrante, M = window.TurnosMarca, U = window.TurnosUI;
+  var h = U.h, ic = U.ic;
+  var $ = function (id) { return document.getElementById(id); };
+  var vista = $('vista'), preguntarSec = $('preguntar');
+  var CLAVE_MIS = 'turnos-mis-turnos';
 
-  // Carlos, 12 dic: en el panel del micrófono, solo el botón verde (sin pastillas ni texto).
-  // Se dejan apagadas, no borradas, por si se quieren otra vez.
-  var VERSION = '0.8';
-  var MOSTRAR_SUGERENCIAS = false;
-  var MOSTRAR_ESTADO = false;
-  var SUGERENCIAS = ['¿Quién trabaja hoy?', '¿Quién libra mañana?', '¿Qué huecos hay?', '¿Quién está ahora?', '¿Quién falta esta semana?'];
-  var ICONO_MIC_PEQ = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+  var yo = null;          // la cuenta que ha entrado
+  var modo = null;        // 'cuenta' o 'ejemplo'
+  var rol = null;         // 'conserje', 'voz' o 'gestion'
 
-  var ICONO_ALTAVOZ = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
-  var ICONO_PARAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></svg>';
-  var ICONO_AVISO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2.5 20h19z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M12 10v4.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="17.2" r="1.3" fill="currentColor"/></svg>';
-  var ICONO_FLECHA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-
-  // ---------- aspecto de la empresa (nombre, color y logo) ----------
-  var partesMarca = { avatar: document.querySelector('.cabecera .avatar'), titulo: document.querySelector('.cabecera .titulo') };
-  var marcaDeCuenta = false;   // la de la cuenta (o la demostración) manda sobre la del enlace
+  // ---------- aspecto de la empresa ----------
+  var partesMarca = { avatar: $('logo'), titulo: $('empresa') };
+  var marcaDeCuenta = false, marcaEnlace = null;
   function ponerMarca(marca, guardarla) {
     if (!marca) return;
     M.aplicar(marca, partesMarca);
     document.title = marca.nombre || PRODUCTO;
     if (guardarla) M.guardar(marca);
   }
-  function marcaProducto() {
-    M.aplicar({ nombre: PRODUCTO, color: M.AZUL }, partesMarca);
-    document.title = PRODUCTO;
-  }
-  // Con el enlace de la empresa (?e=SLUG), su imagen antes de entrar; sin él, la última que se usó en este móvil.
-  if (M.enlace() && B) {
-    M.delEnlace(B).then(function (m) { if (!marcaDeCuenta) ponerMarca(m || M.guardada(), !!m); });
-  } else ponerMarca(M.guardada(), false);
+  function marcaProducto() { M.aplicar({ nombre: PRODUCTO, color: M.AZUL }, partesMarca); document.title = PRODUCTO; }
+  var marcaLista = (M.enlace() && B)
+    ? M.delEnlace(B).then(function (m) { if (m) { marcaEnlace = m; M.guardar(m); } if (!marcaDeCuenta) ponerMarca(m || M.guardada(), false); })
+    : Promise.resolve(ponerMarca(M.guardada(), false));
 
-  var partesFecha = TurnosRespuestas.fechaCabecera(ahora).split(', ');
-  document.getElementById('fecha').textContent = 'Hoy, ' + partesFecha[0].toLowerCase() + ' ' + partesFecha[1];
+  function firma(extra) { $('firma').textContent = (extra || '') + PRODUCTO + ' de autonomIA Lab · v' + VERSION; }
 
-  // ---------- burbujas ----------
-  function el(etiqueta, clase, texto) {
-    var e = document.createElement(etiqueta);
-    if (clase) e.className = clase;
-    if (texto != null) e.textContent = texto;
-    return e;
+  // ---------- qué ve cada cuenta ----------
+  function puede(p) { return !!yo && (yo.es_dueno || (yo.permisos || []).indexOf(p) >= 0); }
+  function queVe() {
+    if (puede('editar_cuadrante') || puede('gestionar_equipo') || (puede('ver_cuadrante') && !puede('preguntar'))) return 'gestion';
+    if (puede('preguntar')) return 'voz';
+    if (puede('mis_turnos')) return 'conserje';
+    return null;
   }
 
-  function burbujaTurnos(texto, opciones) {
-    opciones = opciones || {};
-    var b = el('div', 'burbuja turnos' + (opciones.aviso ? ' aviso' : ''));
-    if (opciones.aviso) {
-      var quien = el('span', 'quien');
-      quien.innerHTML = ICONO_AVISO;
-      quien.appendChild(document.createTextNode('Atención'));
-      b.appendChild(quien);
-    }
-    b.appendChild(el('p', 'texto', texto));
-    var esc = el('button', 'escuchar');
-    esc.type = 'button';
-    pintarEscuchar(esc, false);
-    esc.addEventListener('click', function () { leer(texto, esc); });
-    b.appendChild(esc);
-    conv.appendChild(b);
-    return b;
+  // ---------- cabecera y pestañas ----------
+  function cabecera(subtitulo, conAvatar) {
+    $('cab').hidden = false;
+    $('quien').textContent = subtitulo || '';
+    var a = $('yo');
+    a.hidden = !conAvatar;
+    if (conAvatar) { a.textContent = U.iniciales(yo ? yo.nombre : ''); a.setAttribute('aria-label', 'Su cuenta'); }
+  }
+  function limpiarPantalla() {
+    $('tabs').hidden = true; $('tabs').innerHTML = ''; $('fab').hidden = true;
+    document.body.classList.remove('con-tabs');
+    preguntarSec.hidden = true; vista.hidden = false; vista.className = 'vista';
+    U.cerrarHoja();
   }
 
-  function burbujaUsted(texto, porVoz) {
-    var b = el('div', 'burbuja usted');
-    var quien = el('span', 'quien');
-    if (porVoz) quien.innerHTML = ICONO_MIC_PEQ;
-    quien.appendChild(document.createTextNode(porVoz ? 'Usted dijo' : 'Usted preguntó'));
-    b.appendChild(quien);
-    b.appendChild(el('p', 'texto', texto));
-    conv.appendChild(b);
-    return b;
-  }
-
-  // Preguntas rápidas: pastillas fijas encima del micrófono.
-  var cajaSugerencias = document.getElementById('sugerencias');
-  cajaSugerencias.hidden = !MOSTRAR_SUGERENCIAS;
-  estado.hidden = !MOSTRAR_ESTADO;
-  if (MOSTRAR_SUGERENCIAS) SUGERENCIAS.forEach(function (txt) {
-    var bt = el('button', 'sugerencia', txt);
-    bt.type = 'button';
-    bt.addEventListener('click', function () { if (escuchando) terminar(true); preguntar(txt, false); });
-    cajaSugerencias.appendChild(bt);
-  });
-  function ponerSugerencias() { /* ya están siempre visibles en el pie */ }
-
-  // Cada pregunta lee el cuadrante de ese momento: así cuenta el último cambio del panel.
-  function preguntar(texto, porVoz) {
-    callar();
-    var u = burbujaUsted(texto, porVoz);
-    u.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    refrescar().then(function () {
-      if (!cuadrante) {
-        burbujaTurnos('Ahora no puedo leer el cuadrante. Compruebe que el móvil tiene internet y vuelva a preguntar.');
-        return;
-      }
-      var r = TurnosRespuestas.responder(texto, cuadrante, new Date());
-      burbujaTurnos(r.texto);
-      ponerSugerencias();
-      u.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    });
-  }
-
-  // ---------- el cuadrante: de la base o de ejemplo ----------
-  function conPlazo(promesa, ms) {
-    return Promise.race([promesa, new Promise(function (_, mal) { setTimeout(function () { mal(new Error('Failed: plazo')); }, ms); })]);
-  }
-  function refrescar() {
-    var hoy = new Date();
-    if (modo === 'ejemplo') { cuadrante = TurnosDatos.crearCuadranteEjemplo(hoy); return Promise.resolve(true); }
-    var desde = CU.sumar(CU.clave(hoy), -7), hasta = CU.sumar(CU.clave(hoy), 21);
-    return conPlazo(B.llamar('datos_turnos', { p_desde: desde, p_hasta: hasta }), 8000).then(function (d) {
-      cuadrante = CU.construir(d, desde, hasta);
-      if (d.marca) { marcaDeCuenta = true; ponerMarca(d.marca, true); }
-      return true;
-    }).catch(function (e) {
-      // Sin conexión se contesta con lo último leído; si la cuenta ya no vale, a la entrada.
-      if (/SESION_CADUCADA|CUENTA_DESACTIVADA|SIN_ROL|SIN_PERMISO/.test(e.message || '')) { cuadrante = null; pantallaEntrar(B.mensaje(e)); }
-      return false;
-    });
-  }
-
-  // ---------- leer en voz alta ----------
-  var voz = null;
-  function elegirVoz() {
-    if (!('speechSynthesis' in window)) return;
-    var vs = window.speechSynthesis.getVoices();
-    voz = vs.filter(function (v) { return v.lang === 'es-ES'; })[0] ||
-          vs.filter(function (v) { return /^es/i.test(v.lang); })[0] || null;
-  }
-  if ('speechSynthesis' in window) {
-    elegirVoz();
-    window.speechSynthesis.onvoiceschanged = elegirVoz;
-  }
-
-  var botonSonando = null;
-  function pintarEscuchar(b, sonando) {
-    b.classList.toggle('sonando', sonando);
-    b.innerHTML = (sonando ? ICONO_PARAR : ICONO_ALTAVOZ) + '<span>' + (sonando ? 'Parar' : 'Escuchar') + '</span>';
-  }
-  function callar() {
-    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
-    if (botonSonando) { pintarEscuchar(botonSonando, false); botonSonando = null; }
-  }
-  function leer(texto, b) {
-    if (!('speechSynthesis' in window)) { burbujaTurnos('Este móvil no puede leer en voz alta.'); return; }
-    if (botonSonando === b) { callar(); return; }
-    callar();
-    var u = new SpeechSynthesisUtterance(texto.replace(/«|»/g, ''));
-    u.lang = 'es-ES';
-    if (voz) u.voice = voz;
-    u.rate = 0.92;
-    u.onend = u.onerror = function () { if (botonSonando === b) { pintarEscuchar(b, false); botonSonando = null; } };
-    botonSonando = b;
-    pintarEscuchar(b, true);
-    window.speechSynthesis.speak(u);
-  }
-
-  // ---------- escuchar (voz a texto) ----------
-  var Reconocimiento = window.SpeechRecognition || window.webkitSpeechRecognition;
-  var rec = null, escuchando = false, oidoFinal = '', oidoParcial = '', burbujaEscucha = null, limite = null, errorGrave = null;
-
-  function mostrarEscribir(motivo, decirlo) {
-    if (decirlo && motivo && !formulario.hidden) decirlo = false; // ya se dijo
-    if (decirlo && motivo) burbujaTurnos(motivo);
-    formulario.hidden = false;
-    if (motivo) estado.textContent = motivo;
-  }
-
-  function pintarBoton() {
-    boton.classList.toggle('escuchando', escuchando);
-    boton.setAttribute('aria-label', escuchando ? 'Pulse para terminar' : 'Pulse y pregunte');
-    if (!errorGrave) estado.textContent = escuchando ? 'Pulse para terminar' : 'Pulse y pregunte';
-  }
-
-  function actualizarOido() {
-    if (!burbujaEscucha) return;
-    var t = (oidoFinal + ' ' + oidoParcial).trim();
-    burbujaEscucha.querySelector('.oido').textContent = t ? '«' + t + '»' : '';
-  }
-
-  function empezar() {
-    callar();
-    errorGrave = null;
-    oidoFinal = ''; oidoParcial = '';
-    escuchando = true;
-    burbujaEscucha = el('div', 'burbuja escuchando');
-    burbujaEscucha.appendChild(el('span', 'quien', 'Le escucho… Hable tranquilo.'));
-    burbujaEscucha.appendChild(el('p', 'oido'));
-    conv.appendChild(burbujaEscucha);
-    burbujaEscucha.scrollIntoView({ behavior: 'smooth', block: 'end' });
-    pintarBoton();
-    arrancar();
-    clearTimeout(limite);
-    limite = setTimeout(function () { if (escuchando) terminar(); }, 60000); // como mucho, un minuto
-  }
-
-  function arrancar() {
-    rec = new Reconocimiento();
-    rec.lang = 'es-ES';
-    rec.interimResults = true;
-    rec.continuous = false; // en Android, una frase cada vez y volvemos a escuchar hasta que pulse
-    rec.maxAlternatives = 1;
-    rec.onresult = function (ev) {
-      var parcial = '';
-      for (var i = ev.resultIndex; i < ev.results.length; i++) {
-        var txt = ev.results[i][0].transcript;
-        if (ev.results[i].isFinal) oidoFinal = (oidoFinal + ' ' + txt).trim();
-        else parcial += txt;
-      }
-      oidoParcial = parcial;
-      actualizarOido();
-    };
-    rec.onerror = function (ev) {
-      if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') {
-        errorGrave = 'Para hablar, el móvil tiene que dejar usar el micrófono. Mientras, puede escribir la pregunta.';
-      } else if (ev.error === 'network') {
-        errorGrave = 'Sin conexión no puedo entender la voz. Puede escribir la pregunta.';
-      } else if (ev.error === 'audio-capture') {
-        errorGrave = 'No encuentro el micrófono. Puede escribir la pregunta.';
-      }
-    };
-    rec.onend = function () {
-      if (oidoParcial) { oidoFinal = (oidoFinal + ' ' + oidoParcial).trim(); oidoParcial = ''; }
-      if (cerrando) { contestar(); return; } // ya pulsó para terminar: ahora sí llega lo último que oyó
-      if (escuchando && !errorGrave) { try { arrancar(); return; } catch (e) { /* sigue abajo */ } }
-      if (escuchando) terminar();
-    };
-    try { rec.start(); } catch (e) { errorGrave = 'No he podido abrir el micrófono. Puede escribir la pregunta.'; terminar(); }
-  }
-
-  // Al pulsar para terminar no se corta en seco: en Android la frase entendida llega
-  // justo al parar, así que se espera a que el móvil la dé (como mucho 2,5 s).
-  var cerrando = false, esperaCierre = null;
-  function terminar(sinPreguntar) {
-    if (cerrando) return;
-    escuchando = false;
-    clearTimeout(limite);
-    pintarBoton();
-    var r = rec;
-    if (sinPreguntar === true || !r) {
-      rec = null;
-      if (r) { r.onend = null; r.onresult = null; try { r.abort(); } catch (e) { /* ya parado */ } }
-      if (sinPreguntar === true) { quitarEscucha(); return; }
-      contestar();
-      return;
-    }
-    cerrando = true;
-    try { r.stop(); } catch (e) { contestar(); return; }
-    esperaCierre = setTimeout(contestar, 2500);
-  }
-
-  function quitarEscucha() {
-    if (burbujaEscucha) { burbujaEscucha.remove(); burbujaEscucha = null; }
-  }
-
-  function contestar() {
-    clearTimeout(esperaCierre);
-    cerrando = false;
-    var r = rec; rec = null;
-    if (r) { r.onend = null; r.onresult = null; r.onerror = null; try { r.abort(); } catch (e) { /* ya parado */ } }
-    if (oidoParcial) { oidoFinal = (oidoFinal + ' ' + oidoParcial).trim(); oidoParcial = ''; }
-    quitarEscucha();
-    pintarBoton();
-    if (errorGrave) {
-      burbujaTurnos(errorGrave);
-      mostrarEscribir(errorGrave);
-      ponerSugerencias();
-      return;
-    }
-    var texto = oidoFinal.trim();
-    oidoFinal = '';
-    if (!texto) {
-      burbujaTurnos('No le he oído bien. Pulse el botón, hable cerca del móvil y vuelva a pulsar al terminar.');
-      ponerSugerencias();
-      conv.lastChild.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      return;
-    }
-    preguntar(texto.charAt(0).toUpperCase() + texto.slice(1), true);
-  }
-
-  boton.addEventListener('click', function () {
-    if (!Reconocimiento) { mostrarEscribir('Este móvil no entiende la voz. Escriba la pregunta abajo.', true); campo.focus(); return; }
-    if (cerrando) return;
-    if (escuchando) terminar(); else empezar();
-  });
-
-  formulario.addEventListener('submit', function (ev) {
-    ev.preventDefault();
-    var t = campo.value.trim();
-    if (!t) { campo.focus(); return; }
-    campo.value = '';
-    campo.blur();
-    preguntar(t, false);
-  });
-
-  // ---------- entrar con la cuenta (una sola vez: luego se queda dentro) ----------
-  var entrar = document.getElementById('entrar');
-  var mando = document.querySelector('.mando');
-  var version = document.getElementById('version');
+  // ---------- entrar (una sola vez: luego la app le recuerda) ----------
   function pantallaEntrar(motivo) {
-    callar();
-    if (escuchando) terminar(true);
-    conv.hidden = true; mando.hidden = true; entrar.hidden = false;
-    version.textContent = PRODUCTO + ' de autonomIA Lab · v' + VERSION;
-    var err = document.getElementById('entrar-error');
-    err.textContent = motivo || ''; err.hidden = !motivo;
-  }
-  document.getElementById('entrar-form').addEventListener('submit', function (ev) {
-    ev.preventDefault();
-    var err = document.getElementById('entrar-error');
-    var bt = document.getElementById('entrar-boton');
-    var correo = B.limpiarCorreo(document.getElementById('entrar-correo').value);
-    var clave = document.getElementById('entrar-clave').value;
-    if (!correo || !clave) { err.textContent = 'Escriba su correo y su contraseña.'; err.hidden = false; return; }
-    bt.disabled = true; err.hidden = true;
-    B.cliente.auth.signInWithPassword({ email: correo, password: clave }).then(function (r) {
-      bt.disabled = false;
-      if (r.error) { err.textContent = B.mensaje(r.error); err.hidden = false; return; }
-      document.getElementById('entrar-clave').value = '';
-      iniciar();
-    });
-  });
-  document.getElementById('ver-ejemplo').addEventListener('click', function () { empezarConversacion('ejemplo'); });
-
-  // ---------- al abrir: saludo y aviso de huecos ----------
-  function empezarConversacion(m) {
-    modo = m;
-    entrar.hidden = true; conv.hidden = false; mando.hidden = false;
-    conv.innerHTML = '';
-    version.textContent = (modo === 'ejemplo' ? 'Ejemplo · ' : '') + PRODUCTO + ' de autonomIA Lab · v' + VERSION;
-    if (modo === 'ejemplo') { marcaDeCuenta = true; marcaProducto(); }
-    refrescar().then(function () {
-      ahora = new Date();
-      var primera = cuadrante && cuadrante.comunidades[0] ? cuadrante.comunidades[0].nombre : 'Los Remedios';
-      burbujaTurnos(TurnosRespuestas.saludo(ahora) + '. Pulse el botón verde y pregúnteme por los turnos. Por ejemplo: ¿quién está hoy en ' + primera + ' por la tarde?');
-      if (!cuadrante) burbujaTurnos('Ahora no puedo leer el cuadrante. Compruebe que el móvil tiene internet.');
-      else {
-        var aviso = TurnosRespuestas.avisoAlAbrir(cuadrante, ahora);
-        if (aviso.huecos) burbujaTurnos(aviso.texto, { aviso: true });
-      }
-      ponerSugerencias();
-      if (!Reconocimiento) {
-        boton.hidden = true;
-        mostrarEscribir('Este móvil no entiende la voz. Escriba la pregunta abajo.', true);
-      }
+    Voz.callar(); Voz.parar();
+    yo = null; rol = null;
+    limpiarPantalla();
+    $('cab').hidden = true;
+    marcaLista.then(function () {
+      var m = marcaEnlace || M.guardada() || { nombre: PRODUCTO, color: M.AZUL };
+      if (!marcaEnlace && !M.guardada()) marcaProducto(); else M.aplicar(m, partesMarca);
+      var logo = h('div', { clase: 'logo lg', 'aria-hidden': 'true' });
+      M.aplicar(m, { avatar: logo });
+      var err = h('p', { clase: 'error', role: 'alert', hidden: !motivo, texto: motivo || '' });
+      var correo = U.entrada('correo', '', 'email', { id: 'entrar-correo', autocomplete: 'username', inputmode: 'email', autocapitalize: 'none', spellcheck: 'false' });
+      var clave = U.entrada('clave', '', 'password', { id: 'entrar-clave', autocomplete: 'current-password' });
+      var boton = h('button', { type: 'submit', clase: 'btn', id: 'entrar-boton', texto: 'Entrar' });
+      var f = h('form', { novalidate: true, id: 'entrar-form' }, err, U.campo('Correo', correo), U.campo('Contraseña', clave), boton);
+      f.addEventListener('submit', function (ev) {
+        ev.preventDefault();
+        var c = B.limpiarCorreo(correo.value);
+        if (!c || !clave.value) { err.textContent = 'Escriba su correo y su contraseña.'; err.hidden = false; return; }
+        boton.disabled = true; err.hidden = true;
+        B.cliente.auth.signInWithPassword({ email: c, password: clave.value }).then(function (r) {
+          boton.disabled = false;
+          if (r.error) { err.textContent = B.mensaje(r.error); err.hidden = false; return; }
+          clave.value = '';
+          iniciar();
+        });
+      });
+      var olvido = h('button', { type: 'button', clase: 'enlace', texto: 'He olvidado mi contraseña', onclick: function () {
+        var c = B.limpiarCorreo(correo.value);
+        if (!c) { err.textContent = 'Escriba primero su correo arriba.'; err.hidden = false; correo.focus(); return; }
+        B.cliente.auth.resetPasswordForEmail(c, { redirectTo: M.conEnlace(location.origin + '/') }).then(function (r) {
+          if (r.error) { err.textContent = B.mensaje(r.error); err.hidden = false; return; }
+          err.hidden = true; U.avisar('Le hemos enviado un correo para poner una contraseña nueva.');
+        });
+      } });
+      var demo = h('button', { type: 'button', clase: 'enlace gris', id: 'ver-ejemplo', texto: 'Ver una demostración', onclick: function () { empezar('ejemplo', 'voz'); } });
+      vista.innerHTML = '';
+      vista.appendChild(h('div', { clase: 'entrar' },
+        logo, h('h1', { texto: m.nombre || PRODUCTO }),
+        h('p', { clase: 'intro', texto: 'Entre una sola vez. Después, la app le recuerda.' }),
+        f, olvido, demo,
+        h('p', { clase: 'pie-entrar', texto: PRODUCTO + ' de autonomIA Lab · v' + VERSION })));
     });
   }
 
+  // Enlace del correo de «poner contraseña»: ?token_hash=…&type=recovery
+  function enlaceDeCorreo() {
+    var q = new URLSearchParams(location.search);
+    if (!q.get('token_hash')) return Promise.resolve(false);
+    return B.cliente.auth.verifyOtp({ token_hash: q.get('token_hash'), type: q.get('type') || 'recovery' }).then(function (r) {
+      history.replaceState(null, '', M.conEnlace(location.pathname));
+      if (r.error) { pantallaEntrar('El enlace ha caducado o ya se usó. Pida otro con «He olvidado mi contraseña».'); return true; }
+      limpiarPantalla(); $('cab').hidden = true;
+      var clave = U.entrada('clave', '', 'password', { autocomplete: 'new-password', id: 'clave-nueva' });
+      var err = h('p', { clase: 'error', hidden: true });
+      var f = h('form', { novalidate: true }, err, U.campo('Contraseña nueva', clave, 'Al menos 8 caracteres.'),
+        h('button', { type: 'submit', clase: 'btn', texto: 'Guardar y entrar' }));
+      f.addEventListener('submit', function (ev) {
+        ev.preventDefault();
+        if (clave.value.length < 8) { err.textContent = 'La contraseña debe tener al menos 8 caracteres.'; err.hidden = false; return; }
+        B.cliente.auth.updateUser({ password: clave.value }).then(function (u) {
+          if (u.error) { err.textContent = B.mensaje(u.error); err.hidden = false; return; }
+          U.avisar('Contraseña guardada.'); iniciar();
+        });
+      });
+      var logo = h('div', { clase: 'logo lg', 'aria-hidden': 'true' });
+      M.aplicar(marcaEnlace || M.guardada() || { nombre: PRODUCTO }, { avatar: logo });
+      vista.innerHTML = '';
+      vista.appendChild(h('div', { clase: 'entrar' }, logo, h('h1', { texto: 'Su contraseña' }),
+        h('p', { clase: 'intro', texto: 'Elija una contraseña para entrar en la app.' }), f));
+      return true;
+    });
+  }
+
+  function salir() {
+    U.cerrarHoja();
+    try { localStorage.removeItem(CLAVE_MIS); } catch (e) { /* nada */ }
+    B.cliente.auth.signOut().then(function () { pantallaEntrar(); });
+  }
+
+  // ---------- al abrir ----------
   function iniciar() {
-    if (/[?&]ejemplo\b/.test(location.search) || !B) return empezarConversacion('ejemplo');
+    var q = new URLSearchParams(location.search);
+    if (q.has('ejemplo') || !B) return empezar('ejemplo', q.get('ejemplo') === 'conserje' ? 'conserje' : 'voz');
     B.cliente.auth.getSession().then(function (s) {
       if (!s.data.session) return pantallaEntrar();
-      return B.llamar('yo_turnos').then(function (yo) {
-        if (!yo || yo.otra_cuenta) { M.olvidar(); marcaProducto(); return B.cliente.auth.signOut().then(function () { pantallaEntrar('Esta cuenta no es de esta app.'); }); }
+      return B.llamar('yo_turnos').then(function (y) {
+        if (!y || y.otra_cuenta) { M.olvidar(); marcaProducto(); return B.cliente.auth.signOut().then(function () { pantallaEntrar('Esta cuenta no es de esta app.'); }); }
+        yo = y;
         marcaDeCuenta = true; ponerMarca(yo.marca, true);
         if (!yo.activo) return pantallaEntrar(B.mensaje('CUENTA_DESACTIVADA'));
-        if (!yo.es_dueno && (yo.permisos || []).indexOf('preguntar') < 0) return pantallaEntrar('Esta cuenta no tiene permiso para preguntar.');
-        empezarConversacion('cuenta');
+        var r = queVe();
+        if (!r) return pantallaEntrar('Esta cuenta aún no tiene nada que ver. Hable con el dueño de la empresa.');
+        empezar('cuenta', r);
+      }, function (e) {
+        if (/SESION_CADUCADA|CUENTA_DESACTIVADA|SIN_ROL/.test(e.message || '')) return pantallaEntrar(B.mensaje(e));
+        throw e;
       });
     }).catch(function () {
-      // Sin conexión al abrir: se entra igual y se vuelve a intentar en cada pregunta.
-      empezarConversacion('cuenta');
+      // Sin conexión al abrir: si ya había entrado, se abre con lo último que vio.
+      var guardado = leerMisTurnos();
+      if (guardado) { yo = { nombre: guardado.persona }; return empezar('cuenta', 'conserje'); }
+      empezar('cuenta', 'voz');
     });
   }
-  iniciar();
+
+  function empezar(m, r) {
+    modo = m; rol = r;
+    limpiarPantalla();
+    firma(modo === 'ejemplo' ? 'Ejemplo · ' : '');
+    if (modo === 'ejemplo') { marcaDeCuenta = true; marcaProducto(); }
+    if (rol === 'conserje') return conserje();
+    if (rol === 'voz') {
+      cabecera(modo === 'ejemplo' ? 'Demostración' : yo.nombre + ' · ' + (yo.rol || 'Encargado'), modo !== 'ejemplo');
+      $('yo').hidden = true;   // el encargado no tiene menús (nada que se pueda romper)
+      if (modo === 'ejemplo') { $('yo').hidden = false; $('yo').textContent = ''; $('yo').appendChild(ic('salir', 20)); $('yo').setAttribute('aria-label', 'Salir de la demostración'); }
+      Voz.mostrar('¿Qué necesita saber?');
+      return;
+    }
+    cabecera(yo.nombre + ' · ' + (yo.rol || ''), true);
+    window.TurnosGestion.iniciar({ yo: yo, puede: puede, voz: Voz, salir: salir, ponerMarca: function (mm) { ponerMarca(mm, true); } });
+  }
+
+  $('yo').addEventListener('click', function () {
+    if (modo === 'ejemplo') { location.href = M.conEnlace(location.pathname); return; }
+    if (rol === 'gestion') window.TurnosGestion.menu();
+  });
+
+  // ---------- conserje: solo sus turnos ----------
+  function leerMisTurnos() { try { return JSON.parse(localStorage.getItem(CLAVE_MIS) || 'null'); } catch (e) { return null; } }
+  var relojConserje = null;
+  function conserje() {
+    cabecera(modo === 'ejemplo' ? 'Demostración' : 'Conserje', false);
+    vista.innerHTML = '';
+    if (modo === 'ejemplo') { window.TurnosConserje.pintar(vista, window.TurnosConserje.ejemplo(new Date())); return; }
+    var guardado = leerMisTurnos();
+    if (guardado) window.TurnosConserje.pintar(vista, guardado);
+    else vista.appendChild(h('p', { clase: 'cargando', texto: 'Cargando sus turnos…' }));
+    function leer() {
+      if (rol !== 'conserje') return;
+      var hoy = U.hoy();
+      B.llamar('mis_turnos_turnos', { p_desde: CU.sumar(hoy, -1), p_hasta: CU.sumar(hoy, 8) }).then(function (d) {
+        if (rol !== 'conserje') return;
+        d.nombre = yo && yo.nombre;
+        if (d.marca) ponerMarca(d.marca, true);
+        try { localStorage.setItem(CLAVE_MIS, JSON.stringify(d)); } catch (e) { /* nada */ }
+        window.TurnosConserje.pintar(vista, d);
+      }).catch(function (e) {
+        if (/SESION_CADUCADA|CUENTA_DESACTIVADA|SIN_ROL|SIN_PERMISO/.test(e.message || '')) {
+          try { localStorage.removeItem(CLAVE_MIS); } catch (x) { /* nada */ }
+          return pantallaEntrar(B.mensaje(e));
+        }
+        if (!leerMisTurnos()) { vista.innerHTML = ''; vista.appendChild(h('div', { clase: 'cuerpo' }, h('div', { clase: 'card vacio' }, 'Ahora no puedo leer sus turnos. Compruebe que el móvil tiene internet.'))); }
+      });
+    }
+    leer();
+    clearInterval(relojConserje);
+    relojConserje = setInterval(leer, 5 * 60 * 1000);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) leer(); });
+  }
+
+  // =====================================================================
+  // Preguntar por voz (encargado, y pestaña «Preguntar» de dueño y administración)
+  // Pulsar una vez para hablar y otra para terminar. Nada se borra ni se rompe.
+  // =====================================================================
+  var Voz = (function () {
+    var conv = $('conversacion'), boton = $('microfono'), estado = $('estado'), formulario = $('escribir'), campoP = $('pregunta');
+    var cuadrante = null, empezada = false;
+    var Reconocimiento = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+    function el(etiqueta, clase, texto) { var e = document.createElement(etiqueta); if (clase) e.className = clase; if (texto != null) e.textContent = texto; return e; }
+    function burbujaTurnos(texto, opciones) {
+      opciones = opciones || {};
+      var b = el('div', 'burbuja turnos' + (opciones.aviso ? ' aviso' : ''));
+      if (opciones.aviso) { var q = el('span', 'quien'); q.appendChild(ic('alerta', 18)); q.appendChild(document.createTextNode('Atención')); b.appendChild(q); }
+      b.appendChild(el('p', 'texto', texto));
+      var esc = el('button', 'escuchar'); esc.type = 'button';
+      pintarEscuchar(esc, false);
+      esc.addEventListener('click', function () { leer(texto, esc); });
+      b.appendChild(esc);
+      conv.appendChild(b);
+      return b;
+    }
+    function burbujaUsted(texto, porVoz) {
+      var b = el('div', 'burbuja usted'), q = el('span', 'quien');
+      if (porVoz) q.appendChild(ic('mic', 14));
+      q.appendChild(document.createTextNode(porVoz ? ' Usted dijo' : ' Usted preguntó'));
+      b.appendChild(q); b.appendChild(el('p', 'texto', texto));
+      conv.appendChild(b);
+      return b;
+    }
+    function ver(e) { if (e && e.scrollIntoView) e.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+
+    // Cada pregunta lee el cuadrante de ese momento: así cuenta el último cambio.
+    function preguntar(texto, porVoz) {
+      callar();
+      var u = burbujaUsted(texto, porVoz); ver(u);
+      refrescar().then(function () {
+        if (!cuadrante) { burbujaTurnos('Ahora no puedo leer el cuadrante. Compruebe que el móvil tiene internet y vuelva a preguntar.'); return; }
+        burbujaTurnos(window.TurnosRespuestas.responder(texto, cuadrante, new Date()).texto);
+        ver(u);
+      });
+    }
+    function conPlazo(p, ms) { return Promise.race([p, new Promise(function (_, mal) { setTimeout(function () { mal(new Error('Failed: plazo')); }, ms); })]); }
+    function refrescar() {
+      var hoy = new Date();
+      if (modo === 'ejemplo') { cuadrante = window.TurnosDatos.crearCuadranteEjemplo(hoy); return Promise.resolve(true); }
+      var desde = CU.sumar(CU.clave(hoy), -7), hasta = CU.sumar(CU.clave(hoy), 21);
+      return conPlazo(B.llamar('datos_turnos', { p_desde: desde, p_hasta: hasta }), 8000).then(function (d) {
+        cuadrante = CU.construir(d, desde, hasta);
+        if (d.marca) ponerMarca(d.marca, true);
+        return true;
+      }).catch(function (e) {
+        if (/SESION_CADUCADA|CUENTA_DESACTIVADA|SIN_ROL|SIN_PERMISO/.test(e.message || '')) { cuadrante = null; pantallaEntrar(B.mensaje(e)); }
+        return false;
+      });
+    }
+
+    // ---- leer en voz alta ----
+    var voz = null, botonSonando = null;
+    function elegirVoz() {
+      var vs = window.speechSynthesis.getVoices();
+      voz = vs.filter(function (v) { return v.lang === 'es-ES'; })[0] || vs.filter(function (v) { return /^es/i.test(v.lang); })[0] || null;
+    }
+    if ('speechSynthesis' in window) { elegirVoz(); window.speechSynthesis.onvoiceschanged = elegirVoz; }
+    function pintarEscuchar(b, sonando) {
+      b.classList.toggle('sonando', sonando);
+      b.innerHTML = '';
+      b.appendChild(ic(sonando ? 'parar' : 'vol', 20));
+      b.appendChild(el('span', null, sonando ? 'Parar' : 'Escuchar'));
+    }
+    function callar() {
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      if (botonSonando) { pintarEscuchar(botonSonando, false); botonSonando = null; }
+    }
+    function leer(texto, b) {
+      if (!('speechSynthesis' in window)) { burbujaTurnos('Este móvil no puede leer en voz alta.'); return; }
+      if (botonSonando === b) { callar(); return; }
+      callar();
+      var u = new SpeechSynthesisUtterance(texto.replace(/«|»/g, ''));
+      u.lang = 'es-ES'; if (voz) u.voice = voz; u.rate = 0.92;
+      u.onend = u.onerror = function () { if (botonSonando === b) { pintarEscuchar(b, false); botonSonando = null; } };
+      botonSonando = b; pintarEscuchar(b, true);
+      window.speechSynthesis.speak(u);
+    }
+
+    // ---- escuchar (voz a texto) ----
+    var rec = null, escuchando = false, oidoFinal = '', oidoParcial = '', burbujaEscucha = null, limite = null, errorGrave = null;
+    var cerrando = false, esperaCierre = null;
+    function mostrarEscribir(motivo, decirlo) {
+      if (decirlo && motivo && formulario.hidden) burbujaTurnos(motivo);
+      formulario.hidden = false;
+    }
+    function pintarBoton() {
+      boton.classList.toggle('escuchando', escuchando);
+      boton.setAttribute('aria-label', escuchando ? 'Pulse para terminar' : 'Pulse y pregunte');
+    }
+    function actualizarOido() {
+      if (!burbujaEscucha) return;
+      var t = (oidoFinal + ' ' + oidoParcial).trim();
+      burbujaEscucha.querySelector('.oido').textContent = t ? '«' + t + '»' : '';
+    }
+    function empezarEscucha() {
+      callar(); errorGrave = null; oidoFinal = ''; oidoParcial = ''; escuchando = true;
+      burbujaEscucha = el('div', 'burbuja escuchando');
+      burbujaEscucha.appendChild(el('span', 'quien', 'Le escucho… Hable tranquilo.'));
+      burbujaEscucha.appendChild(el('p', 'oido'));
+      conv.appendChild(burbujaEscucha);
+      burbujaEscucha.scrollIntoView({ behavior: 'smooth', block: 'end' });
+      pintarBoton(); arrancar();
+      clearTimeout(limite);
+      limite = setTimeout(function () { if (escuchando) terminar(); }, 60000); // como mucho, un minuto
+    }
+    function arrancar() {
+      rec = new Reconocimiento();
+      rec.lang = 'es-ES'; rec.interimResults = true;
+      rec.continuous = false; // en Android, una frase cada vez y se vuelve a escuchar hasta que pulse
+      rec.maxAlternatives = 1;
+      rec.onresult = function (ev) {
+        var parcial = '';
+        for (var i = ev.resultIndex; i < ev.results.length; i++) {
+          var txt = ev.results[i][0].transcript;
+          if (ev.results[i].isFinal) oidoFinal = (oidoFinal + ' ' + txt).trim(); else parcial += txt;
+        }
+        oidoParcial = parcial; actualizarOido();
+      };
+      rec.onerror = function (ev) {
+        if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') errorGrave = 'Para hablar, el móvil tiene que dejar usar el micrófono. Mientras, puede escribir la pregunta.';
+        else if (ev.error === 'network') errorGrave = 'Sin conexión no puedo entender la voz. Puede escribir la pregunta.';
+        else if (ev.error === 'audio-capture') errorGrave = 'No encuentro el micrófono. Puede escribir la pregunta.';
+      };
+      rec.onend = function () {
+        if (oidoParcial) { oidoFinal = (oidoFinal + ' ' + oidoParcial).trim(); oidoParcial = ''; }
+        if (cerrando) { contestar(); return; } // ya pulsó para terminar: ahora llega lo último que oyó
+        if (escuchando && !errorGrave) { try { arrancar(); return; } catch (e) { /* sigue */ } }
+        if (escuchando) terminar();
+      };
+      try { rec.start(); } catch (e) { errorGrave = 'No he podido abrir el micrófono. Puede escribir la pregunta.'; terminar(); }
+    }
+    // Al pulsar para terminar se espera la frase que da el móvil (en Android llega al parar; como mucho 2,5 s).
+    function terminar(sinPreguntar) {
+      if (cerrando) return;
+      escuchando = false; clearTimeout(limite); pintarBoton();
+      var r = rec;
+      if (sinPreguntar === true || !r) {
+        rec = null;
+        if (r) { r.onend = null; r.onresult = null; try { r.abort(); } catch (e) { /* ya parado */ } }
+        if (sinPreguntar === true) { quitarEscucha(); return; }
+        contestar(); return;
+      }
+      cerrando = true;
+      try { r.stop(); } catch (e) { contestar(); return; }
+      esperaCierre = setTimeout(contestar, 2500);
+    }
+    function quitarEscucha() { if (burbujaEscucha) { burbujaEscucha.remove(); burbujaEscucha = null; } }
+    function contestar() {
+      clearTimeout(esperaCierre); cerrando = false;
+      var r = rec; rec = null;
+      if (r) { r.onend = null; r.onresult = null; r.onerror = null; try { r.abort(); } catch (e) { /* ya parado */ } }
+      if (oidoParcial) { oidoFinal = (oidoFinal + ' ' + oidoParcial).trim(); oidoParcial = ''; }
+      quitarEscucha(); pintarBoton();
+      if (errorGrave) { burbujaTurnos(errorGrave); mostrarEscribir(errorGrave); return; }
+      var texto = oidoFinal.trim(); oidoFinal = '';
+      if (!texto) { ver(burbujaTurnos('No le he oído bien. Pulse el botón, hable cerca del móvil y vuelva a pulsar al terminar.')); return; }
+      preguntar(texto.charAt(0).toUpperCase() + texto.slice(1), true);
+    }
+    boton.addEventListener('click', function () {
+      if (!Reconocimiento) { mostrarEscribir('Este móvil no entiende la voz. Escriba la pregunta abajo.', true); campoP.focus(); return; }
+      if (cerrando) return;
+      if (escuchando) terminar(); else empezarEscucha();
+    });
+    formulario.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      var t = campoP.value.trim();
+      if (!t) { campoP.focus(); return; }
+      campoP.value = ''; campoP.blur();
+      preguntar(t, false);
+    });
+
+    // Al abrir: saludo y aviso de huecos (la app se adelanta).
+    function bienvenida() {
+      refrescar().then(function () {
+        var ahora = new Date();
+        var primera = cuadrante && cuadrante.comunidades[0] ? cuadrante.comunidades[0].nombre : 'Los Remedios';
+        if (!cuadrante) { burbujaTurnos('Ahora no puedo leer el cuadrante. Compruebe que el móvil tiene internet.'); return; }
+        var aviso = window.TurnosRespuestas.avisoAlAbrir(cuadrante, ahora);
+        if (aviso.huecos) burbujaTurnos(aviso.texto, { aviso: true });
+        burbujaTurnos(window.TurnosRespuestas.saludo(ahora) + '. Pulse el botón verde y pregúnteme por los turnos. Por ejemplo: ¿quién está hoy en ' + primera + ' por la tarde?');
+      });
+    }
+
+    function mostrar(titulo) {
+      vista.hidden = true; preguntarSec.hidden = false;
+      var p = window.TurnosRespuestas.fechaCabecera(new Date()).split(', ');
+      $('preguntar-fecha').textContent = U.mayus(p[0]) + ', ' + p[1];
+      $('preguntar-titulo').textContent = titulo || '¿Qué necesita saber?';
+      if (!Reconocimiento) { boton.hidden = true; mostrarEscribir('Este móvil no entiende la voz. Escriba la pregunta abajo.', true); }
+      if (!empezada) { empezada = true; bienvenida(); }
+      else if (conv.lastChild) conv.lastChild.scrollIntoView({ block: 'end' });
+    }
+    function ocultar() { callar(); if (escuchando) terminar(true); preguntarSec.hidden = true; vista.hidden = false; }
+    function parar() { if (escuchando) terminar(true); empezada = false; conv.innerHTML = ''; formulario.hidden = true; }
+
+    return { mostrar: mostrar, ocultar: ocultar, callar: callar, parar: parar };
+  })();
+
+  // ---------- empezar ----------
+  enlaceDeCorreo().then(function (era) { if (!era) iniciar(); });
 
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
     navigator.serviceWorker.register('sw.js').catch(function () { /* sin conexión no pasa nada */ });

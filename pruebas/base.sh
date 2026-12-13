@@ -17,6 +17,13 @@ for f in pruebas/base-simulada.sql datos/cambios/2026-12-12-turnos-base.sql dato
 done
 psql -q -X -tA -v ON_ERROR_STOP=1 -d turnos_plataforma -f pruebas/plataforma.test.sql | tail -1
 
+# v0.9: roles Conserje y Administración, «mis turnos» y ubicación (dos veces: no rompe).
+dropdb --if-exists turnos_roles && createdb turnos_roles
+for f in pruebas/base-simulada.sql datos/cambios/2026-12-12-turnos-base.sql datos/cambios/2026-12-13-turnos-plataforma.sql datos/cambios/2026-12-13-turnos-enlaces.sql datos/cambios/2026-12-13-turnos-roles.sql datos/cambios/2026-12-13-turnos-roles.sql; do
+  psql -q -X -v ON_ERROR_STOP=1 -d turnos_roles -f $f
+done
+psql -q -X -tA -v ON_ERROR_STOP=1 -d turnos_roles -f pruebas/roles.test.sql | tail -1
+
 # La empresa de prueba pasa a ser Timón (como en Supabase), y repetirlo no cambia nada.
 dropdb --if-exists turnos_timon && createdb turnos_timon
 psql -q -X -v ON_ERROR_STOP=1 -d turnos_timon -f pruebas/base-simulada.sql
