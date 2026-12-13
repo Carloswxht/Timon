@@ -707,13 +707,42 @@
     if (puede('gestionar_equipo')) op.push(['equipo', 'Equipo', 'Quién entra y qué puede hacer', 'users']);
     if (veCuadrante()) op.push(['personas', 'Personas', 'Quién hace los turnos', 'user']);
     if (yo.es_dueno) op.push(['aspecto', 'Aspecto', 'Nombre, color y logo de la app', 'pincel']);
+    if (ctx.verComo) op.push(['vercomo', 'Ver como…', 'Mirar la app como Dueño, Administración, Encargado o Conserje', 'ojo']);
     var lista = h('div', { clase: 'lst menu', style: 'padding:0' }, op.map(function (o) {
-      return h('button', { type: 'button', clase: 'f', 'data-m': o[0], onclick: function () { U.cerrarHoja(); ir(o[0]); } },
+      return h('button', { type: 'button', clase: 'f', 'data-m': o[0], onclick: function () {
+          if (o[0] === 'vercomo') return elegirVista();
+          U.cerrarHoja(); ir(o[0]); } },
         h('span', { clase: 'ava' }, ic(o[3], 20)), h('div', { clase: 't' }, h('b', { texto: o[1] }), h('span', { texto: o[2] })), ic('der', 18));
     }));
     lista.appendChild(h('button', { type: 'button', clase: 'f', 'data-m': 'salir', onclick: function () { if (confirmar('¿Salir de su cuenta en este móvil?')) ctx.salir(); } },
       h('span', { clase: 'ava', style: 'background:var(--mal-s);color:var(--mal)' }, ic('salir', 20)), h('div', { clase: 't' }, h('b', { texto: 'Salir' }), h('span', { texto: yo.email || '' }))));
     U.abrirHoja(yo.nombre, h('div', {}, h('p', { clase: 'nota', style: 'padding:2px 0 8px', texto: (yo.rol || '') + ' · ' + ((yo.marca && yo.marca.nombre) || '') }), lista));
+  }
+
+  // «Ver como» (solo el dueño): elegir la vista; para Conserje, también la persona.
+  function elegirVista() {
+    var vistas = [
+      ['dueno', 'Dueño', 'Su vista: todo, también el equipo y el aspecto'],
+      ['administracion', 'Administración', 'Hace los cuadrantes: todo menos el equipo'],
+      ['encargado', 'Encargado', 'Solo la pantalla de preguntar'],
+      ['conserje', 'Conserje', 'Solo sus turnos (elija la persona)']];
+    var actual = ctx.viendoComo() ? ctx.viendoComo().rol : 'dueno';
+    var caja = h('div', { clase: 'opciones' }, vistas.map(function (v) {
+      return h('button', { type: 'button', clase: 'opcion' + (v[0] === actual ? ' on' : ''), 'data-vista': v[0],
+        onclick: function () { if (v[0] === 'conserje') elegirPersona(); else ctx.verComo({ rol: v[0] }); } },
+        h('div', {}, h('b', { texto: v[1] }), h('span', { texto: v[2] })), h('i', { clase: 'r' }));
+    }));
+    U.abrirHoja('Ver como', h('div', {}, h('p', { clase: 'nota', style: 'padding:2px 0 10px', texto: 'Para ver la app como la ve cada uno. Lo que cambie se guarda de verdad.' }), caja));
+  }
+  function elegirPersona() {
+    var gente = (datos && datos.trabajadores || []).filter(function (t) { return t.activo; });
+    var cuerpoH = gente.length
+      ? h('div', { clase: 'lst menu', style: 'padding:0' }, gente.map(function (t) {
+          return h('button', { type: 'button', clase: 'f', 'data-persona': t.nombre, onclick: function () { ctx.verComo({ rol: 'conserje', persona: { id: t.id, nombre: t.nombre } }); } },
+            h('span', { clase: 'ava' }, U.iniciales(t.nombre)), h('div', { clase: 't' }, h('b', { texto: t.nombre })), ic('der', 18));
+        }))
+      : h('p', { clase: 'nota', texto: 'Aún no hay personas en el cuadrante.' });
+    U.abrirHoja('¿Qué conserje?', cuerpoH);
   }
 
   raiz.TurnosGestion = { iniciar: iniciar, menu: menu };

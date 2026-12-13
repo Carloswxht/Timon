@@ -304,3 +304,10 @@ svg.ico { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: rou
   background: var(--tinta); color: #fff; padding: 12px 18px; border-radius: 14px; font-size: 15px; font-weight: 500; max-width: 90vw; text-align: center;
   box-shadow: 0 10px 24px rgba(0, 0, 0, .25); }
 .cargando { padding: 30px 20px; text-align: center; color: var(--gris); font-size: 16px; }
+
+/* «Ver como» (solo el dueño): banda arriba que recuerda qué vista está mirando */
+.vercomo { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  background: #15171A; color: #fff; font-size: 14px; font-weight: 600; padding: calc(10px + env(safe-area-inset-top)) 16px 10px; }
+.vercomo span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vercomo button { flex: none; background: #fff; color: #15171A; border-radius: 999px; padding: 8px 14px; font-size: 14px; font-weight: 700; }
+body.viendo-como .cab { padding-top: 14px; }

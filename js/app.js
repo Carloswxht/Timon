@@ -6,7 +6,7 @@
 (function () {
   'use strict';
 
-  var VERSION = '0.9';
+  var VERSION = '0.9.1';
   var PRODUCTO = 'Turnos';
   var B = window.TurnosBase, CU = window.TurnosCuadrante, M = window.TurnosMarca, U = window.TurnosUI;
   var h = U.h, ic = U.ic;
@@ -25,6 +25,7 @@
     if (!marca) return;
     M.aplicar(marca, partesMarca);
     document.title = marca.nombre || PRODUCTO;
+    M.instalable(marca);
     if (guardarla) M.guardar(marca);
   }
   function marcaProducto() { M.aplicar({ nombre: PRODUCTO, color: M.AZUL }, partesMarca); document.title = PRODUCTO; }
@@ -61,12 +62,13 @@
   // ---------- entrar (una sola vez: luego la app le recuerda) ----------
   function pantallaEntrar(motivo) {
     Voz.callar(); Voz.parar();
-    yo = null; rol = null;
+    yo = null; rol = null; vistaComo = null; yoReal = null;
+    $('vercomo').hidden = true; document.body.classList.remove('viendo-como');
     limpiarPantalla();
     $('cab').hidden = true;
     marcaLista.then(function () {
       var m = marcaEnlace || M.guardada() || { nombre: PRODUCTO, color: M.AZUL };
-      if (!marcaEnlace && !M.guardada()) marcaProducto(); else M.aplicar(m, partesMarca);
+      if (!marcaEnlace && !M.guardada()) marcaProducto(); else { M.aplicar(m, partesMarca); M.instalable(m); }
       var logo = h('div', { clase: 'logo lg', 'aria-hidden': 'true' });
       M.aplicar(m, { avatar: logo });
       var err = h('p', { clase: 'error', role: 'alert', hidden: !motivo, texto: motivo || '' });
@@ -135,6 +137,7 @@
 
   function salir() {
     U.cerrarHoja();
+    if (yoReal) { yo = yoReal; yoReal = null; } vistaComo = null; $('vercomo').hidden = true; document.body.classList.remove('viendo-como');
     try { localStorage.removeItem(CLAVE_MIS); } catch (e) { /* nada */ }
     B.cliente.auth.signOut().then(function () { pantallaEntrar(); });
   }
@@ -179,7 +182,46 @@
       return;
     }
     cabecera(yo.nombre + ' · ' + (yo.rol || ''), true);
-    window.TurnosGestion.iniciar({ yo: yo, puede: puede, voz: Voz, salir: salir, ponerMarca: function (mm) { ponerMarca(mm, true); } });
+    window.TurnosGestion.iniciar({ yo: yo, puede: puede, voz: Voz, salir: salir, ponerMarca: function (mm) { ponerMarca(mm, true); },
+      verComo: (yoReal || (yo && yo.es_dueno)) ? verComo : null, viendoComo: function () { return vistaComo; } });
+  }
+
+  // ---------- «Ver como» (solo el dueño): mirar la app como la ve cada rol ----------
+  // Es solo para mirar: la base sigue siendo la del dueño. Lo que se cambie en «Administración» se guarda de verdad.
+  var NOMBRE_VISTA = { dueno: 'Dueño', administracion: 'Administración', encargado: 'Encargado', conserje: 'Conserje' };
+  var PERMISOS_VISTA = { administracion: ['preguntar', 'ver_cuadrante', 'editar_cuadrante'], encargado: ['preguntar', 'ver_cuadrante'], conserje: ['mis_turnos'] };
+  var vistaComo = null, yoReal = null;
+  function verComo(v) {
+    U.cerrarHoja(); Voz.callar();
+    if (!yoReal) { if (!yo || !yo.es_dueno) return; yoReal = yo; }
+    if (!v || v.rol === 'dueno' || !PERMISOS_VISTA[v.rol]) {
+      vistaComo = null; yo = yoReal; yoReal = null;
+      $('vercomo').hidden = true; document.body.classList.remove('viendo-como');
+      return empezar('cuenta', 'gestion');
+    }
+    vistaComo = v;
+    yo = Object.assign({}, yoReal, { es_dueno: false, permisos: PERMISOS_VISTA[v.rol], rol: NOMBRE_VISTA[v.rol] });
+    $('vercomo-txt').textContent = 'Vista como ' + NOMBRE_VISTA[v.rol] + (v.persona ? ' · ' + v.persona.nombre : '');
+    $('vercomo').hidden = false; document.body.classList.add('viendo-como');
+    empezar('cuenta', v.rol === 'administracion' ? 'gestion' : v.rol === 'encargado' ? 'voz' : 'conserje');
+    window.scrollTo(0, 0);
+  }
+  $('vercomo-volver').addEventListener('click', function () { verComo(null); });
+  // Los turnos de una persona, como los vería ella (se calculan con el cuadrante del dueño).
+  function turnosDePersona(persona) {
+    var hoy = U.hoy(), desde = CU.sumar(hoy, -1), hasta = CU.sumar(hoy, 8);
+    return B.llamar('datos_turnos', { p_desde: desde, p_hasta: hasta }).then(function (d) {
+      var c = CU.construir(d, desde, hasta), tid = 't' + persona.id, com = {};
+      (d.comunidades || []).forEach(function (x) { com['c' + x.id] = x; });
+      return {
+        persona: persona.nombre, franjas: d.franjas,
+        turnos: c.turnos.filter(function (t) { return t.trabajador === tid; }).map(function (t) {
+          var x = com[t.comunidad] || {};
+          return { fecha: t.fecha, franja: t.franja, comunidad: x.nombre, direccion: x.direccion || null, lat: x.lat == null ? null : x.lat, lng: x.lng == null ? null : x.lng };
+        }),
+        ausencias: c.ausencias.filter(function (a) { return a.trabajador === tid; }).map(function (a) { return { motivo: a.tipo, desde: a.desde, hasta: a.hasta }; })
+      };
+    });
   }
 
   $('yo').addEventListener('click', function () {
@@ -194,11 +236,18 @@
     cabecera(modo === 'ejemplo' ? 'Demostración' : 'Conserje', false);
     vista.innerHTML = '';
     if (modo === 'ejemplo') { window.TurnosConserje.pintar(vista, window.TurnosConserje.ejemplo(new Date())); return; }
+    if (vistaComo) {
+      var v = vistaComo;
+      vista.appendChild(h('p', { clase: 'cargando', texto: 'Cargando los turnos de ' + v.persona.nombre + '…' }));
+      turnosDePersona(v.persona).then(function (d) { if (vistaComo === v && rol === 'conserje') window.TurnosConserje.pintar(vista, d); })
+        .catch(function (e) { if (vistaComo === v) { vista.innerHTML = ''; vista.appendChild(h('div', { clase: 'cuerpo' }, h('div', { clase: 'card vacio' }, B.mensaje(e)))); } });
+      return;
+    }
     var guardado = leerMisTurnos();
     if (guardado) window.TurnosConserje.pintar(vista, guardado);
     else vista.appendChild(h('p', { clase: 'cargando', texto: 'Cargando sus turnos…' }));
     function leer() {
-      if (rol !== 'conserje') return;
+      if (rol !== 'conserje' || vistaComo) return;
       var hoy = U.hoy();
       B.llamar('mis_turnos_turnos', { p_desde: CU.sumar(hoy, -1), p_hasta: CU.sumar(hoy, 8) }).then(function (d) {
         if (rol !== 'conserje') return;
