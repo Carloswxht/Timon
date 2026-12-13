@@ -129,6 +129,7 @@ Las bases comunes están en `PLATAFORMA.md` (copia tal cual de la maestra de `Ca
 - Primer producto que usa la API de Claude con datos personales: la regla común podría ser «la clave de la API de IA solo como secreto de Supabase; a la IA, los datos mínimos del negocio que pregunta».
 
 ## Dónde lo dejamos (13 dic 2026)
+- **v0.9.3 publicada**: mañana con el mismo borde suave que «Próximos días».
 - **v0.9.2 publicada**: «Ver como» del dueño, acceso directo con el nombre de cada empresa, un solo enlace por empresa en la plataforma y la pantalla del conserje nueva (hoy y mañana iguales, dirección que abre el mapa, próximos días hasta 30). Siguiente: Carlos la prueba en su móvil (Ver como → Conserje).
 - **v0.9 publicada** (base aplicada y comprobada por md5, PR fusionado): una sola app con el diseño nuevo; conserje con solo sus turnos; Administración; clientes con dirección y ubicación. Siguiente: Carlos la prueba en su móvil y da acceso a un conserje desde Equipo.
 - **v0.8 publicada (enlace de cada empresa) y probada por Carlos en su móvil** («Ya lo probé, funciona»). Comprobado en la base: la cuenta del dueño de Timón entró a las 10:44 UTC. Enlaces de Timón: `https://turnos.autonomialab.es/?e=timon` y `https://turnos.autonomialab.es/panel/?e=timon`.
