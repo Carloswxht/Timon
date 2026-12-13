@@ -1,7 +1,8 @@
 /* Turnos · funciona aunque falle la conexión (la voz sí necesita internet). */
-var VERSION = 'turnos-v0.8';
-var ARCHIVOS = ['./', 'index.html', 'css/turnos.css?v=0.8', 'js/vendor/supabase-2.120.0.js', 'js/conexion.js?v=0.8', 'js/marca.js?v=0.8', 'js/cuadrante.js?v=0.8', 'js/datos-ejemplo.js?v=0.8', 'js/respuestas.js?v=0.8', 'js/app.js?v=0.8',
-  'fuentes/atkinson-400.woff2', 'fuentes/atkinson-700.woff2', 'manifest.json', 'icons/icono-192.png'];
+var VERSION = 'turnos-v0.9';
+var ARCHIVOS = ['./', 'index.html', 'css/turnos.css?v=0.9', 'js/vendor/supabase-2.120.0.js', 'js/conexion.js?v=0.9', 'js/marca.js?v=0.9', 'js/cuadrante.js?v=0.9',
+  'js/datos-ejemplo.js?v=0.9', 'js/respuestas.js?v=0.9', 'js/ui.js?v=0.9', 'js/conserje.js?v=0.9', 'js/gestion.js?v=0.9', 'js/app.js?v=0.9',
+  'fuentes/inter.woff2', 'manifest.json', 'icons/icono-192.png'];
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(VERSION).then(function (c) { return c.addAll(ARCHIVOS); }).then(function () { return self.skipWaiting(); }));
 });

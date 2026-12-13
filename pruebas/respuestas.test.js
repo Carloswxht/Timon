@@ -23,7 +23,9 @@ ok('¿Quién está en Heliópolis hoy por la tarde?', ['no hay turnos en Helióp
 ok('¿Quién está el lunes en El Porvenir por la tarde?', ['no hay turno de tarde', 'Solo hay turno por la mañana, con Lola Gil']);
 ok('¿Y mañana quién abre en Nervión?', ['Mañana domingo abre Nervión Javier Prieto, a las 7:00']);
 ok('¿Quién cierra hoy Los Remedios?', ['Hoy cierra Los Remedios Lola Gil, a las 23:00']);
-ok('¿Quién libra mañana?', ['Mañana domingo libran', 'Luis Moreno', 'Carmen Vega (de vacaciones)']);
+ok('¿Quién libra mañana?', ['Mañana domingo tienen el día libre', 'Luis Moreno', 'Carmen Vega (de vacaciones)']);
+ok('¿Quién tiene el día libre mañana?', ['Mañana domingo tienen el día libre', 'Luis Moreno']);
+ok('¿Quién descansa mañana?', ['tienen el día libre']);
 ok('¿Libra Luis el lunes?', ['No. El lunes 14 Luis Moreno trabaja en Los Remedios']);
 // Nunca inventar
 ok('¿Quién está en Bermejales hoy?', ['No tengo «bermejales» en el cuadrante']);

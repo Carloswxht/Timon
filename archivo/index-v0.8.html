@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Turnos · autonomIA Lab</title>
+<meta name="description" content="Turnos, de autonomIA Lab: pregunte en voz alta por los turnos y se lo dice y se lo lee.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icono-192.png">
+<link rel="apple-touch-icon" href="icons/icono-180.png">
+<link rel="preload" href="fuentes/atkinson-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fuentes/atkinson-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/turnos.css?v=0.8">
+</head>
+<body>
+<div class="app">
+  <header class="cabecera">
+    <div class="avatar" aria-hidden="true">T</div>
+    <div class="cabecera-textos">
+      <h1 class="titulo">Turnos</h1>
+      <p class="fecha" id="fecha"></p>
+    </div>
+    <p class="version" id="version">Turnos de autonomIA Lab · v0.8</p>
+  </header>
+
+  <section class="entrar" id="entrar" hidden>
+    <h2 class="entrar-titulo">Entrar</h2>
+    <p class="entrar-texto">Solo la primera vez. Después, se queda abierto en este móvil.</p>
+    <form id="entrar-form" novalidate>
+      <p class="entrar-error" id="entrar-error" role="alert" hidden></p>
+      <label class="entrar-campo">Correo
+        <input id="entrar-correo" type="email" inputmode="email" autocomplete="username" autocapitalize="none" spellcheck="false">
+      </label>
+      <label class="entrar-campo">Contraseña
+        <input id="entrar-clave" type="password" autocomplete="current-password">
+      </label>
+      <button type="submit" class="entrar-boton" id="entrar-boton">Entrar</button>
+    </form>
+    <button type="button" class="entrar-ejemplo" id="ver-ejemplo">Ver una demostración</button>
+  </section>
+
+  <main class="conversacion" id="conversacion" aria-live="polite" hidden></main>
+
+  <footer class="mando" hidden>
+    <div class="sugerencias" id="sugerencias" aria-label="Preguntas rápidas"></div>
+    <button type="button" class="microfono" id="microfono" aria-label="Pulse y pregunte">
+      <svg class="icono-mic" viewBox="0 0 24 24" aria-hidden="true">
+        <rect x="9" y="2.5" width="6" height="12" rx="3" fill="none" stroke="currentColor" stroke-width="2"/>
+        <path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+      <svg class="icono-parar" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2.5" fill="currentColor"/></svg>
+    </button>
+    <p class="estado" id="estado">Pulse y pregunte</p>
+    <form class="escribir" id="escribir" hidden>
+      <label class="escribir-etiqueta" for="pregunta">Escriba su pregunta</label>
+      <div class="escribir-fila">
+        <input id="pregunta" type="text" autocomplete="off" enterkeyhint="send" placeholder="¿Quién está hoy en Triana?">
+        <button type="submit">Preguntar</button>
+      </div>
+    </form>
+  </footer>
+</div>
+
+<script src="js/vendor/supabase-2.120.0.js"></script>
+<script src="js/conexion.js?v=0.8"></script>
+<script src="js/marca.js?v=0.8"></script>
+<script src="js/cuadrante.js?v=0.8"></script>
+<script src="js/datos-ejemplo.js?v=0.8"></script>
+<script src="js/respuestas.js?v=0.8"></script>
+<script src="js/app.js?v=0.8"></script>
+</body>
+</html>

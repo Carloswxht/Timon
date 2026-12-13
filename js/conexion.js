@@ -27,7 +27,9 @@
     DEMASIADOS_INTENTOS: 'Demasiados cambios seguidos. Espere un rato y vuelva a intentarlo.',
     SLUG_NO_VALIDO: 'La dirección corta solo admite minúsculas, números y guiones (de 2 a 40).',
     SLUG_EN_USO: 'Esa dirección corta ya la usa otra empresa. Elija otra.',
-    NO_EXISTE: 'Esa empresa no existe.'
+    NO_EXISTE: 'Esa empresa no existe.',
+    FALTA_PERSONA: 'Elija quién es esta persona en el cuadrante: así verá solo sus turnos.',
+    PERSONA_CON_CUENTA: 'Esa persona del cuadrante ya tiene una cuenta. Elija otra.'
   };
   function mensaje(error) {
     var m = String((error && (error.message || error.error_description)) || error || '');

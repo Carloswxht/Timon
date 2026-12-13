@@ -418,7 +418,7 @@
     return cuando + (abre ? ' abren' : ' cierran') + ': ' + listaPuntoComa(partes) + '.';
   }
 
-  // «¿Quién libra mañana?»: quien no tiene turno ese día.
+  // «¿Quién libra mañana?» / «¿quién tiene el día libre?»: quien no tiene turno ese día (se contesta «día libre»).
   function contestarLibra(q, r, hoy) {
     var dia = r.dia || hoy;
     if (!q.tieneDia(dia)) return 'No tengo turnos de ' + nombreDia(dia, hoy) + ' en el cuadrante.';
@@ -436,7 +436,7 @@
       return w.nombre + (a ? ' (' + tipoAusencia(a) + ')' : '');
     });
     if (!libres.length) return cuando + ' trabaja todo el mundo.';
-    return cuando + (libres.length === 1 ? ' libra ' : ' libran ') + listaY(libres) + '.';
+    return cuando + (libres.length === 1 ? ' tiene el día libre ' : ' tienen el día libre ') + listaY(libres) + '.';
   }
 
   function ayuda() {
