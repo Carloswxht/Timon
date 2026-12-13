@@ -103,6 +103,7 @@ Las bases comunes están en `PLATAFORMA.md` (copia tal cual de la maestra de `Ca
 - Carlos: registrar «autonomIA Lab» como marca; marcar «Enforce HTTPS» en GitHub Pages cuando salga el certificado y probar en su móvil.
 - La franja «ahora» del motor usa 7/15/23 fijos; si una empresa cambia sus horas, pasarle las suyas.
 - Alta (pasos de `PLATAFORMA.md`): 4) carpeta `turnos` en la base (aplicada el 12 dic); 5) producto contratable en `comun` (lo hace `alta_empresa_turnos`); 6) DNS `turnos` → `carloswxht.github.io` en DonDominio, GitHub Pages con dominio propio y `https://turnos.autonomialab.es/**` en las Redirect URLs de Supabase; 7) `marca_correo_turnos` y `es_dueno_turnos` (hechas); 8) registrar el producto desde `autonomialab`.
+- **Bases v17 (13 dic), «cada cliente abre la app con su imagen»:** falta `public.marca_publica_turnos(p_slug)` (anon, solo nombre, color y logo; vacío si no existe o está de baja), enlaces `?e=slug` a la app y al panel con la imagen antes de entrar, «Copiar enlaces» en la ficha de cada empresa de `/plataforma/`, `redirectTo` al enlace de la empresa y `https://turnos.autonomialab.es/**` en las Redirect URLs de Supabase.
 
 ## Para llevar a las bases (desde `autonomialab`)
 - **Producto nuevo: Turnos** (nombre descriptivo; lo distintivo es autonomIA Lab) (aún sin funcionar; registrar cuando lo esté). Fila del registro: `Turnos (turnos por voz)` | `Turnos` | `turnos` | `turnos.autonomialab.es` | `_turnos` | en alta (12 dic): prototipo pendiente.
