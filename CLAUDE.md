@@ -88,7 +88,7 @@ Las bases comunes están en `PLATAFORMA.md` (copia tal cual de la maestra de `Ca
 
 ## Pendiente
 - Carlos: poner su contraseña en el panel con «He olvidado mi contraseña» (cuenta `carloswxht+turnos@gmail.com`), cargar el ejemplo o sus datos, dar acceso al encargado y probar la app con esa cuenta.
-- Carlos: añadir `https://turnos.autonomialab.es/**` (y quitar el de `timon`, si lo puso) en Supabase → Authentication → URL Configuration → Redirect URLs (sin esto, el correo de «contraseña nueva» lleva a la página de autonomIA Lab: pasó el 12 dic con `timon`; la contraseña puesta allí vale igual, la cuenta es la misma).
+- 13 dic: `https://turnos.autonomialab.es/**` ya está en Supabase → Redirect URLs (captura de Carlos; sin `timon`). Falta probar «He olvidado mi contraseña» desde el panel y comprobar que el correo lleva a Turnos.
 - Carlos: comprobar que Settings → Pages tiene `turnos.autonomialab.es` y marcar «Enforce HTTPS» cuando GitHub dé el certificado.
 - Logo de cada empresa: hoy es una dirección https; más adelante, subir la imagen desde el panel (Supabase Storage).
 - Carlos: registrar «autonomIA Lab» como marca; marcar «Enforce HTTPS» en GitHub Pages cuando salga el certificado y probar en su móvil.
