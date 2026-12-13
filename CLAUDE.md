@@ -95,8 +95,7 @@ Las bases comunes están en `PLATAFORMA.md` (copia tal cual de la maestra de `Ca
 - 12 dic 2026: alta en el repositorio: `PLATAFORMA.md` v16 copiado tal cual de la maestra, este `CLAUDE.md` y `.gitignore` de secretos.
 
 ## Pendiente
-- Carlos: poner su contraseña en el panel con «He olvidado mi contraseña» (cuenta `carloswxht+turnos@gmail.com`), cargar el ejemplo o sus datos, dar acceso al encargado y probar la app con esa cuenta.
-- Carlos: probar «He olvidado mi contraseña» desde el panel y comprobar que el correo (ya con la imagen de Timón) lleva a Turnos. El 13 dic pidió uno a las 8:43 (llegó como «Conserjería de prueba», antes de la v0.7).
+- Carlos: cargar el ejemplo o sus datos en Timón, dar acceso al encargado y probar la app con esa cuenta. (13 dic, 10:44 UTC: ya entró con la cuenta del dueño de Timón y la contraseña quedó cambiada; dijo «Ya lo probé, funciona» tras la v0.8.)
 - Carlos: entrar en `https://turnos.autonomialab.es/plataforma/` con su cuenta de plataforma y dar de alta las empresas clientes.
 - Carlos: comprobar que Settings → Pages tiene `turnos.autonomialab.es` y marcar «Enforce HTTPS» cuando GitHub dé el certificado.
 - Logo de cada empresa: hoy es una dirección https; más adelante, subir la imagen desde el panel (Supabase Storage).
@@ -111,7 +110,7 @@ Las bases comunes están en `PLATAFORMA.md` (copia tal cual de la maestra de `Ca
 - Primer producto que usa la API de Claude con datos personales: la regla común podría ser «la clave de la API de IA solo como secreto de Supabase; a la IA, los datos mínimos del negocio que pregunta».
 
 ## Dónde lo dejamos (13 dic 2026)
-- **v0.8 publicada (enlace de cada empresa).** Enlaces de Timón: `https://turnos.autonomialab.es/?e=timon` y `https://turnos.autonomialab.es/panel/?e=timon`.
+- **v0.8 publicada (enlace de cada empresa) y probada por Carlos en su móvil** («Ya lo probé, funciona»). Comprobado en la base: la cuenta del dueño de Timón entró a las 10:44 UTC. Enlaces de Timón: `https://turnos.autonomialab.es/?e=timon` y `https://turnos.autonomialab.es/panel/?e=timon`.
 - `PLATAFORMA.md` en la v17 (13 dic), igual que la maestra.
 - El producto se llama **«Turnos, de autonomIA Lab»**, en `https://turnos.autonomialab.es` (repositorio `Carloswxht/Turnos`). Desde la v0.7: panel de plataforma en `/plataforma/`, correos con la imagen de cada empresa y Timón como cliente de muestra.
 - Después: Carlos entra en `/plataforma/`, mira Timón y da de alta sus clientes; prueba el correo de contraseña (debe llegar como «Timón», azul marino y con el timón dorado) y manda los cuadrantes reales.
