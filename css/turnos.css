@@ -335,3 +335,36 @@ body.viendo-como .cab { padding-top: 14px; }
 .lista .semana-sep { font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--marca-o);
   padding: 14px 0 6px; border-top: 1px solid var(--linea); }
 .lista .semana-sep + .fila { border-top: 0; }
+
+/* ---------- «Todos los turnos» del encargado (v0.9.5) ---------- */
+.ver-todos { margin-top: 14px; width: 100%; display: flex; align-items: center; gap: 12px; background: #fff; box-shadow: var(--sombra);
+  border-radius: 18px; padding: 15px 16px 15px 18px; font-size: 21px; font-weight: 700; color: var(--marca); text-align: left; min-height: 60px; }
+.ver-todos span { flex: 1; color: var(--tinta); }
+.ver-todos svg:last-child { color: #9AA1AC; }
+.todos-tit .volver { display: inline-flex; align-items: center; gap: 4px; font-size: 19px; font-weight: 600; color: var(--marca); padding: 8px 0; margin-left: -4px; min-height: 44px; }
+.todos .dias small { font-size: 12px; }
+.todos .dias b { font-size: 20px; }
+.todos .dias button { padding: 9px 0; }
+.todos-dia { padding: 6px 4px 0; }
+.todos-dia small { display: block; font-size: 15px; font-weight: 700; color: var(--marca); text-transform: uppercase; letter-spacing: .06em; }
+.todos-dia b { display: block; font-size: 26px; font-weight: 700; letter-spacing: -.03em; line-height: 1.15; margin-top: 2px; }
+.todos-aviso { background: var(--av-s); box-shadow: none; padding: 14px 18px; }
+.todos-aviso .q { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 700; color: var(--av); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 4px; }
+.todos-aviso p { font-size: 21px; font-weight: 600; line-height: 1.35; color: #5A3300; }
+.todos-ok { display: flex; align-items: center; gap: 8px; font-size: 18px; font-weight: 600; color: var(--ok); padding: 0 4px; }
+.todos-com { padding: 6px 0 0; overflow: hidden; }
+.todos-com h2 { font-size: 22px; font-weight: 700; letter-spacing: -.02em; padding: 12px 18px 8px; }
+.todos-turno { display: flex; align-items: center; gap: 14px; padding: 12px 18px; border-top: 1px solid var(--linea2); }
+.todos-turno .franja { width: 92px; flex: none; }
+.todos-turno .franja b { display: block; font-size: 17px; font-weight: 700; color: var(--marca); }
+.todos-turno .franja span { display: block; font-size: 15px; color: var(--gris); margin-top: 1px; white-space: nowrap; }
+.todos-turno .quien { flex: 1; min-width: 0; }
+.todos-turno .quien b { display: block; font-size: 21px; font-weight: 700; letter-spacing: -.02em; line-height: 1.25; }
+.todos-turno .quien b.mal { color: var(--mal); }
+.todos-turno .quien span { display: block; font-size: 16px; color: var(--gris); margin-top: 2px; }
+.todos-turno.sin { background: var(--mal-s); }
+.todos-turno.sin .franja b { color: var(--mal); }
+.todos-turno .pill { font-size: 16px; padding: 6px 13px; }
+.todos-nota { font-size: 17px; color: var(--gris); padding: 0 6px; line-height: 1.4; }
+.todos-volver { display: flex; align-items: center; justify-content: center; gap: 10px; background: var(--verde); color: #fff; font-size: 20px; font-weight: 700;
+  border-radius: 18px; min-height: 60px; margin-top: 6px; }

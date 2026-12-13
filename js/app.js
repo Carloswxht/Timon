@@ -56,6 +56,7 @@
     $('tabs').hidden = true; $('tabs').innerHTML = ''; $('fab').hidden = true;
     document.body.classList.remove('con-tabs');
     preguntarSec.hidden = true; vista.hidden = false; vista.className = 'vista';
+    $('ver-todos').hidden = true;
     U.cerrarHoja();
   }
 
@@ -178,6 +179,7 @@
       cabecera(modo === 'ejemplo' ? 'Demostración' : yo.nombre + ' · ' + (yo.rol || 'Encargado'), modo !== 'ejemplo');
       $('yo').hidden = true;   // el encargado no tiene menús (nada que se pueda romper)
       if (modo === 'ejemplo') { $('yo').hidden = false; $('yo').textContent = ''; $('yo').appendChild(ic('salir', 20)); $('yo').setAttribute('aria-label', 'Salir de la demostración'); }
+      $('ver-todos').hidden = false;   // el encargado ve todos los turnos de un vistazo
       Voz.mostrar('¿Qué necesita saber?');
       return;
     }
@@ -473,8 +475,25 @@
     function ocultar() { callar(); if (escuchando) terminar(true); preguntarSec.hidden = true; vista.hidden = false; }
     function parar() { if (escuchando) terminar(true); empezada = false; conv.innerHTML = ''; formulario.hidden = true; }
 
-    return { mostrar: mostrar, ocultar: ocultar, callar: callar, parar: parar };
+    // Lee el cuadrante de este momento (para «Todos los turnos»).
+    function leerCuadrante() { return refrescar().then(function () { return cuadrante; }); }
+    return { mostrar: mostrar, ocultar: ocultar, callar: callar, parar: parar, leerCuadrante: leerCuadrante };
   })();
+
+  // ---------- «Todos los turnos» (encargado): un día cada vez, por comunidad ----------
+  function volverAPreguntar() { if (rol === 'voz') { vista.innerHTML = ''; Voz.mostrar(); window.scrollTo(0, 0); } }
+  $('ver-todos').addEventListener('click', function () {
+    Voz.ocultar();
+    vista.innerHTML = '';
+    vista.appendChild(h('p', { clase: 'cargando', texto: 'Cargando los turnos…' }));
+    window.scrollTo(0, 0);
+    Voz.leerCuadrante().then(function (c) {
+      if (rol !== 'voz' || preguntarSec.hidden === false) return;
+      if (!c) { vista.innerHTML = ''; vista.appendChild(h('div', { clase: 'cuerpo' }, h('div', { clase: 'card vacio' }, 'Ahora no puedo leer el cuadrante. Compruebe que el móvil tiene internet.'),
+        h('button', { type: 'button', clase: 'todos-volver', onclick: volverAPreguntar }, 'Volver a preguntar'))); return; }
+      window.TurnosTodos.pintar(vista, c, volverAPreguntar);
+    });
+  });
 
   // ---------- empezar ----------
   enlaceDeCorreo().then(function (era) { if (!era) iniciar(); });
