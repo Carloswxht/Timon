@@ -12,7 +12,7 @@ psql -q -X -tA -v ON_ERROR_STOP=1 -d turnos_prueba -f pruebas/base.test.sql | ta
 
 # Panel de plataforma y correos (empresa vacía cada vez).
 dropdb --if-exists turnos_plataforma && createdb turnos_plataforma
-for f in pruebas/base-simulada.sql datos/cambios/2026-12-12-turnos-base.sql datos/cambios/2026-12-13-turnos-plataforma.sql datos/cambios/2026-12-13-turnos-plataforma.sql; do
+for f in pruebas/base-simulada.sql datos/cambios/2026-12-12-turnos-base.sql datos/cambios/2026-12-13-turnos-plataforma.sql datos/cambios/2026-12-13-turnos-plataforma.sql datos/cambios/2026-12-13-turnos-enlaces.sql datos/cambios/2026-12-13-turnos-enlaces.sql; do
   psql -q -X -v ON_ERROR_STOP=1 -d turnos_plataforma -f $f
 done
 psql -q -X -tA -v ON_ERROR_STOP=1 -d turnos_plataforma -f pruebas/plataforma.test.sql | tail -1

@@ -33,6 +33,7 @@ const subDe = (h) => { try { return JSON.parse(Buffer.from((h || '').replace(/^B
   await db.query(`update comun.usuarios set password_hash = crypt('clave-prueba-1', gen_salt('bf', 4))`);
   // Como en Supabase: la empresa de prueba pasa a ser Timón (se aplica el archivo otra vez con la empresa ya creada).
   execSync('psql -q -X -v ON_ERROR_STOP=1 -d turnos_plat -f datos/cambios/2026-12-13-turnos-plataforma.sql', { cwd: RAIZ });
+  execSync('psql -q -X -v ON_ERROR_STOP=1 -d turnos_plat -f datos/cambios/2026-12-13-turnos-enlaces.sql', { cwd: RAIZ });
   const llamadas = [], correos = [];
 
   async function supabaseFalso(route) {
@@ -56,7 +57,8 @@ const subDe = (h) => { try { return JSON.parse(Buffer.from((h || '').replace(/^B
       try {
         await db.query('begin');
         await db.query(`select set_config('prueba.uid', $1, true)`, [subDe(req.headers().authorization) || '']);
-        await db.query('set local role authenticated');
+        // Sin cuenta, como en Supabase: rol anon (solo puede lo que tiene permiso para anon).
+        await db.query(subDe(req.headers().authorization) ? 'set local role authenticated' : 'set local role anon');
         const r = await db.query(sql, valores);
         await db.query('commit');
         return json(200, r.rows[0].r);
@@ -75,6 +77,7 @@ const subDe = (h) => { try { return JSON.parse(Buffer.from((h || '').replace(/^B
     await ctx.route('https://dorunbacwnkwdatfscri.supabase.co/**', supabaseFalso);
     await ctx.route('https://turnos.autonomialab.es/**', (r) => r.fulfill({ path: path.join(RAIZ, new URL(r.request().url()).pathname) }));
     if (conVoz) await ctx.addInitScript(VOZ_SIMULADA);
+    await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: 'http://localhost:8768' });
     const p = await ctx.newPage();
     p.on('pageerror', (e) => errores.push(url + ': ' + e.message));
     p.on('console', (m) => m.type() === 'error' && !/400|404/.test(m.text()) && errores.push(url + ': ' + m.text()));
@@ -123,6 +126,13 @@ const subDe = (h) => { try { return JSON.parse(Buffer.from((h || '').replace(/^B
 
   // 4) Cambiar el aspecto de la nueva (nombre en la app y otro color) y darla de baja.
   await p.click('.empresa:has-text("Limpiezas Sur")'); await p.waitForTimeout(300);
+  res.enlacesFicha = await p.$$eval('#hoja .enlace-empresa code', (cs) => cs.map((c) => c.textContent));
+  await p.locator('#hoja .enlace-empresa').first().scrollIntoViewIfNeeded();
+  await p.screenshot({ path: CAP + '/pl5b-enlaces.png' });
+  await p.click('#hoja button:has-text("Copiar los dos enlaces")'); await p.waitForTimeout(200);
+  res.copiado = await p.evaluate(() => navigator.clipboard.readText());
+  await p.click('#hoja button:has-text("Mandar al dueño el correo")'); await p.waitForTimeout(400);
+  res.correoFicha = correos[correos.length - 1];
   await p.fill('#hoja input[name=nombre_app]', 'Sur Turnos'); await p.click('#hoja .color[aria-label="Verde"]');
   await p.screenshot({ path: CAP + '/pl5-ficha.png' });
   await p.click('#hoja button[type=submit]'); await p.waitForTimeout(600);
@@ -138,6 +148,26 @@ const subDe = (h) => { try { return JSON.parse(Buffer.from((h || '').replace(/^B
   res.appTimon = { titulo: await a.locator('.cabecera .titulo').innerText(), logo: await a.locator('.cabecera .avatar img').getAttribute('src').catch(() => null),
     version: await a.locator('#version').innerText() };
   await a.screenshot({ path: CAP + '/pl7-app-timon.png' });
+  // 6) Los enlaces de cada empresa, sin haber entrado: la app y el panel ya salen con su imagen.
+  const e1 = await pagina('/?e=timon'); await e1.waitForTimeout(400);
+  res.enlaceApp = { titulo: await e1.locator('.cabecera .titulo').innerText(), logo: await e1.locator('.cabecera .avatar img').getAttribute('src').catch(() => null),
+    entrar: await e1.locator('#entrar').isVisible(), pestana: await e1.title() };
+  await e1.screenshot({ path: CAP + '/pl8-enlace-app.png' });
+  const e2 = await pagina('/panel/?e=timon'); await e2.waitForTimeout(400);
+  res.enlacePanel = { titulo: await e2.locator('.barra .marca strong').innerText(), h1: await e2.locator('h1').first().innerText(), pestana: await e2.title() };
+  await e2.screenshot({ path: CAP + '/pl9-enlace-panel.png' });
+  await e2.fill('input[name=correo]', 'dueno@prueba.es'); await e2.click('text=He olvidado mi contraseña'); await e2.waitForTimeout(400);
+  res.correoPanel = correos[correos.length - 1];
+  const e3 = await pagina('/?e=no-existe'); await e3.waitForTimeout(400);
+  res.enlaceNoExiste = await e3.locator('.cabecera .titulo').innerText();
+  const e4 = await pagina('/?e=limpiezas-sur-sl'); await e4.waitForTimeout(400);
+  res.enlaceDeBaja = await e4.locator('.cabecera .titulo').innerText();
+  // Una cuenta de otra empresa que entra por el enlace de Timón: entra en la suya y ve lo suyo, nunca Timón.
+  await db.query(`update comun.negocios set activo = true where slug = 'limpiezas-sur-sl'`);
+  await db.query(`update comun.usuarios set password_hash = crypt('clave-prueba-1', gen_salt('bf', 4)) where email = 'marta@sur.es'`);
+  const e5 = await pagina('/panel/?e=timon'); await e5.waitForTimeout(300);
+  await entrar(e5, 'marta@sur.es'); await e5.waitForTimeout(400);
+  res.otraConEnlace = { titulo: await e5.locator('.barra .marca strong').innerText(), pestana: await e5.title() };
   const r = await db.query(`select public.marca_correo_turnos(id) m from comun.negocios where slug = 'timon'`);
   res.correoTimon = r.rows[0].m;
 

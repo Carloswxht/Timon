@@ -14,7 +14,7 @@ create function pg_temp.como(p_email text) returns void language sql security de
 grant execute on function pg_temp.como(text) to authenticated;
 create function pg_temp.ok(p boolean, p_txt text) returns void language plpgsql as $$
 begin if not coalesce(p, false) then raise exception 'FALLA: %', p_txt; end if; end $$;
-grant execute on function pg_temp.ok(boolean, text) to authenticated;
+grant execute on function pg_temp.ok(boolean, text) to authenticated, anon;
 
 -- Cuenta de plataforma (como la de Carlos), una empresa de Turnos y un dueño.
 insert into comun.negocios (slug, nombre, tipo) values ('autonomialab', 'autonomIA Lab', 'plataforma');
@@ -30,7 +30,7 @@ select pg_temp.ok(privado.color_legible_turnos('rojo') = '#1F4E99', 'color raro:
 
 -- Correo antes del aspecto: nombre de la ficha, azul y respuestas al correo de la ficha.
 select pg_temp.ok(public.marca_correo_turnos((select id from comun.negocios where slug = 'conserjeria-prueba'))
-  = '{"nombre":"Conserjería de prueba","fondo":"#1f4e99","tarjeta":"#FFFFFF","texto":"#15171A","acento":"#1f4e99","responder_a":"dueno@prueba.es"}'::jsonb,
+  = '{"nombre":"Conserjería de prueba","fondo":"#1f4e99","tarjeta":"#FFFFFF","texto":"#15171A","acento":"#1f4e99","responder_a":"dueno@prueba.es","entrar":"https://turnos.autonomialab.es/panel/?e=conserjeria-prueba"}'::jsonb,
   'correo por defecto');
 select pg_temp.ok(public.marca_correo_turnos((select id from comun.negocios where slug = 'autonomialab')) is null, 'solo empresas de turnos');
 
@@ -92,6 +92,32 @@ select pg_temp.ok((public.yo_turnos()->>'activo')::boolean, 'vuelve a entrar');
 reset role;
 -- Correo de la empresa con su aspecto.
 select pg_temp.ok(public.marca_correo_turnos((select id from comun.negocios where slug = 'conserjeria-prueba'))
-  = '{"nombre":"Timón","logo":"https://turnos.autonomialab.es/datos/clientes/timon/logo.png","fondo":"#0e3a5f","tarjeta":"#FFFFFF","texto":"#15171A","acento":"#0e3a5f","responder_a":"avisos@timon.es"}'::jsonb,
+  = '{"nombre":"Timón","logo":"https://turnos.autonomialab.es/datos/clientes/timon/logo.png","fondo":"#0e3a5f","tarjeta":"#FFFFFF","texto":"#15171A","acento":"#0e3a5f","responder_a":"avisos@timon.es","entrar":"https://turnos.autonomialab.es/panel/?e=conserjeria-prueba"}'::jsonb,
   'correo con su aspecto');
+
+-- Enlace de cada empresa: sin cuenta (anon), solo nombre, color y logo.
+set role anon;
+select pg_temp.ok(public.marca_publica_turnos('conserjeria-prueba')
+  = '{"nombre":"Timón","color":"#0e3a5f","logo":"https://turnos.autonomialab.es/datos/clientes/timon/logo.png"}'::jsonb, 'enlace: su imagen');
+select pg_temp.ok(public.marca_publica_turnos('  Conserjeria-Prueba ')->>'nombre' = 'Timón', 'enlace: mayúsculas y espacios');
+select pg_temp.ok(public.marca_publica_turnos('limpiezas-sur') = '{"nombre":"Limpiezas Sur","color":"#8a1c2b"}'::jsonb, 'enlace: otra empresa, sin logo');
+select pg_temp.ok(public.marca_publica_turnos('no-existe') is null, 'enlace: no existe');
+select pg_temp.ok(public.marca_publica_turnos('autonomialab') is null, 'enlace: no es de turnos');
+select pg_temp.ok(public.marca_publica_turnos(null) is null, 'enlace: vacío');
+select pg_temp.ok(not has_function_privilege('anon', 'public.datos_turnos(date, date)', 'execute')
+  and not has_function_privilege('anon', 'public.plataforma_empresas_turnos()', 'execute')
+  and not has_function_privilege('anon', 'public.yo_turnos()', 'execute'), 'anon solo el enlace');
+reset role;
+update comun.negocios set activo = false where slug = 'limpiezas-sur';
+set role anon;
+select pg_temp.ok(public.marca_publica_turnos('limpiezas-sur') is null, 'enlace: de baja, nada');
+reset role;
+update comun.negocios set activo = true where slug = 'limpiezas-sur';
+update comun.productos_contratados set activo = false where producto = 'turnos' and negocio_id = (select id from comun.negocios where slug = 'limpiezas-sur');
+set role anon;
+select pg_temp.ok(public.marca_publica_turnos('limpiezas-sur') is null, 'enlace: sin el producto, nada');
+reset role;
+update comun.productos_contratados set activo = true where producto = 'turnos' and negocio_id = (select id from comun.negocios where slug = 'limpiezas-sur');
+select pg_temp.ok((select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+  where n.nspname = 'public' and p.proname ~ '_turnos$' and has_function_privilege('anon', p.oid, 'execute')) = 1, 'anon: una sola función');
 select 'PLATAFORMA_OK';

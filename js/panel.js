@@ -18,8 +18,18 @@
   var COLORES = [['#1F4E99', 'Azul'], ['#1E7B4F', 'Verde'], ['#0F6B6B', 'Verde azulado'], ['#8A1C2B', 'Granate'],
     ['#7A4A1E', 'Marrón'], ['#4B3B8F', 'Morado'], ['#3D4A5C', 'Pizarra'], ['#15171A', 'Negro']];
   var partesMarca = { avatar: document.querySelector('.barra .avatar'), titulo: document.querySelector('.barra .marca strong') };
-  function ponerMarca(marca) { if (!marca) return; M.aplicar(marca, partesMarca); document.title = marca.nombre + ' · Panel'; M.guardar(marca); }
-  (function () { var g = M.guardada(); if (g) { M.aplicar(g, partesMarca); document.title = g.nombre + ' · Panel'; } })();
+  var marcaEnlace = null, marcaDeCuenta = false;   // la de la cuenta manda sobre la del enlace
+  function ponerMarca(marca) { if (!marca) return; marcaDeCuenta = true; M.aplicar(marca, partesMarca); document.title = marca.nombre + ' · Panel'; M.guardar(marca); }
+  function mostrarMarca(m) { if (m) { M.aplicar(m, partesMarca); document.title = m.nombre + ' · Panel'; } }
+  function tituloEntrar() { var t = document.getElementById('titulo-entrar'); if (t) t.textContent = 'Panel de ' + (marcaEnlace ? marcaEnlace.nombre : 'Turnos'); }
+  // Con el enlace de la empresa (/panel/?e=SLUG), su imagen antes de entrar; sin él, la última usada en este móvil.
+  if (M.enlace()) {
+    M.delEnlace(B).then(function (m) {
+      if (marcaDeCuenta) return;
+      if (m) { marcaEnlace = m; M.guardar(m); }
+      mostrarMarca(m || M.guardada()); tituloEntrar();
+    });
+  } else mostrarMarca(M.guardada());
 
   // ---------- utilidades ----------
   function h(etiqueta, attrs) {
@@ -119,12 +129,12 @@
     var olvido = h('button', { type: 'button', clase: 'enlace', texto: 'He olvidado mi contraseña', onclick: async function () {
       var c = B.limpiarCorreo(correo.value);
       if (!c) { err.textContent = 'Escriba primero su correo arriba.'; err.hidden = false; return; }
-      var r = await B.cliente.auth.resetPasswordForEmail(c, { redirectTo: location.origin + location.pathname });
+      var r = await B.cliente.auth.resetPasswordForEmail(c, { redirectTo: M.conEnlace(location.origin + location.pathname) });
       if (r.error) { err.textContent = B.mensaje(r.error); err.hidden = false; return; }
       err.hidden = true; avisar('Le hemos enviado un correo para poner una contraseña nueva.');
     } });
     contenido.innerHTML = '';
-    contenido.appendChild(h('div', { clase: 'entrar' }, h('h1', { texto: 'Panel de Turnos' }),
+    contenido.appendChild(h('div', { clase: 'entrar' }, h('h1', { id: 'titulo-entrar', texto: 'Panel de ' + (marcaEnlace ? marcaEnlace.nombre : 'Turnos') }),
       h('p', { clase: 'intro', texto: 'Comunidades, personas, horarios y cambios de su empresa.' }), f, olvido));
   }
 
@@ -133,7 +143,7 @@
     var q = new URLSearchParams(location.search);
     if (!q.get('token_hash')) return false;
     var r = await B.cliente.auth.verifyOtp({ token_hash: q.get('token_hash'), type: q.get('type') || 'recovery' });
-    history.replaceState(null, '', location.pathname);
+    history.replaceState(null, '', M.conEnlace(location.pathname));
     if (r.error) { pantallaEntrar('El enlace ha caducado o ya se usó. Pida otro con «He olvidado mi contraseña».'); return true; }
     var clave = entrada('clave', '', 'password', { autocomplete: 'new-password' });
     var err = h('p', { clase: 'error', hidden: true });
@@ -167,7 +177,7 @@
     if (!puede('ver_cuadrante') && !puede('editar_cuadrante') && !puede('gestionar_equipo')) {
       contenido.innerHTML = '';
       contenido.appendChild(h('div', { clase: 'entrar' }, h('h1', { texto: 'Su cuenta es para preguntar' }),
-        h('p', { clase: 'intro', texto: 'Abra la app y pregunte en voz alta por los turnos.' }), h('a', { clase: 'boton ancho', href: '../', texto: 'Abrir la app' })));
+        h('p', { clase: 'intro', texto: 'Abra la app y pregunte en voz alta por los turnos.' }), h('a', { clase: 'boton ancho', href: M.conEnlace('../'), texto: 'Abrir la app' })));
       return;
     }
     $('pestanas').hidden = false;
@@ -438,6 +448,7 @@
     function nombreRol(id) { var r = porId(roles, id); return r ? r.nombre : 'Sin rol'; }
     contenido.appendChild(h('h1', { texto: 'Equipo' }));
     contenido.appendChild(h('p', { clase: 'intro', texto: 'Quién entra en la app y en el panel, y qué puede hacer. Cada persona entra con su correo y su contraseña.' }));
+    if (M.enlace()) contenido.appendChild(h('p', { clase: 'intro', texto: 'Enlace de la app para su equipo: ' + location.origin + '/?e=' + M.enlace() }));
     contenido.appendChild(h('div', { clase: 'acciones' }, h('button', { clase: 'boton', texto: 'Dar acceso a alguien', onclick: formMiembro })));
     contenido.appendChild(h('div', { clase: 'bloque' }, eq.miembros.map(function (m) {
       return h('div', { clase: 'fila' + (m.activo ? '' : ' apagada') },

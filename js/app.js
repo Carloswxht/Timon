@@ -18,7 +18,7 @@
 
   // Carlos, 12 dic: en el panel del micrófono, solo el botón verde (sin pastillas ni texto).
   // Se dejan apagadas, no borradas, por si se quieren otra vez.
-  var VERSION = '0.7';
+  var VERSION = '0.8';
   var MOSTRAR_SUGERENCIAS = false;
   var MOSTRAR_ESTADO = false;
   var SUGERENCIAS = ['¿Quién trabaja hoy?', '¿Quién libra mañana?', '¿Qué huecos hay?', '¿Quién está ahora?', '¿Quién falta esta semana?'];
@@ -31,6 +31,7 @@
 
   // ---------- aspecto de la empresa (nombre, color y logo) ----------
   var partesMarca = { avatar: document.querySelector('.cabecera .avatar'), titulo: document.querySelector('.cabecera .titulo') };
+  var marcaDeCuenta = false;   // la de la cuenta (o la demostración) manda sobre la del enlace
   function ponerMarca(marca, guardarla) {
     if (!marca) return;
     M.aplicar(marca, partesMarca);
@@ -41,7 +42,10 @@
     M.aplicar({ nombre: PRODUCTO, color: M.AZUL }, partesMarca);
     document.title = PRODUCTO;
   }
-  ponerMarca(M.guardada(), false);
+  // Con el enlace de la empresa (?e=SLUG), su imagen antes de entrar; sin él, la última que se usó en este móvil.
+  if (M.enlace() && B) {
+    M.delEnlace(B).then(function (m) { if (!marcaDeCuenta) ponerMarca(m || M.guardada(), !!m); });
+  } else ponerMarca(M.guardada(), false);
 
   var partesFecha = TurnosRespuestas.fechaCabecera(ahora).split(', ');
   document.getElementById('fecha').textContent = 'Hoy, ' + partesFecha[0].toLowerCase() + ' ' + partesFecha[1];
@@ -123,7 +127,7 @@
     var desde = CU.sumar(CU.clave(hoy), -7), hasta = CU.sumar(CU.clave(hoy), 21);
     return conPlazo(B.llamar('datos_turnos', { p_desde: desde, p_hasta: hasta }), 8000).then(function (d) {
       cuadrante = CU.construir(d, desde, hasta);
-      if (d.marca) ponerMarca(d.marca, true);
+      if (d.marca) { marcaDeCuenta = true; ponerMarca(d.marca, true); }
       return true;
     }).catch(function (e) {
       // Sin conexión se contesta con lo último leído; si la cuenta ya no vale, a la entrada.
@@ -341,7 +345,7 @@
     entrar.hidden = true; conv.hidden = false; mando.hidden = false;
     conv.innerHTML = '';
     version.textContent = (modo === 'ejemplo' ? 'Ejemplo · ' : '') + PRODUCTO + ' de autonomIA Lab · v' + VERSION;
-    if (modo === 'ejemplo') marcaProducto();
+    if (modo === 'ejemplo') { marcaDeCuenta = true; marcaProducto(); }
     refrescar().then(function () {
       ahora = new Date();
       var primera = cuadrante && cuadrante.comunidades[0] ? cuadrante.comunidades[0].nombre : 'Los Remedios';
@@ -365,7 +369,7 @@
       if (!s.data.session) return pantallaEntrar();
       return B.llamar('yo_turnos').then(function (yo) {
         if (!yo || yo.otra_cuenta) { M.olvidar(); marcaProducto(); return B.cliente.auth.signOut().then(function () { pantallaEntrar('Esta cuenta no es de esta app.'); }); }
-        ponerMarca(yo.marca, true);
+        marcaDeCuenta = true; ponerMarca(yo.marca, true);
         if (!yo.activo) return pantallaEntrar(B.mensaje('CUENTA_DESACTIVADA'));
         if (!yo.es_dueno && (yo.permisos || []).indexOf('preguntar') < 0) return pantallaEntrar('Esta cuenta no tiene permiso para preguntar.');
         empezarConversacion('cuenta');
