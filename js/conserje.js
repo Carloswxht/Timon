@@ -26,6 +26,15 @@
     if (grande) return h('a', { clase: 'ir', href: url, target: '_blank', rel: 'noopener' }, ic('nav', 20), 'Cómo llegar');
     return h('a', { clase: 'mapa', href: url, target: '_blank', rel: 'noopener', 'aria-label': 'Cómo llegar a ' + t.comunidad }, ic('nav', 22), h('small', {}, 'Cómo', h('br'), 'llegar'));
   }
+  // La dirección es el enlace al mapa: chincheta, la calle y una flecha discreta al final (sin botón grande).
+  function lineaDireccion(t) {
+    var url = U.mapa(t);
+    if (!t.direccion && !url) return null;
+    var texto = h('span', { clase: 'txt', texto: t.direccion || 'Ver en el mapa' });
+    if (!url) return h('div', { clase: 'dir' }, ic('pin', 18), texto);
+    return h('a', { clase: 'dir enlace-mapa', href: url, target: '_blank', rel: 'noopener', 'aria-label': 'Cómo llegar a ' + (t.comunidad || '') + (t.direccion ? ', ' + t.direccion : '') },
+      ic('pin', 18), texto, h('span', { clase: 'ir-mini', 'aria-hidden': 'true' }, ic('nav', 16)));
+  }
   function banda(clase, titulo, fecha) { return h('div', { clase: clase }, titulo, h('i', { clase: 'sep' }), fecha); }
 
   // El próximo turno después de hoy, para «Su próximo turno es mañana, a las 7:00, en Los Remedios».
@@ -62,53 +71,47 @@
       return fin < ini && ahora.getHours() * 60 + ahora.getMinutes() < fin;
     });
     hoyTs = ayerNoche.concat(hoyTs);
-    var fechaHoy = U.fechaBanda(hoy);
-    if (hoyTs.length) {
-      var hero = h('div', { clase: 'hero' }, banda('r', 'Hoy', fechaHoy));
-      hoyTs.forEach(function (t) {
-        hero.appendChild(h('div', { clase: 'cu' },
-          h('div', { clase: 'sitio', texto: t.comunidad }),
-          h('div', { clase: 'hora' }, h('small', { texto: 'De' }), ' ' + t.desde + ' ', h('small', { texto: 'a' }), ' ' + t.hasta),
-          t.direccion ? h('div', { clase: 'dir' }, ic('pin', 18), t.direccion) : null,
-          botonMapa(t, true)));
-      });
-      cuerpo.appendChild(hero);
-    } else {
-      var aus = ausenciaDe(datos, hoy);
-      var sig = proximo(datos, hoy);
-      if (aus) {
-        cuerpo.appendChild(h('div', { clase: 'hero fuera' }, banda('r', 'Hoy', fechaHoy),
-          h('div', { clase: 'cu' }, h('div', { clase: 'gran' }, ic('cal', 30), MOTIVO[aus.motivo] || 'Ausencia'),
-            h('p', { texto: (aus.hasta > hoy ? 'Hasta el ' + U.fechaLarga(aus.hasta) + '. ' : '') + sig }))));
-      } else {
-        cuerpo.appendChild(h('div', { clase: 'hero libre' }, banda('r', 'Hoy', fechaHoy),
-          h('div', { clase: 'cu' }, h('div', { clase: 'gran' }, ic('check', 30), 'Día libre'),
-            h('p', { texto: 'Descanse.' + (sig ? ' ' + sig : '') }))));
+    // HOY y MAÑANA: la misma tarjeta, del mismo tamaño. Hoy, rellena con el color de la empresa;
+    // mañana, blanca con el borde del color. Arriba, «HOY» o «MAÑANA» bien grande (no solo el color).
+    function tarjetaDia(titulo, k, ts, clara) {
+      var clase = 'hero' + (clara ? ' claro' : '');
+      if (ts.length) {
+        var t0 = h('div', { clase: clase }, banda('r', titulo, U.fechaBanda(k)));
+        ts.forEach(function (t) {
+          t0.appendChild(h('div', { clase: 'cu' },
+            h('div', { clase: 'sitio', texto: t.comunidad }),
+            h('div', { clase: 'hora' }, h('small', { texto: 'De' }), ' ' + t.desde + ' ', h('small', { texto: 'a' }), ' ' + t.hasta),
+            lineaDireccion(t)));
+        });
+        return t0;
       }
+      var aus = ausenciaDe(datos, k), sig = proximo(datos, k);
+      if (aus) return h('div', { clase: clase + ' fuera' }, banda('r', titulo, U.fechaBanda(k)),
+        h('div', { clase: 'cu' }, h('div', { clase: 'gran' }, ic('cal', 28), MOTIVO[aus.motivo] || 'Ausencia'),
+          h('p', { texto: (aus.hasta > k ? 'Hasta el ' + U.fechaLarga(aus.hasta) + '. ' : '') + (clara ? '' : sig) })));
+      return h('div', { clase: clase + ' libre' }, banda('r', titulo, U.fechaBanda(k)),
+        h('div', { clase: 'cu' }, h('div', { clase: 'gran' }, ic('check', 28), 'Día libre'),
+          clara ? null : h('p', { texto: 'Descanse.' + (sig ? ' ' + sig : '') })));
     }
+    cuerpo.appendChild(tarjetaDia('Hoy', hoy, hoyTs, false));
+    cuerpo.appendChild(tarjetaDia('Mañana', manana, delDia(datos, manana), true));
 
-    // ---- MAÑANA ----
-    var manTs = delDia(datos, manana);
-    var cajaMan = h('div', { clase: 'card caja' }, banda('banda', 'Mañana', U.fechaBanda(manana)));
-    if (manTs.length) manTs.forEach(function (t) {
-      cajaMan.appendChild(h('div', { clase: 'man' },
-        h('div', { clase: 't' }, h('b', { texto: t.comunidad }), h('span', { texto: 'De ' + t.desde + ' a ' + t.hasta }),
-          t.direccion ? h('em', {}, ic('pin', 15), t.direccion) : null),
-        botonMapa(t, false)));
-    });
-    else {
-      var ausM = ausenciaDe(datos, manana);
-      cajaMan.appendChild(h('div', { clase: 'man' }, h('div', { clase: 't' },
-        h('span', { clase: 'pill ' + (ausM ? 'av' : 'ok'), texto: ausM ? MOTIVO[ausM.motivo] || 'Ausencia' : 'Día libre' }))));
-    }
-    cuerpo.appendChild(cajaMan);
-
-    // ---- PRÓXIMOS DÍAS (los 7 siguientes, más pequeños) ----
-    var desde = CU.sumar(hoy, 2), hasta = CU.sumar(hoy, 8);
+    // ---- PRÓXIMOS DÍAS: todos los que hay en el cuadrante, desde pasado mañana hasta el último día con algo suyo ----
+    var desde = CU.sumar(hoy, 2), hasta = desde;
+    (datos.turnos || []).forEach(function (t) { if (t.fecha > hasta) hasta = t.fecha; });
+    (datos.ausencias || []).forEach(function (a) { var fin = a.hasta > CU.sumar(hoy, 30) ? CU.sumar(hoy, 30) : a.hasta; if (fin > hasta) hasta = fin; });
+    if (hasta < CU.sumar(hoy, 8)) hasta = CU.sumar(hoy, 8);
     var fechas = U.deClave(desde).getMonth() === U.deClave(hasta).getMonth()
       ? U.deClave(desde).getDate() + ' al ' + U.diaMesC(hasta) : U.diaMesC(desde) + ' al ' + U.diaMesC(hasta);
     var lista = h('div', { clase: 'lista' });
     for (var k = desde; k <= hasta; k = CU.sumar(k, 1)) {
+      // Cada lunes (salvo el primero), una línea con la semana, para no perderse en la lista.
+      if (k !== desde && U.deClave(k).getDay() === 1) {
+        var dom = CU.sumar(k, 6);
+        var fin = dom > hasta ? hasta : dom;
+        var ini = U.deClave(k).getMonth() === U.deClave(fin).getMonth() ? String(U.deClave(k).getDate()) : U.diaMesC(k);
+        lista.appendChild(h('div', { clase: 'semana-sep', texto: 'Semana del ' + ini + ' al ' + U.diaMesC(fin) }));
+      }
       var ts = delDia(datos, k);
       var dia = h('div', { clase: 'd' }, U.diaCorto(k) + ' ', h('b', { texto: String(U.deClave(k).getDate()) }));
       if (ts.length) ts.forEach(function (t, i) {
