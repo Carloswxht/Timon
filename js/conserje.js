@@ -62,46 +62,31 @@
       return fin < ini && ahora.getHours() * 60 + ahora.getMinutes() < fin;
     });
     hoyTs = ayerNoche.concat(hoyTs);
-    var fechaHoy = U.fechaBanda(hoy);
-    if (hoyTs.length) {
-      var hero = h('div', { clase: 'hero' }, banda('r', 'Hoy', fechaHoy));
-      hoyTs.forEach(function (t) {
-        hero.appendChild(h('div', { clase: 'cu' },
-          h('div', { clase: 'sitio', texto: t.comunidad }),
-          h('div', { clase: 'hora' }, h('small', { texto: 'De' }), ' ' + t.desde + ' ', h('small', { texto: 'a' }), ' ' + t.hasta),
-          t.direccion ? h('div', { clase: 'dir' }, ic('pin', 18), t.direccion) : null,
-          botonMapa(t, true)));
-      });
-      cuerpo.appendChild(hero);
-    } else {
-      var aus = ausenciaDe(datos, hoy);
-      var sig = proximo(datos, hoy);
-      if (aus) {
-        cuerpo.appendChild(h('div', { clase: 'hero fuera' }, banda('r', 'Hoy', fechaHoy),
-          h('div', { clase: 'cu' }, h('div', { clase: 'gran' }, ic('cal', 30), MOTIVO[aus.motivo] || 'Ausencia'),
-            h('p', { texto: (aus.hasta > hoy ? 'Hasta el ' + U.fechaLarga(aus.hasta) + '. ' : '') + sig }))));
-      } else {
-        cuerpo.appendChild(h('div', { clase: 'hero libre' }, banda('r', 'Hoy', fechaHoy),
-          h('div', { clase: 'cu' }, h('div', { clase: 'gran' }, ic('check', 30), 'Día libre'),
-            h('p', { texto: 'Descanse.' + (sig ? ' ' + sig : '') }))));
+    // HOY y MAÑANA: la misma tarjeta, del mismo tamaño. Hoy, rellena con el color de la empresa;
+    // mañana, blanca con el borde del color. Arriba, «HOY» o «MAÑANA» bien grande (no solo el color).
+    function tarjetaDia(titulo, k, ts, clara) {
+      var clase = 'hero' + (clara ? ' claro' : '');
+      if (ts.length) {
+        var t0 = h('div', { clase: clase }, banda('r', titulo, U.fechaBanda(k)));
+        ts.forEach(function (t) {
+          t0.appendChild(h('div', { clase: 'cu' },
+            h('div', { clase: 'sitio', texto: t.comunidad }),
+            h('div', { clase: 'hora' }, h('small', { texto: 'De' }), ' ' + t.desde + ' ', h('small', { texto: 'a' }), ' ' + t.hasta),
+            t.direccion ? h('div', { clase: 'dir' }, ic('pin', 18), t.direccion) : null,
+            botonMapa(t, true)));
+        });
+        return t0;
       }
+      var aus = ausenciaDe(datos, k), sig = proximo(datos, k);
+      if (aus) return h('div', { clase: clase + ' fuera' }, banda('r', titulo, U.fechaBanda(k)),
+        h('div', { clase: 'cu' }, h('div', { clase: 'gran' }, ic('cal', 28), MOTIVO[aus.motivo] || 'Ausencia'),
+          h('p', { texto: (aus.hasta > k ? 'Hasta el ' + U.fechaLarga(aus.hasta) + '. ' : '') + (clara ? '' : sig) })));
+      return h('div', { clase: clase + ' libre' }, banda('r', titulo, U.fechaBanda(k)),
+        h('div', { clase: 'cu' }, h('div', { clase: 'gran' }, ic('check', 28), 'Día libre'),
+          clara ? null : h('p', { texto: 'Descanse.' + (sig ? ' ' + sig : '') })));
     }
-
-    // ---- MAÑANA ----
-    var manTs = delDia(datos, manana);
-    var cajaMan = h('div', { clase: 'card caja' }, banda('banda', 'Mañana', U.fechaBanda(manana)));
-    if (manTs.length) manTs.forEach(function (t) {
-      cajaMan.appendChild(h('div', { clase: 'man' },
-        h('div', { clase: 't' }, h('b', { texto: t.comunidad }), h('span', { texto: 'De ' + t.desde + ' a ' + t.hasta }),
-          t.direccion ? h('em', {}, ic('pin', 15), t.direccion) : null),
-        botonMapa(t, false)));
-    });
-    else {
-      var ausM = ausenciaDe(datos, manana);
-      cajaMan.appendChild(h('div', { clase: 'man' }, h('div', { clase: 't' },
-        h('span', { clase: 'pill ' + (ausM ? 'av' : 'ok'), texto: ausM ? MOTIVO[ausM.motivo] || 'Ausencia' : 'Día libre' }))));
-    }
-    cuerpo.appendChild(cajaMan);
+    cuerpo.appendChild(tarjetaDia('Hoy', hoy, hoyTs, false));
+    cuerpo.appendChild(tarjetaDia('Mañana', manana, delDia(datos, manana), true));
 
     // ---- PRÓXIMOS DÍAS (los 7 siguientes, más pequeños) ----
     var desde = CU.sumar(hoy, 2), hasta = CU.sumar(hoy, 8);
