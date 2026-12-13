@@ -6,7 +6,7 @@
 (function () {
   'use strict';
 
-  var VERSION = '0.9';
+  var VERSION = '0.9.1';
   var PRODUCTO = 'Turnos';
   var B = window.TurnosBase, CU = window.TurnosCuadrante, M = window.TurnosMarca, U = window.TurnosUI;
   var h = U.h, ic = U.ic;
@@ -25,6 +25,7 @@
     if (!marca) return;
     M.aplicar(marca, partesMarca);
     document.title = marca.nombre || PRODUCTO;
+    M.instalable(marca);
     if (guardarla) M.guardar(marca);
   }
   function marcaProducto() { M.aplicar({ nombre: PRODUCTO, color: M.AZUL }, partesMarca); document.title = PRODUCTO; }
@@ -66,7 +67,7 @@
     $('cab').hidden = true;
     marcaLista.then(function () {
       var m = marcaEnlace || M.guardada() || { nombre: PRODUCTO, color: M.AZUL };
-      if (!marcaEnlace && !M.guardada()) marcaProducto(); else M.aplicar(m, partesMarca);
+      if (!marcaEnlace && !M.guardada()) marcaProducto(); else { M.aplicar(m, partesMarca); M.instalable(m); }
       var logo = h('div', { clase: 'logo lg', 'aria-hidden': 'true' });
       M.aplicar(m, { avatar: logo });
       var err = h('p', { clase: 'error', role: 'alert', hidden: !motivo, texto: motivo || '' });

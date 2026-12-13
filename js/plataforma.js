@@ -139,7 +139,7 @@
       err.hidden = true; avisar('Le hemos enviado un correo para poner una contraseña nueva.');
     } });
     contenido.innerHTML = '';
-    contenido.appendChild(h('div', { clase: 'entrar' }, h('p', { clase: 'etiqueta', texto: 'Plataforma' }), h('h1', { texto: 'Empresas de Turnos' }),
+    contenido.appendChild(h('div', { clase: 'entrar' }, h('h1', { texto: 'Plataforma Turnos' }),
       h('p', { clase: 'intro', texto: 'Alta y gestión de las empresas clientes. Solo con la cuenta de plataforma de autonomIA Lab.' }), f, olvido));
   }
 
@@ -194,8 +194,7 @@
   function pintar() {
     contenido.innerHTML = '';
     var activas = empresas.filter(function (e) { return e.activo; });
-    contenido.appendChild(h('p', { clase: 'etiqueta', texto: 'Plataforma' }));
-    contenido.appendChild(h('h1', { texto: 'Empresas de Turnos' }));
+    contenido.appendChild(h('h1', { texto: 'Plataforma Turnos' }));
     contenido.appendChild(h('div', { clase: 'resumen' },
       h('div', { clase: 'dato' }, h('b', { texto: String(activas.length) }), h('span', { texto: activas.length === 1 ? 'empresa activa' : 'empresas activas' })),
       h('div', { clase: 'dato' }, h('b', { texto: String(activas.reduce(function (s, e) { return s + (e.cuentas || 0); }, 0)) }), h('span', { texto: 'cuentas' })),

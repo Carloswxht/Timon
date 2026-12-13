@@ -66,6 +66,38 @@
     return base.llamar('marca_publica_turnos', { p_slug: SLUG }).catch(function () { return null; });
   }
 
+
+  // El acceso directo del móvil lleva el nombre de la empresa (p. ej. «Timón»), no «Turnos»:
+  // título de la página, título para iPhone y un manifiesto hecho al momento con su nombre y su enlace.
+  var manifiestoBase = null;
+  function instalable(marca) {
+    var nombre = marca && String(marca.nombre || '').trim();
+    if (!nombre || typeof document === 'undefined') return;
+    document.title = nombre;
+    var apple = document.querySelector('meta[name="apple-mobile-web-app-title"]');
+    if (!apple) { apple = document.createElement('meta'); apple.name = 'apple-mobile-web-app-title'; document.head.appendChild(apple); }
+    apple.content = nombre;
+    var link = document.querySelector('link[rel="manifest"]');
+    if (!link) return;
+    if (!manifiestoBase) manifiestoBase = link.href;
+    var base = new URL('./', manifiestoBase).href;
+    var inicio = base + (SLUG ? '?e=' + SLUG : '');
+    var color = valido(marca.color) ? marca.color : AZUL;
+    var m = {
+      id: inicio, name: nombre, short_name: nombre.length > 12 ? (nombre.split(/\s+/)[0] || nombre).slice(0, 12) : nombre,
+      description: 'Los turnos de ' + nombre + ', en el móvil.', lang: 'es',
+      start_url: inicio, scope: base, display: 'standalone', orientation: 'portrait',
+      background_color: '#F3F4F6', theme_color: color,
+      icons: [
+        { src: base + 'icons/icono-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+        { src: base + 'icons/icono-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+        { src: base + 'icons/icono-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }
+      ]
+    };
+    link.href = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(m));
+  }
+
   raiz.TurnosMarca = { AZUL: AZUL, aplicar: aplicar, guardar: guardar, guardada: guardada, olvidar: olvidar,
-    contrasteBlanco: contrasteBlanco, valido: valido, inicial: inicial, enlace: enlace, conEnlace: conEnlace, delEnlace: delEnlace };
+    contrasteBlanco: contrasteBlanco, valido: valido, inicial: inicial, enlace: enlace, conEnlace: conEnlace, delEnlace: delEnlace,
+    instalable: instalable };
 })(this);
