@@ -101,10 +101,19 @@
     return { nodo: h('div', { clase: 'campo' }, h('span', { texto: 'Color' }), caja, aviso), valor: function () { return color; } };
   }
 
-  // Correo al dueño para que ponga su contraseña (vuelve al panel de su empresa).
-  async function correoContrasena(email) {
-    var r = await B.cliente.auth.resetPasswordForEmail(email, { redirectTo: location.origin + '/panel/' });
+  // Enlaces de cada empresa: abren la app y el panel ya con su nombre, color y logo.
+  function enlaces(slug) { return { app: location.origin + '/?e=' + slug, panel: location.origin + '/panel/?e=' + slug }; }
+
+  // Correo al dueño para que ponga su contraseña (vuelve al panel de su empresa, con su imagen).
+  async function correoContrasena(email, slug) {
+    var r = await B.cliente.auth.resetPasswordForEmail(email, { redirectTo: slug ? enlaces(slug).panel : location.origin + '/panel/' });
     if (r.error) throw r.error;
+  }
+
+  // Copiar al portapapeles (y si el móvil no deja, se enseña para copiarlo a mano).
+  async function copiar(texto, hecho) {
+    try { await navigator.clipboard.writeText(texto); avisar(hecho); }
+    catch (x) { window.prompt('Copie el texto:', texto); }
   }
 
   // ---------- entrar ----------
@@ -214,7 +223,7 @@
     var color = selectorColor(M.AZUL, function () {});
     var f = formulario([
       campo('Nombre de la empresa', nombre),
-      campo('Dirección corta', slug, 'Minúsculas, números y guiones. Identifica a la empresa; no se ve en la app.'),
+      campo('Dirección corta', slug, 'Minúsculas, números y guiones. Va en los enlaces de su app y su panel (…/?e=conserjeria-perez). No se puede cambiar después.'),
       campo('Nombre del dueño', entrada('dueno', '', 'text', { maxlength: 60 })),
       campo('Correo del dueño', entrada('email', '', 'email', { inputmode: 'email', autocapitalize: 'none' }), 'Con él entrará en el panel. Le llegará un correo para poner su contraseña.'),
       color.nodo
@@ -224,7 +233,7 @@
         nombre: valor(f, 'nombre'), slug: valor(f, 'slug').toLowerCase(), email: email, dueno: valor(f, 'dueno'),
         marca: { color: color.valor().toLowerCase() } } });
       var txt = 'Empresa dada de alta.';
-      try { await correoContrasena(email); txt += ' Le hemos enviado a ' + email + ' el correo para poner su contraseña.'; }
+      try { await correoContrasena(email, e.slug || valor(f, 'slug').toLowerCase()); txt += ' Le hemos enviado a ' + email + ' el correo para poner su contraseña.'; }
       catch (x) { txt += ' El correo de la contraseña no salió: mándelo desde su ficha. (' + B.mensaje(x) + ')'; }
       cerrarHoja(); await recargar();
       var nueva = empresas.filter(function (x) { return x.id === e.id; })[0]; if (nueva) ficha(nueva, txt); else avisar(txt);
@@ -264,12 +273,23 @@
         marca: { nombre: valor(f, 'nombre_app') || null, color: colorActual.toLowerCase(), logo: valor(f, 'logo') || null } } });
       cerrarHoja(); avisar('Guardado.'); await recargar();
     });
+    var dirs = enlaces(e.slug);
+    function filaEnlace(titulo, url) {
+      return h('div', { clase: 'enlace-empresa' }, h('span', null, h('b', { texto: titulo }), h('code', { texto: url })),
+        h('button', { type: 'button', clase: 'boton sec', texto: 'Copiar', onclick: function () { copiar(url, titulo + ' copiado.'); } }));
+    }
+    var textoEnlaces = 'App del encargado: ' + dirs.app + '\nPanel del dueño: ' + dirs.panel;
+    var bloqueEnlaces = h('div', { style: 'margin-top:18px' },
+      h('p', { clase: 'etiqueta', texto: 'Enlaces de la empresa' }),
+      h('p', { clase: 'nota', texto: 'Con estos enlaces la app y el panel se abren ya con su nombre, color y logo. Mándeselos al dueño.' }),
+      filaEnlace('App del encargado', dirs.app), filaEnlace('Panel del dueño', dirs.panel),
+      h('div', { clase: 'acciones' }, h('button', { type: 'button', clase: 'boton', texto: 'Copiar los dos enlaces', onclick: function () { copiar(textoEnlaces, 'Enlaces copiados.'); } })));
     var acciones = h('div', { style: 'margin-top:18px' },
       h('p', { clase: 'etiqueta', texto: 'Acciones' }),
       h('div', { clase: 'acciones' },
         e.dueno ? h('button', { type: 'button', clase: 'boton sec', texto: 'Mandar al dueño el correo de contraseña', onclick: async function (ev) {
           ev.target.disabled = true;
-          try { await correoContrasena(e.dueno.email); avisar('Correo enviado a ' + e.dueno.email + '.'); } catch (x) { alert(B.mensaje(x)); }
+          try { await correoContrasena(e.dueno.email, e.slug); avisar('Correo enviado a ' + e.dueno.email + '.'); } catch (x) { alert(B.mensaje(x)); }
           ev.target.disabled = false;
         } }) : null,
         h('button', { type: 'button', clase: e.activo ? 'boton peligro' : 'boton sec', texto: e.activo ? 'Dar de baja' : 'Volver a dar de alta', onclick: async function () {
@@ -279,7 +299,7 @@
           try { await B.llamar('plataforma_estado_empresa_turnos', { p_id: e.id, p_activo: !e.activo }); cerrarHoja(); avisar(e.activo ? 'Empresa de baja.' : 'Empresa activa otra vez.'); await recargar(); }
           catch (x) { alert(B.mensaje(x)); }
         } })));
-    abrirHoja(e.nombre, h('div', null, f, acciones));
+    abrirHoja(e.nombre, h('div', null, f, bloqueEnlaces, acciones));
     vista();
   }
 

@@ -51,6 +51,21 @@
   function guardada() { try { return JSON.parse(localStorage.getItem(CLAVE) || 'null'); } catch (e) { return null; } }
   function olvidar() { try { localStorage.removeItem(CLAVE); } catch (e) { /* nada */ } }
 
+  // Enlace de cada empresa: ?e=SLUG (https://turnos.autonomialab.es/?e=timon y /panel/?e=timon).
+  // Se lee al abrir la página, antes de que se quite nada de la dirección.
+  var SLUG = (function () {
+    try { var e = (new URLSearchParams(location.search).get('e') || '').trim().toLowerCase(); return /^[a-z0-9][a-z0-9-]{1,39}$/.test(e) ? e : null; }
+    catch (x) { return null; }
+  })();
+  function enlace() { return SLUG; }
+  // La misma página con el enlace de la empresa (para la vuelta de los correos).
+  function conEnlace(ruta) { return ruta + (SLUG ? '?e=' + SLUG : ''); }
+  // Imagen pública de la empresa del enlace (nombre, color y logo; sin cuenta). null si no hay enlace o no existe.
+  function delEnlace(base) {
+    if (!SLUG || !base) return Promise.resolve(null);
+    return base.llamar('marca_publica_turnos', { p_slug: SLUG }).catch(function () { return null; });
+  }
+
   raiz.TurnosMarca = { AZUL: AZUL, aplicar: aplicar, guardar: guardar, guardada: guardada, olvidar: olvidar,
-    contrasteBlanco: contrasteBlanco, valido: valido, inicial: inicial };
+    contrasteBlanco: contrasteBlanco, valido: valido, inicial: inicial, enlace: enlace, conEnlace: conEnlace, delEnlace: delEnlace };
 })(this);
