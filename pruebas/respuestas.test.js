@@ -28,6 +28,9 @@ ok('¿Quién tiene el día libre mañana?', ['Mañana domingo tienen el día lib
 ok('¿Quién descansa mañana?', ['tienen el día libre']);
 ok('¿Libra Luis el lunes?', ['No. El lunes 14 Luis Moreno trabaja en Los Remedios']);
 ok('¿Dónde está Luis el martes 22?', ['El martes 22']); // manda el número, no el próximo martes
+// Dos personas con el mismo nombre de pila: gana el nombre completo que se dice.
+{ const c2 = JSON.parse(JSON.stringify(c)); c2.trabajadores.unshift({ id: 'tx', nombre: 'Luis Alberto Prieto', alias: ['luis alberto prieto', 'luis'] });
+  const t = R.responder('¿Dónde está Luis Moreno el lunes?', c2, SAB).texto; n++; assert.ok(t.includes('Luis Moreno'), t); }
 // Nunca inventar
 ok('¿Quién está en Bermejales hoy?', ['No tengo «bermejales» en el cuadrante']);
 ok('¿Dónde está Federico?', ['No tengo a nadie llamado «Federico»']);

@@ -31,6 +31,8 @@
   // La franja de un turno por su hora (la misma regla que privado.franja_hora_turnos):
   // empieza de 5:00 a 12:59 → mañana; de 13:00 a 19:59 sin pasar de medianoche → tarde; el resto → noche.
   function minutos(h) { if (!h) return 0; var p = String(h).split(':'); return (+p[0]) * 60 + (+p[1] || 0); }
+  // Para ordenar los turnos de un día: los que empiezan de madrugada (antes de las 5:00) van al final de la noche.
+  function ordenHora(h) { var m = minutos(h); return h && m < 300 ? m + 1440 : m; }
   function franjaDeHora(d, h) {
     var a = minutos(d), b = minutos(h);
     if (a >= 300 && a < 780) return 'manana';
@@ -146,7 +148,7 @@
     });
 
     turnos.sort(function (a, b) {
-      return a.fecha < b.fecha ? -1 : a.fecha > b.fecha ? 1 : (ORDEN[a.franja] - ORDEN[b.franja]) || minutos(a.desde) - minutos(b.desde);
+      return a.fecha < b.fecha ? -1 : a.fecha > b.fecha ? 1 : (ORDEN[a.franja] - ORDEN[b.franja]) || ordenHora(a.desde) - ordenHora(b.desde);
     });
     return {
       negocio: datos.negocio || '',
@@ -160,7 +162,7 @@
   }
 
   var api = { construir: construir, clave: clave, sumar: sumar, diaSemana: diaSemana, franjas: franjas, aliasDe: aliasDe,
-    franjaDeHora: franjaDeHora, horasDe: horasDe, minutos: minutos, hora: hora };
+    franjaDeHora: franjaDeHora, horasDe: horasDe, minutos: minutos, ordenHora: ordenHora, hora: hora };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else raiz.TurnosCuadrante = api;
 })(this);
