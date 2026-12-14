@@ -62,7 +62,7 @@
   function pintarTabs() {
     var t = [];
     if (puede('preguntar')) t.push(['preguntar', 'Preguntar', 'mic']);
-    if (veCuadrante()) t.push(['semana', 'Semana', 'cal'], ['cuadrante', 'Cuadrante', 'grid'], ['cambios', 'Cambios', 'camb'], ['clientes', 'Clientes', 'edif']);
+    if (veCuadrante()) t.push(['semana', SEMANA_COMPLETA ? 'Semana' : 'Hoy', 'cal'], ['cuadrante', 'Cuadrante', 'grid'], ['cambios', 'Cambios', 'camb'], ['clientes', 'Clientes', 'edif']);
     var nav = $('tabs'); nav.innerHTML = '';
     if (t.length < 2) { nav.hidden = true; document.body.classList.remove('con-tabs'); return; }
     t.forEach(function (x) {
