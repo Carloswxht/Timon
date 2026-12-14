@@ -159,6 +159,16 @@ const subDe = (h) => { try { return JSON.parse(Buffer.from((h || '').replace(/^B
   await d.click('#hoja button[type=submit]'); await d.waitForTimeout(700);
   await pestana(d, 'cuadrante'); await d.waitForSelector('#dia-2026-12-18');
   res.dia18 = (await d.locator('#dia-2026-12-18').innerText()).replace(/\n+/g, ' | ');
+  // v0.10.5: el cuadrante tradicional (tabla por semanas).
+  await d.click('#ver-tradicional'); await d.waitForSelector('.ct');
+  res.tradicional = { semanas: await d.locator('.ct .ct-tabla').count(), filas: await d.locator('.ct .ct-tabla').first().locator('tbody tr').count(),
+    sin: await d.locator('.ct td.sin').count(), rojo: await d.locator('.ct td.rojo').count(),
+    cab: (await d.locator('.ct .ct-tabla').nth(2).locator('thead').innerText()).replace(/\s+/g, ' ') };
+  await d.screenshot({ path: CAP + '/m11-tradicional.png' });
+  await d.setViewportSize({ width: 844, height: 390 }); await d.waitForTimeout(200);
+  await d.screenshot({ path: CAP + '/m12-tradicional-girado.png' });
+  await d.setViewportSize({ width: 390, height: 844 });
+  await d.click('.ct-cerrar'); res.tradicionalCerrado = !(await d.locator('.ct').count());
   // Semana: «Por cubrir» con la hora.
   await pestana(d, 'semana');
   // v0.10.2: Semana empieza por «Hoy en cada comunidad», sin título, días, cifras ni «Por cubrir».
