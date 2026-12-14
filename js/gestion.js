@@ -324,6 +324,9 @@
         editar ? 'Pulse «Usar el horario habitual» y se rellena el mes con los turnos de siempre. Luego cambie lo que haga falta.' : 'Todavía no se ha preparado este mes.'));
       return;
     }
+    // v0.10.5 (Carlos, 14 dic: «un botón que muestre el cuadrante de la forma tradicional»).
+    c.appendChild(h('button', { type: 'button', clase: 'btn sec', id: 'ver-tradicional', onclick: function () { cuadranteTradicional(com, cu, delMes); } },
+      ic('grid', 20), 'Ver el cuadrante completo'));
     var porDia = {}; delMes.forEach(function (t) { (porDia[t.fecha] = porDia[t.fecha] || []).push(t); });
     for (var k = mesSel; k <= fin; k = CU.sumar(k, 1)) (function (k) {
       var ts = porDia[k]; if (!ts) return;
@@ -343,6 +346,63 @@
       c.appendChild(tarjeta);
     })(k);
     if (hayFijos) c.appendChild(h('button', { type: 'button', clase: 'btn sec', texto: 'Ver el horario semanal', onclick: function () { ir('horario'); } }));
+  }
+
+  // Cuadrante tradicional (v0.10.5): como las hojas de siempre. Una tabla por semana: filas = horas de cada turno,
+  // columnas = días de lunes a domingo, en cada casilla quién lo hace. En rojo, lo que no es lo de siempre
+  // (otra persona que la habitual) y los turnos sin cubrir. Solo para mirar; se cambia tocando el día en la lista.
+  function cuadranteTradicional(com, cu, delMes) {
+    var cid = String(com.id).replace(/^c/, ''), ps = puestosDe(cid), hoy = U.hoy();
+    var porPuesto = {}; ps.forEach(function (p) { porPuesto[p.id] = p; });
+    function claveFila(t) { return t.puesto ? 'p' + t.puesto : 'h' + t.desde + '-' + t.hasta; }
+    var filas = {}, orden = [];
+    delMes.forEach(function (t) {
+      var kf = claveFila(t);
+      if (!filas[kf]) { filas[kf] = { desde: t.desde, hasta: t.hasta, nombre: t.nombre, franja: t.franja }; orden.push(kf); }
+    });
+    var ORD = { manana: 0, tarde: 1, noche: 2 };
+    orden.sort(function (x, y) { var a = filas[x], b = filas[y]; return (ORD[a.franja] - ORD[b.franja]) || CU.ordenHora(a.desde) - CU.ordenHora(b.desde) || (a.nombre || '').localeCompare(b.nombre || ''); });
+    var celda = {}; delMes.forEach(function (t) { celda[claveFila(t) + '|' + t.fecha] = t; });
+    function nombreDe(t) { return t.trabajador ? porId(cu.trabajadores, t.trabajador).nombre : null; }
+    function distinto(t) {
+      var p = t.puesto && porPuesto[t.puesto]; if (!p || !t.trabajador) return false;
+      var w = esFestivo(t.fecha) ? 7 : CU.diaSemana(t.fecha), hab = (p.personas || {})[String(w)];
+      return hab != null && String(hab) !== t.trabajador.slice(1);
+    }
+    var cuerpoT = h('div', { clase: 'ct-cuerpo' });
+    var fin = finMes(mesSel), lunes = CU.sumar(mesSel, 1 - CU.diaSemana(mesSel));
+    for (var l = lunes; l <= fin; l = CU.sumar(l, 7)) {
+      var cab = h('tr', {}, h('th', { clase: 'ct-h', texto: 'Hora' }));
+      var dias = [];
+      for (var i = 0; i < 7; i++) {
+        var k = CU.sumar(l, i), dentro = k >= mesSel && k <= fin; dias.push(dentro ? k : null);
+        cab.appendChild(h('th', { clase: (dentro ? '' : 'fuera') + (k === hoy ? ' hoy' : '') + (dentro && esFestivo(k) ? ' fest' : '') },
+          dentro ? [U.DIAS[i].toUpperCase() + ' ' + U.deClave(k).getDate(), esFestivo(k) ? h('small', { texto: 'Festivo' }) : null] : ''));
+      }
+      var tabla = h('table', { clase: 'ct-tabla' }, h('thead', {}, cab));
+      var tb = h('tbody');
+      orden.forEach(function (kf) {
+        var f = filas[kf];
+        var tr = h('tr', {}, h('th', { clase: 'ct-h' }, f.desde + ' – ' + f.hasta, f.nombre ? h('small', { texto: f.nombre }) : null));
+        dias.forEach(function (k) {
+          var t = k && celda[kf + '|' + k];
+          if (!t) { tr.appendChild(h('td', { clase: k ? '' : 'fuera' })); return; }
+          var n = nombreDe(t);
+          tr.appendChild(h('td', { clase: (!n ? 'sin' : distinto(t) ? 'rojo' : '') + (k === hoy ? ' hoy' : ''), texto: n || 'Sin cubrir' }));
+        });
+        tb.appendChild(tr);
+      });
+      tabla.appendChild(tb);
+      cuerpoT.appendChild(h('div', { clase: 'ct-semana' }, tabla));
+    }
+    var capa = h('div', { clase: 'ct', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Cuadrante de ' + com.nombre },
+      h('div', { clase: 'ct-cab' },
+        h('div', {}, h('small', { texto: nombreMes(mesSel).toUpperCase() }), h('b', { texto: com.nombre })),
+        h('button', { type: 'button', clase: 'ct-cerrar', 'aria-label': 'Cerrar', onclick: cerrar }, '×')),
+      h('p', { clase: 'ct-nota' }, h('i', { clase: 'ct-rojo' }), 'En rojo, lo que no es lo de siempre. Gire el móvil para verlo más grande.'),
+      cuerpoT);
+    function cerrar() { capa.remove(); document.body.classList.remove('sin-scroll'); }
+    document.body.appendChild(capa); document.body.classList.add('sin-scroll');
   }
 
   // Quién hace un turno: ese día, todos los mismos días de la semana del mes o hasta una fecha.

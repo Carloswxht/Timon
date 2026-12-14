@@ -412,3 +412,29 @@ body.viendo-como .cab { padding-top: 14px; }
 .cm-q span { width: 92px; flex: none; font-size: 15px; font-weight: 600; color: var(--tinta2); }
 .cm-q.todos span { color: var(--marca); }
 .cm-q select { flex: 1; min-width: 0; border: 1.5px solid var(--linea); border-radius: 12px; padding: 10px 12px; font-size: 16px; background: #fff; }
+
+/* Cuadrante tradicional (v0.10.5) */
+body.sin-scroll { overflow: hidden; }
+.ct { position: fixed; inset: 0; z-index: 60; background: #fff; display: flex; flex-direction: column; }
+.ct-cab { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px 10px; padding-top: calc(14px + env(safe-area-inset-top)); border-bottom: 1px solid var(--linea, #E5E7EB); }
+.ct-cab small { display: block; font-size: 12.5px; font-weight: 600; letter-spacing: .06em; color: var(--gris); }
+.ct-cab b { display: block; font-size: 21px; font-weight: 700; letter-spacing: -.02em; }
+.ct-cerrar { width: 44px; height: 44px; border-radius: 50%; border: 0; background: #F3F4F6; font-size: 26px; line-height: 1; color: var(--tinta); cursor: pointer; }
+.ct-nota { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--gris); padding: 8px 16px; }
+.ct-rojo { width: 10px; height: 10px; border-radius: 3px; background: var(--mal); flex: none; }
+.ct-cuerpo { flex: 1; overflow: auto; padding: 4px 12px 28px; -webkit-overflow-scrolling: touch; }
+.ct-semana { margin-top: 12px; }
+.ct-tabla { border-collapse: collapse; font-size: 12px; min-width: 100%; }
+.ct-tabla th, .ct-tabla td { border: 1px solid #D9DDE3; padding: 6px 5px; text-align: center; vertical-align: middle; min-width: 84px; line-height: 1.25; }
+.ct-tabla thead th { background: var(--marca-s); color: var(--marca); font-weight: 700; font-size: 11.5px; letter-spacing: .02em; white-space: nowrap; }
+.ct-tabla thead th small { display: block; font-weight: 600; font-size: 10px; color: var(--av); letter-spacing: 0; }
+.ct-tabla thead th.fest { background: #FEF3C7; }
+.ct-tabla th.ct-h { position: sticky; left: 0; z-index: 1; background: #F3F4F6; color: var(--tinta); min-width: 82px; white-space: nowrap; font-weight: 700; font-size: 11.5px; }
+.ct-tabla thead th.ct-h { background: var(--marca-s); color: var(--marca); z-index: 2; }
+.ct-tabla th.ct-h small { display: block; font-weight: 500; color: var(--gris); font-size: 10px; }
+.ct-tabla td { color: var(--tinta); text-transform: uppercase; font-weight: 500; }
+.ct-tabla td.rojo { color: var(--mal); font-weight: 600; }
+.ct-tabla td.sin { color: var(--mal); background: var(--mal-s); font-weight: 700; text-transform: none; }
+.ct-tabla .fuera { background: #FAFAFB; border-color: #EEF0F3; }
+.ct-tabla thead th.fuera { background: #FAFAFB; }
+.ct-tabla .hoy { box-shadow: inset 0 0 0 2px var(--marca); }
