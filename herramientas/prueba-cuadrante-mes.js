@@ -163,7 +163,7 @@ const subDe = (h) => { try { return JSON.parse(Buffer.from((h || '').replace(/^B
   await pestana(d, 'semana');
   // v0.10.2: Semana empieza por «Hoy en cada comunidad», sin título, días, cifras ni «Por cubrir».
   { const t = await d.locator('#vista').innerText();
-    res.semanaSolaHoy = t.trim().startsWith('Hoy en cada comunidad') && !/Esta semana|Por cubrir|sin cubrir/.test(t) && !(await d.locator('#vista .dias, #vista .kpis').count()); }
+    res.semanaSolaHoy = t.trim().startsWith('Turnos de hoy') && !/Esta semana|Por cubrir|sin cubrir/.test(t) && !(await d.locator('#vista .dias, #vista .kpis').count()); }
   await d.screenshot({ path: CAP + '/m10-semana.png' });
   // Encargado (Ver como): preguntar por voz y «Todos los turnos».
   await d.click('#yo'); await d.waitForTimeout(200); await d.click('#hoja [data-m="vercomo"]'); await d.waitForTimeout(200);

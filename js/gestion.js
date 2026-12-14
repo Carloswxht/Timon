@@ -187,7 +187,7 @@
     })));
 
     var delDia = cu.turnos.filter(function (t) { return t.fecha === diaSel; });
-    c.appendChild(h('div', { clase: 'sec' }, h('h2', { texto: (diaSel === hoy ? 'Hoy' : U.mayus(U.diaNombre(diaSel))) + ' en cada comunidad' }),
+    c.appendChild(h('div', { clase: 'sec' }, h('h2', { texto: !SEMANA_COMPLETA ? 'Turnos de hoy' : (diaSel === hoy ? 'Hoy' : U.mayus(U.diaNombre(diaSel))) + ' en cada comunidad' }),
       h('div', { clase: 'ley', 'aria-hidden': 'true' }, h('i', { texto: 'M' }), h('i', { texto: 'T' }), h('i', { texto: 'N' }))));
     var lst = h('div', { clase: 'card lst' });
     cu.comunidades.forEach(function (com) {
