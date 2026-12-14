@@ -134,7 +134,11 @@
   // =====================================================================
   // Semana
   // =====================================================================
+  // v0.10.2 (Carlos, 14 dic: «quita todo lo que hay arriba de hoy en cada comunidad»): la pestaña Semana abre
+  // directamente con hoy en cada comunidad. Lo de antes (título, flechas, días, cifras y «Por cubrir») queda apagado.
+  var SEMANA_COMPLETA = !!window.TURNOS_SEMANA_COMPLETA; // apagado; las pruebas lo encienden para probar lo de antes
   function pintarSemana() {
+    if (!SEMANA_COMPLETA) { lunes = lunesDe(U.hoy()); diaSel = U.hoy(); }
     var domingo = CU.sumar(lunes, 6), hoy = U.hoy();
     if (lunes < datos.desde || domingo > datos.hasta) { recargar(); return; }
     if (diaSel < lunes || diaSel > domingo) diaSel = (hoy >= lunes && hoy <= domingo) ? hoy : lunes;
@@ -144,7 +148,7 @@
       h('div', { clase: 'flechas' },
         h('button', { type: 'button', 'aria-label': 'Semana anterior', onclick: function () { lunes = CU.sumar(lunes, -7); pintar(); } }, ic('izq', 20)),
         h('button', { type: 'button', 'aria-label': 'Semana siguiente', onclick: function () { lunes = CU.sumar(lunes, 7); pintar(); } }, ic('der', 20))));
-    vista.appendChild(cab);
+    if (SEMANA_COMPLETA) vista.appendChild(cab);
     var c = cuerpo();
     if (sinDatos(c)) return;
 
@@ -159,16 +163,17 @@
         'aria-label': U.fechaLarga(k) + (conHueco ? ', con turnos sin cubrir' : ''), onclick: function () { diaSel = k; pintar(); } },
         h('small', { texto: DIAS_L[CU.diaSemana(k) - 1] }), h('b', { texto: String(U.deClave(k).getDate()) })));
     })(k);
-    c.appendChild(dias);
-    if (!esta) c.appendChild(h('button', { clase: 'btn sec', texto: 'Volver a esta semana', onclick: function () { lunes = lunesDe(hoy); diaSel = hoy; pintar(); } }));
+    if (SEMANA_COMPLETA) c.appendChild(dias);
+    if (SEMANA_COMPLETA && !esta) c.appendChild(h('button', { clase: 'btn sec', texto: 'Volver a esta semana', onclick: function () { lunes = lunesDe(hoy); diaSel = hoy; pintar(); } }));
 
-    c.appendChild(h('div', { clase: 'kpis' },
+    if (SEMANA_COMPLETA) c.appendChild(h('div', { clase: 'kpis' },
       h('div', { clase: 'card kpi' }, h('b', { texto: String(cu.turnos.length) }), h('span', { texto: 'turnos' })),
       h('div', { clase: 'card kpi' + (huecos.length ? ' mal' : '') }, h('b', { texto: String(huecos.length) }), h('span', { texto: 'sin cubrir' })),
       h('div', { clase: 'card kpi' }, h('b', { texto: String(ausentes.length) }), h('span', { texto: ausentes.length === 1 ? 'ausencia' : 'ausencias' }))));
 
-    c.appendChild(h('div', { clase: 'sec' }, h('h2', { texto: 'Por cubrir' })));
-    if (!huecos.length) c.appendChild(h('div', { clase: 'card lst' }, h('div', { clase: 'f' }, h('span', { clase: 'pill ok' }, ic('check', 16), 'Todo cubierto'), h('div', { clase: 't' }, h('span', { texto: 'No hay turnos sin persona esta semana.' })))));
+    if (SEMANA_COMPLETA) c.appendChild(h('div', { clase: 'sec' }, h('h2', { texto: 'Por cubrir' })));
+    if (!SEMANA_COMPLETA) { /* «Por cubrir» apagado */ }
+    else if (!huecos.length) c.appendChild(h('div', { clase: 'card lst' }, h('div', { clase: 'f' }, h('span', { clase: 'pill ok' }, ic('check', 16), 'Todo cubierto'), h('div', { clase: 't' }, h('span', { texto: 'No hay turnos sin persona esta semana.' })))));
     else c.appendChild(h('div', { clase: 'card lst', id: 'por-cubrir' }, huecos.map(function (t) {
       var com = porId(cu.comunidades, t.comunidad);
       var antes = t.sustituye_a ? porId(cu.trabajadores, t.sustituye_a) : null;
