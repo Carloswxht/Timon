@@ -72,7 +72,7 @@ const subDe = (h) => { try { return JSON.parse(Buffer.from((h || '').replace(/^B
     const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'es-ES', timezoneId: 'Europe/Madrid',
       geolocation: { latitude: 37.37601, longitude: -5.99852 }, permissions: ['geolocation'] });
     await ctx.route('https://dorunbacwnkwdatfscri.supabase.co/**', supabaseFalso);
-    await ctx.addInitScript(() => { window.open = (u) => { window.__abierto = u; }; });
+    await ctx.addInitScript(() => { window.open = (u) => { window.__abierto = u; }; window.TURNOS_SEMANA_COMPLETA = true; });
     if (conVoz) await ctx.addInitScript(VOZ_SIMULADA);
     const p = await ctx.newPage();
     p.on('pageerror', (e) => errores.push(url + ': ' + e.message));
