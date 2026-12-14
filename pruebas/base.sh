@@ -35,6 +35,13 @@ select case when
   then 'CUATRO_ROLES_OK' else 'CUATRO_ROLES_MAL' end;
 SQL
 
+# v0.10: cuadrante del mes con las horas de cada comunidad (dos veces: no rompe).
+dropdb --if-exists turnos_mes && createdb turnos_mes
+for f in pruebas/base-simulada.sql datos/cambios/2026-12-12-turnos-base.sql datos/cambios/2026-12-13-turnos-plataforma.sql datos/cambios/2026-12-13-turnos-enlaces.sql datos/cambios/2026-12-13-turnos-roles.sql datos/cambios/2026-12-13-turnos-cuatro-roles.sql datos/cambios/2026-12-14-turnos-cuadrante-mes.sql datos/cambios/2026-12-14-turnos-cuadrante-mes.sql; do
+  psql -q -X -v ON_ERROR_STOP=1 -d turnos_mes -f $f
+done
+psql -q -X -tA -v ON_ERROR_STOP=1 -d turnos_mes -f pruebas/cuadrante-mes.test.sql | tail -1
+
 # La empresa de prueba pasa a ser Timón (como en Supabase), y repetirlo no cambia nada.
 dropdb --if-exists turnos_timon && createdb turnos_timon
 psql -q -X -v ON_ERROR_STOP=1 -d turnos_timon -f pruebas/base-simulada.sql

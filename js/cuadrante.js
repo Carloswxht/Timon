@@ -28,6 +28,18 @@
   function diaSemana(k) { var w = deClave(k).getDay(); return w === 0 ? 7 : w; } // 1 lunes … 7 domingo
   function cruza(desde, hasta, k) { return desde <= k && (!hasta || k <= hasta); }
 
+  // La franja de un turno por su hora (la misma regla que privado.franja_hora_turnos):
+  // empieza de 5:00 a 12:59 → mañana; de 13:00 a 19:59 sin pasar de medianoche → tarde; el resto → noche.
+  function minutos(h) { if (!h) return 0; var p = String(h).split(':'); return (+p[0]) * 60 + (+p[1] || 0); }
+  function franjaDeHora(d, h) {
+    var a = minutos(d), b = minutos(h);
+    if (a >= 300 && a < 780) return 'manana';
+    if (a >= 780 && a < 1200 && (b > a || b === 0)) return 'tarde';
+    return 'noche';
+  }
+  // Horario de un turno: el suyo si lo tiene (cuadrante del mes); si no, el de su franja.
+  function horasDe(t, F) { return t.desde ? { desde: t.desde, hasta: t.hasta } : { desde: F[t.franja].desde, hasta: F[t.franja].hasta }; }
+
   function franjas(guardadas) {
     var F = {};
     ['manana', 'tarde', 'noche'].forEach(function (f) {
@@ -117,8 +129,24 @@
       });
     });
 
+    // 6) El cuadrante del mes (v0.10): cada turno de un día con su hora real. Las vacaciones y permisos
+    //    lo dejan sin cubrir; «quién cubre» y «extra» no lo tocan (se cambia en el propio turno).
+    var nombrePuesto = {};
+    (datos.puestos || []).forEach(function (p) { if (p.nombre) nombrePuesto[p.id] = p.nombre; });
+    (datos.dia || []).forEach(function (d) {
+      if (d.fecha < desde || d.fecha > hasta || !activas[idCom(d.comunidad_id)]) return;
+      var t = { fecha: d.fecha, comunidad: idCom(d.comunidad_id), franja: franjaDeHora(d.desde, d.hasta),
+        trabajador: d.trabajador_id ? idTra(d.trabajador_id) : null, sustituye_a: null,
+        desde: hora(d.desde), hasta: hora(d.hasta), id: d.id, puesto: d.puesto_id || null, nombre: nombrePuesto[d.puesto_id] || null };
+      for (var i = 0; i < ausencias.length; i++) {
+        var a = ausencias[i];
+        if (t.trabajador && a.trabajador === t.trabajador && a.desde <= t.fecha && t.fecha <= a.hasta) { t.sustituye_a = t.trabajador; t.trabajador = null; break; }
+      }
+      turnos.push(t);
+    });
+
     turnos.sort(function (a, b) {
-      return a.fecha < b.fecha ? -1 : a.fecha > b.fecha ? 1 : ORDEN[a.franja] - ORDEN[b.franja];
+      return a.fecha < b.fecha ? -1 : a.fecha > b.fecha ? 1 : (ORDEN[a.franja] - ORDEN[b.franja]) || minutos(a.desde) - minutos(b.desde);
     });
     return {
       negocio: datos.negocio || '',
@@ -131,7 +159,8 @@
     };
   }
 
-  var api = { construir: construir, clave: clave, sumar: sumar, diaSemana: diaSemana, franjas: franjas, aliasDe: aliasDe };
+  var api = { construir: construir, clave: clave, sumar: sumar, diaSemana: diaSemana, franjas: franjas, aliasDe: aliasDe,
+    franjaDeHora: franjaDeHora, horasDe: horasDe, minutos: minutos, hora: hora };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else raiz.TurnosCuadrante = api;
 })(this);

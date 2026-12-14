@@ -26,7 +26,7 @@ const subDe = (h) => { try { return JSON.parse(Buffer.from((h || '').replace(/^B
 (async () => {
   execSync('dropdb --if-exists turnos_app && createdb turnos_app');
   for (const f of ['pruebas/base-simulada.sql', 'datos/cambios/2026-12-12-turnos-base.sql', 'datos/cambios/2026-12-13-turnos-plataforma.sql',
-    'datos/cambios/2026-12-13-turnos-enlaces.sql', 'datos/cambios/2026-12-13-turnos-roles.sql', 'datos/cambios/2026-12-13-turnos-cuatro-roles.sql']) execSync(`psql -q -X -v ON_ERROR_STOP=1 -d turnos_app -f ${f}`, { cwd: RAIZ, env: Object.assign({}, process.env, { PGOPTIONS: '-c client_min_messages=warning' }) });
+    'datos/cambios/2026-12-13-turnos-enlaces.sql', 'datos/cambios/2026-12-13-turnos-roles.sql', 'datos/cambios/2026-12-13-turnos-cuatro-roles.sql', 'datos/cambios/2026-12-14-turnos-cuadrante-mes.sql']) execSync(`psql -q -X -v ON_ERROR_STOP=1 -d turnos_app -f ${f}`, { cwd: RAIZ, env: Object.assign({}, process.env, { PGOPTIONS: '-c client_min_messages=warning' }) });
   const db = new Client({ database: 'turnos_app' }); await db.connect();
   await db.query(`select privado.alta_empresa_turnos('Conserjería Prueba', 'prueba', 'dueno@prueba.es', 'Carlos')`);
   const clave = (email, c) => db.query(`update comun.usuarios set password_hash = crypt($2, gen_salt('bf', 4)) where email = $1`, [email, c]);
@@ -48,7 +48,7 @@ const subDe = (h) => { try { return JSON.parse(Buffer.from((h || '').replace(/^B
     const m = url.pathname.match(/^\/rest\/v1\/rpc\/([a-z_]+)$/);
     if (m) {
       const args = cuerpo || {}, nombres = Object.keys(args);
-      const valores = nombres.map((k) => args[k] === null ? null : typeof args[k] === 'object' ? JSON.stringify(args[k]) : String(args[k]));
+      const valores = nombres.map((k) => args[k] === null ? null : Array.isArray(args[k]) && args[k].every((x) => typeof x !== 'object') ? args[k] : typeof args[k] === 'object' ? JSON.stringify(args[k]) : String(args[k]));
       const sql = `select to_jsonb(public.${m[1]}(${nombres.map((k, i) => `${k} => $${i + 1}`).join(', ')})) as r`;
       llamadas.push(m[1]);
       try {
@@ -115,7 +115,7 @@ const subDe = (h) => { try { return JSON.parse(Buffer.from((h || '').replace(/^B
   res.detalleDia = (await d.locator('#hoja').innerText()).replace(/\n+/g, ' | ').slice(0, 160);
   await d.click('#hoja button:has-text("Cerrar")');
 
-  await pestana(d, 'horario'); await d.screenshot({ path: CAP + '/g3-horario.png' });
+  await pestana(d, 'cuadrante'); await d.click('text=/^Ver el horario semanal/'); await d.waitForSelector('.rejilla'); await d.screenshot({ path: CAP + '/g3-horario.png' });
   res.horario = await d.$$eval('.rejilla td button', (bs) => bs.map((x) => x.textContent).join(' '));
   await d.click('.rejilla tbody tr >> nth=0 >> td >> nth=0 >> button'); await d.waitForTimeout(200);
   await d.screenshot({ path: CAP + '/g4-turno-fijo.png' });

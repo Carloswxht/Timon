@@ -18,6 +18,7 @@
     ['#7A4A1E', 'Marrón'], ['#4B3B8F', 'Morado'], ['#3D4A5C', 'Pizarra'], ['#15171A', 'Negro']];
 
   var ctx = null, yo = null, datos = null, pestana = 'semana', lunes = null, diaSel = null, comSel = null, verPasados = false;
+  var mesSel = null, pedir = null;   // Cuadrante: el mes que se ve (AAAA-MM-01) y el rango que se pide a la base
 
   function puede(p) { return ctx.puede(p); }
   function veCuadrante() { return puede('ver_cuadrante') || puede('editar_cuadrante'); }
@@ -26,6 +27,7 @@
   function nombreTra(id) { var t = porId(datos.trabajadores, id); return t ? t.nombre : '—'; }
   function F() { return CU.franjas(datos && datos.franjas); }
   function horario(f) { var x = F()[f]; return x.desde + ' – ' + x.hasta; }
+  function horasT(t) { return t.desde ? t.desde + ' – ' + t.hasta : horario(t.franja); }
   function horasCortas(f) { var x = F()[f]; return x.desde.replace(':00', '') + '–' + x.hasta.replace(':00', ''); }
   function lunesDe(k) { return CU.sumar(k, 1 - CU.diaSemana(k)); }
   function activas() { return datos.comunidades.filter(function (c) { return c.activo; }); }
@@ -60,7 +62,7 @@
   function pintarTabs() {
     var t = [];
     if (puede('preguntar')) t.push(['preguntar', 'Preguntar', 'mic']);
-    if (veCuadrante()) t.push(['semana', 'Semana', 'cal'], ['horario', 'Horario', 'grid'], ['cambios', 'Cambios', 'camb'], ['clientes', 'Clientes', 'edif']);
+    if (veCuadrante()) t.push(['semana', 'Semana', 'cal'], ['cuadrante', 'Cuadrante', 'grid'], ['cambios', 'Cambios', 'camb'], ['clientes', 'Clientes', 'edif']);
     var nav = $('tabs'); nav.innerHTML = '';
     if (t.length < 2) { nav.hidden = true; document.body.classList.remove('con-tabs'); return; }
     t.forEach(function (x) {
@@ -73,7 +75,7 @@
 
   function ir(p) {
     pestana = p;
-    Array.prototype.forEach.call($('tabs').children, function (b) { b.classList.toggle('on', b.dataset.p === p); });
+    Array.prototype.forEach.call($('tabs').children, function (b) { b.classList.toggle('on', b.dataset.p === p || (p === 'horario' && b.dataset.p === 'cuadrante')); });
     $('fab').hidden = true;
     if (p === 'preguntar') { ctx.voz.mostrar('Preguntar'); return; }
     ctx.voz.ocultar();
@@ -89,6 +91,8 @@
         var desde = lunes < CU.sumar(hoy, -31) ? lunes : CU.sumar(hoy, -31);
         var hasta = CU.sumar(desde, 93);
         if (CU.sumar(lunes, 6) > hasta) { desde = lunes; hasta = CU.sumar(lunes, 93); }
+        if (!pedir && pestana === 'cuadrante' && mesSel) pedir = { desde: CU.sumar(mesSel, -7), hasta: CU.sumar(mesSel, 86) };
+        if (pedir) { desde = pedir.desde; hasta = pedir.hasta; pedir = null; }
         datos = await B.llamar('datos_turnos', { p_desde: desde, p_hasta: hasta });
         datos.desde = desde; datos.hasta = hasta;
         if (datos.marca) ctx.ponerMarca(datos.marca);
@@ -105,7 +109,7 @@
   function pintar() {
     if (!datos) return;
     vista.innerHTML = ''; vista.className = 'vista'; $('fab').hidden = true;
-    ({ semana: pintarSemana, horario: pintarHorario, cambios: pintarCambios, clientes: pintarClientes,
+    ({ semana: pintarSemana, cuadrante: pintarCuadrante, horario: pintarHorario, cambios: pintarCambios, clientes: pintarClientes,
       personas: pintarPersonas, equipo: pintarEquipo, aspecto: pintarAspecto })[pestana]();
   }
 
@@ -169,10 +173,11 @@
       var com = porId(cu.comunidades, t.comunidad);
       var antes = t.sustituye_a ? porId(cu.trabajadores, t.sustituye_a) : null;
       return h('div', { clase: 'f' },
-        h('div', { clase: 't' }, h('b', { texto: com.nombre + ' · ' + FR_MIN[t.franja] }),
-          h('span', { texto: U.mayus(U.diaNombre(t.fecha)) + ' ' + U.deClave(t.fecha).getDate() + ' · ' + horario(t.franja) + (antes ? ' · le tocaba a ' + antes.nombre : '') })),
+        h('div', { clase: 't' }, h('b', { texto: com.nombre + ' · ' + (t.desde ? horasT(t) : FR_MIN[t.franja]) }),
+          h('span', { texto: U.mayus(U.diaNombre(t.fecha)) + ' ' + U.deClave(t.fecha).getDate() + (t.desde ? '' : ' · ' + horario(t.franja)) + (antes ? ' · le tocaba a ' + antes.nombre : '') })),
         puede('editar_cuadrante') ? h('button', { type: 'button', clase: 'mini', texto: 'Cubrir', onclick: function () {
-          formCambio({ tipo: 'cubre', comunidad_id: com.id.slice(1), franja: t.franja, desde: t.fecha, hasta: t.fecha });
+          if (t.id) elegirPersonaTurno(t, porId(cu.comunidades, t.comunidad));
+          else formCambio({ tipo: 'cubre', comunidad_id: com.id.slice(1), franja: t.franja, desde: t.fecha, hasta: t.fecha });
         } }) : null);
     })));
 
@@ -183,9 +188,10 @@
     cu.comunidades.forEach(function (com) {
       var ts = delDia.filter(function (t) { return t.comunidad === com.id; });
       var circulos = FRANJAS.map(function (fr) {
-        var t = ts.filter(function (x) { return x.franja === fr[0]; })[0];
+        var deFr = ts.filter(function (x) { return x.franja === fr[0]; }), t = deFr[0];
         if (!t) return h('i', { clase: 'n', title: fr[1] + ': sin turno', texto: '–' });
-        if (!t.trabajador) return h('i', { clase: 'x', title: fr[1] + ': sin cubrir', texto: '!' });
+        if (deFr.some(function (x) { return !x.trabajador; })) return h('i', { clase: 'x', title: fr[1] + ': sin cubrir', texto: '!' });
+        if (deFr.length > 1) return h('i', { title: fr[1] + ': ' + deFr.length + ' turnos', texto: String(deFr.length) });
         var p = porId(cu.trabajadores, t.trabajador);
         return h('i', { title: fr[1] + ': ' + p.nombre, texto: U.iniciales(p.nombre) });
       });
@@ -199,7 +205,17 @@
   // Quién está cada turno de un día en una comunidad.
   function detalleDia(com, ts, cu) {
     var caja = h('div', { clase: 'lst', style: 'padding:0' });
-    FRANJAS.forEach(function (fr) {
+    // Cuadrante del mes: cada turno con su hora.
+    if (ts.some(function (t) { return t.desde; })) ts.forEach(function (t) {
+      var quien = t.trabajador ? porId(cu.trabajadores, t.trabajador).nombre : null;
+      var antes = t.sustituye_a ? porId(cu.trabajadores, t.sustituye_a).nombre : null;
+      caja.appendChild(h('div', { clase: 'f' },
+        h('div', { clase: 't' }, h('b', { texto: horasT(t) + (t.nombre ? ' · ' + t.nombre : '') }),
+          h('span', { texto: quien || 'Sin cubrir' + (antes ? ': le tocaba a ' + antes : '') })),
+        !quien ? h('span', { clase: 'pill mal', texto: 'Sin cubrir' }) : null,
+        t.id && puede('editar_cuadrante') ? h('button', { type: 'button', clase: 'mini', texto: quien ? 'Cambiar' : 'Cubrir', onclick: function () { elegirPersonaTurno(t, com); } }) : null));
+    });
+    else FRANJAS.forEach(function (fr) {
       var t = ts.filter(function (x) { return x.franja === fr[0]; })[0];
       var quien = t && t.trabajador ? porId(cu.trabajadores, t.trabajador).nombre : null;
       var antes = t && t.sustituye_a ? porId(cu.trabajadores, t.sustituye_a).nombre : null;
@@ -215,12 +231,295 @@
       h('button', { type: 'button', clase: 'btn sec', style: 'margin-top:14px', texto: 'Cerrar', onclick: U.cerrarHoja })));
   }
 
+
+  // =====================================================================
+  // Cuadrante del mes (v0.10): los turnos de cada comunidad con su hora, mes a mes.
+  // «Usar el horario habitual» rellena el mes; luego se cambia quién hace cada turno.
+  // =====================================================================
+  var MESES_T = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+  // Festivos nacionales que se proponen al preparar un mes (se pueden quitar o añadir otros).
+  var FESTIVOS_NAC = { '01-01': 'Año Nuevo', '01-06': 'Reyes', '05-01': 'Día del Trabajo', '08-15': 'La Asunción', '10-12': 'Fiesta Nacional',
+    '11-01': 'Todos los Santos', '12-06': 'La Constitución', '12-08': 'La Inmaculada', '12-25': 'Navidad' };
+  function finMes(m) { var d = U.deClave(m); return CU.clave(new Date(d.getFullYear(), d.getMonth() + 1, 0)); }
+  function otroMes(m, n) { var d = U.deClave(m); return CU.clave(new Date(d.getFullYear(), d.getMonth() + n, 1)); }
+  function nombreMes(m) { var d = U.deClave(m); return MESES_T[d.getMonth()] + (d.getFullYear() !== U.deClave(U.hoy()).getFullYear() ? ' ' + d.getFullYear() : ''); }
+  function puestosDe(com) { return (datos.puestos || []).filter(function (p) { return String(p.comunidad_id) === String(com); }); }
+  function textoDiasP(dias) {
+    var s = (dias || []).slice().sort().join(',');
+    if (s === '1,2,3,4,5') return 'De lunes a viernes';
+    if (s === '6,7') return 'Fin de semana y festivos';
+    if (s === '1,2,3,4,5,6,7') return 'Todos los días';
+    return (dias || []).map(function (d) { return DIAS_L[d - 1]; }).join(' ');
+  }
+  function esFestivo(k) { return (datos.festivos || []).some(function (f) { return f.fecha === k; }); }
+  function nombreFestivo(k) { var f = (datos.festivos || []).filter(function (x) { return x.fecha === k; })[0]; return f ? (f.nombre || 'Festivo') : null; }
+
+  function pintarCuadrante() {
+    var hoy = U.hoy();
+    if (!mesSel) mesSel = hoy.slice(0, 8) + '01';
+    var fin = finMes(mesSel);
+    if (mesSel < datos.desde || fin > datos.hasta) { pedir = { desde: CU.sumar(mesSel, -7), hasta: CU.sumar(mesSel, 86) }; recargar(); return; }
+    var editar = puede('editar_cuadrante');
+    vista.appendChild(h('div', { clase: 'tit tit-fila' },
+      h('div', {}, h('small', { texto: 'Cuadrante' }), h('h1', { texto: nombreMes(mesSel) })),
+      h('div', { clase: 'flechas' },
+        h('button', { type: 'button', 'aria-label': 'Mes anterior', onclick: function () { mesSel = otroMes(mesSel, -1); pintar(); } }, ic('izq', 20)),
+        h('button', { type: 'button', 'aria-label': 'Mes siguiente', onclick: function () { mesSel = otroMes(mesSel, 1); pintar(); } }, ic('der', 20)))));
+    var c = cuerpo();
+    if (sinDatos(c)) return;
+    var coms = activas();
+    if (!comSel || !porId(coms, comSel)) comSel = coms.length ? coms[0].id : null;
+    var chips = h('div', { clase: 'chips', role: 'tablist' });
+    coms.forEach(function (com) {
+      chips.appendChild(h('button', { type: 'button', clase: String(com.id) === String(comSel) ? 'on' : '', role: 'tab', texto: com.nombre,
+        onclick: function () { comSel = com.id; pintar(); } }));
+    });
+    c.appendChild(chips);
+    if (!comSel) { c.appendChild(h('div', { clase: 'card vacio', texto: 'No hay clientes activos.' })); return; }
+    var com = porId(coms, comSel), ps = puestosDe(comSel);
+    var hayFijos = datos.fijos.some(function (f) { return String(f.comunidad_id) === String(comSel); });
+
+    if (!ps.length) {
+      c.appendChild(h('div', { clase: 'card vacio' }, h('h2', { texto: 'Los turnos de ' + com.nombre }),
+        'Apunte una vez los turnos de esta comunidad: a qué hora se entra y se sale, qué días y quién los hace normalmente. Después, cada mes, un botón rellena el cuadrante.',
+        editar ? h('button', { type: 'button', clase: 'btn', style: 'margin-top:14px', onclick: function () { formPuesto(null, com); } }, ic('mas', 20), 'Añadir un turno') : null));
+      if (hayFijos) c.appendChild(h('button', { type: 'button', clase: 'btn sec', texto: 'Ver el horario semanal de ' + com.nombre, onclick: function () { ir('horario'); } }));
+      return;
+    }
+
+    var cu = CU.construir(datos, mesSel, fin);
+    var cid = 'c' + comSel;
+    var delMes = cu.turnos.filter(function (t) { return t.comunidad === cid && t.id; });
+    var sin = delMes.filter(function (t) { return !t.trabajador; }).length;
+    var gente = {}; delMes.forEach(function (t) { if (t.trabajador) gente[t.trabajador] = true; });
+    c.appendChild(h('div', { clase: 'kpis' },
+      h('div', { clase: 'card kpi' }, h('b', { texto: String(delMes.length) }), h('span', { texto: 'turnos' })),
+      h('div', { clase: 'card kpi' + (sin ? ' mal' : '') }, h('b', { texto: String(sin) }), h('span', { texto: 'sin cubrir' })),
+      h('div', { clase: 'card kpi' }, h('b', { texto: String(Object.keys(gente).length) }), h('span', { texto: 'personas' }))));
+    if (editar) c.appendChild(h('div', { clase: 'cm-acciones' },
+      h('button', { type: 'button', clase: 'btn', id: 'usar-habitual', onclick: function () { formPreparar(com); } }, ic('cal', 20), 'Usar el horario habitual'),
+      h('button', { type: 'button', clase: 'btn sec', onclick: function () { hojaPuestos(com); } }, ic('grid', 20), 'Turnos de ' + com.nombre)));
+    else c.appendChild(h('button', { type: 'button', clase: 'btn sec', onclick: function () { hojaPuestos(com); } }, ic('grid', 20), 'Turnos de ' + com.nombre));
+
+    if (!delMes.length) {
+      c.appendChild(h('div', { clase: 'card vacio' }, h('h2', { texto: nombreMes(mesSel) + ' aún está vacío' }),
+        editar ? 'Pulse «Usar el horario habitual» y se rellena el mes con los turnos de siempre. Luego cambie lo que haga falta.' : 'Todavía no se ha preparado este mes.'));
+      return;
+    }
+    var porDia = {}; delMes.forEach(function (t) { (porDia[t.fecha] = porDia[t.fecha] || []).push(t); });
+    for (var k = mesSel; k <= fin; k = CU.sumar(k, 1)) (function (k) {
+      var ts = porDia[k]; if (!ts) return;
+      var w = CU.diaSemana(k), fest = nombreFestivo(k);
+      var tarjeta = h('div', { clase: 'card cm-dia' + (k === hoy ? ' hoy' : ''), id: 'dia-' + k },
+        h('div', { clase: 'cm-t' }, h('b', {}, h('small', { texto: (k === hoy ? 'Hoy · ' : '') + U.mayus(U.diaCorto(k)) + ' ' }), String(U.deClave(k).getDate())),
+          fest ? h('span', { clase: 'pill av', texto: fest }) : w >= 6 ? h('span', { clase: 'pill g', texto: 'Fin de semana' }) : null));
+      ts.forEach(function (t) {
+        var antes = t.sustituye_a ? porId(cu.trabajadores, t.sustituye_a) : null;
+        tarjeta.appendChild(h(editar ? 'button' : 'div', { type: editar ? 'button' : null, clase: 'cm-p' + (t.trabajador ? '' : ' x'),
+          onclick: editar ? function () { elegirPersonaTurno(t, com); } : null },
+          h('span', { clase: 'h' }, t.desde + ' – ' + t.hasta, t.nombre ? h('small', { texto: t.nombre }) : null),
+          h('span', { clase: 'n' }, t.trabajador ? porId(cu.trabajadores, t.trabajador).nombre : 'Sin cubrir',
+            antes ? h('small', { texto: 'Le tocaba a ' + antes.nombre }) : null),
+          editar ? h('span', { clase: 'ed', 'aria-hidden': 'true' }, ic('pincel', 16)) : null));
+      });
+      c.appendChild(tarjeta);
+    })(k);
+    if (hayFijos) c.appendChild(h('button', { type: 'button', clase: 'btn sec', texto: 'Ver el horario semanal', onclick: function () { ir('horario'); } }));
+  }
+
+  // Quién hace un turno: ese día, todos los mismos días de la semana del mes o hasta una fecha.
+  function elegirPersonaTurno(t, com) {
+    var cid = String(com.id).replace(/^c/, '');
+    var deAqui = {};
+    puestosDe(cid).forEach(function (p) { Object.keys(p.personas || {}).forEach(function (d) { deAqui[p.personas[d]] = true; }); });
+    (datos.dia || []).forEach(function (d) { if (String(d.comunidad_id) === cid && d.trabajador_id) deAqui[d.trabajador_id] = true; });
+    var actual = t.trabajador ? t.trabajador.slice(1) : (t.sustituye_a ? null : '');
+    var elegido = actual == null ? '' : String(actual);
+    var activos = datos.trabajadores.filter(function (x) { return x.activo; });
+    var primeros = activos.filter(function (x) { return deAqui[x.id]; }), otros = activos.filter(function (x) { return !deAqui[x.id]; });
+    var lista = h('div', { clase: 'opciones', role: 'radiogroup' });
+    function opcion(id, texto, sub) {
+      var b = h('button', { type: 'button', clase: 'op' + (String(id) === elegido ? ' on' : ''), role: 'radio', 'aria-checked': String(String(id) === elegido), 'data-id': String(id) },
+        h('i'), h('span', {}, texto, sub ? h('small', { texto: sub }) : null));
+      b.addEventListener('click', function () { elegido = String(id); Array.prototype.forEach.call(hoja.querySelectorAll('.op[data-id]'), function (x) { x.classList.toggle('on', x.dataset.id === elegido); x.setAttribute('aria-checked', String(x.dataset.id === elegido)); }); });
+      return b;
+    }
+    primeros.forEach(function (x) { lista.appendChild(opcion(x.id, x.nombre)); });
+    var mas = otros.length ? h('div', { hidden: primeros.length ? true : null }, primeros.length ? h('p', { clase: 'etq', texto: 'De otras comunidades' }) : null,
+      otros.map(function (x) { return opcion(x.id, x.nombre); })) : null;
+    var verMas = otros.length && primeros.length ? h('button', { type: 'button', clase: 'op', onclick: function () { mas.hidden = false; verMas.remove(); } }, h('i', { clase: 'mas' }), h('span', {}, 'Otra persona…', h('small', { texto: 'De otra comunidad' }))) : null;
+    var nadie = opcion('', 'Sin cubrir', 'Nadie hace este turno ese día');
+    // Qué días
+    var w = CU.diaSemana(t.fecha), fin = finMes(t.fecha.slice(0, 8) + '01');
+    var modo = 'dia';
+    var hasta = h('input', { type: 'date', name: 'hasta', min: t.fecha, value: fin, hidden: true });
+    var seg = h('div', { clase: 'seg', role: 'radiogroup' });
+    [['dia', 'Solo el ' + U.deClave(t.fecha).getDate()], ['semana', 'Todos los ' + (w === 6 || w === 7 ? U.DIAS[w - 1] + 's' : U.DIAS[w - 1] + (U.DIAS[w - 1].slice(-1) === 's' ? '' : 's'))], ['hasta', 'Hasta…']].forEach(function (o) {
+      var b = h('button', { type: 'button', clase: o[0] === modo ? 'on' : '', role: 'radio', 'data-m': o[0], texto: o[1] });
+      b.addEventListener('click', function () { modo = o[0]; Array.prototype.forEach.call(seg.children, function (x) { x.classList.toggle('on', x.dataset.m === modo); }); hasta.hidden = modo !== 'hasta'; });
+      seg.appendChild(b);
+    });
+    if (!t.puesto) seg.hidden = true;
+    var err = h('p', { clase: 'error', hidden: true, role: 'alert' });
+    function ids() {
+      if (!t.puesto || modo === 'dia') return [t.id];
+      var mes = t.fecha.slice(0, 8);
+      return (datos.dia || []).filter(function (d) {
+        if (String(d.puesto_id) !== String(t.puesto)) return false;
+        if (modo === 'semana') return d.fecha.slice(0, 8) === mes && CU.diaSemana(d.fecha) === w;
+        return d.fecha >= t.fecha && d.fecha <= (hasta.value || t.fecha);
+      }).map(function (d) { return d.id; }).slice(0, 62);
+    }
+    var guardar = h('button', { type: 'button', clase: 'btn', texto: 'Guardar', onclick: async function () {
+      err.hidden = true; guardar.disabled = true;
+      try {
+        var lst = ids();
+        await B.llamar('cambiar_turnos_dia_turnos', { p_ids: lst, p_trabajador: elegido ? Number(elegido) : null });
+        await hecho(lst.length === 1 ? 'Turno guardado.' : lst.length + ' turnos guardados.');
+      } catch (e) { err.textContent = B.mensaje(e); err.hidden = false; }
+      guardar.disabled = false;
+    } });
+    var quitar = h('button', { type: 'button', clase: 'btn peligro', texto: 'Quitar este turno (ese día no se hace)', onclick: async function () {
+      if (!confirmar('¿Quitar el turno de ' + t.desde + ' a ' + t.hasta + ' del ' + U.fechaLarga(t.fecha) + '? Ese día no saldrá.')) return;
+      try { await B.llamar('quitar_turnos_dia_turnos', { p_ids: [t.id] }); await hecho('Turno quitado.'); } catch (e) { alert(B.mensaje(e)); }
+    } });
+    var hoja = h('div', { clase: 'cm-hoja' },
+      h('p', { clase: 'nota', style: 'padding:2px 0 0', texto: com.nombre + ' · ' + U.fechaLarga(t.fecha) + ' · ' + t.desde + ' – ' + t.hasta + (t.nombre ? ' · ' + t.nombre : '') }),
+      t.sustituye_a ? h('p', { clase: 'nota', style: 'padding:6px 0 0', texto: 'Le tocaba a ' + nombreTra(t.sustituye_a.slice(1)) + ', que ese día no trabaja (vacaciones o permiso).' }) : null,
+      err, primeros.length ? h('p', { clase: 'etq', texto: 'De ' + com.nombre }) : null, lista, verMas, mas, nadie,
+      h('p', { clase: 'etq', texto: '¿Qué días?' }), seg, hasta, guardar, quitar);
+    U.abrirHoja('¿Quién hace este turno?', hoja);
+  }
+
+  // «Usar el horario habitual»: rellena el mes con los turnos de siempre (lo ya preparado no se toca).
+  function formPreparar(com) {
+    var ini = mesSel, fin = finMes(mesSel), anio = ini.slice(0, 4);
+    var guardados = (datos.festivos || []).filter(function (f) { return f.fecha >= ini && f.fecha <= fin; });
+    var marcados = {};
+    var lista = guardados.slice();
+    var ya = guardados.length > 0;
+    Object.keys(FESTIVOS_NAC).forEach(function (md) {
+      var k = anio + '-' + md;
+      if (k >= ini && k <= fin && !guardados.some(function (f) { return f.fecha === k; })) { lista.push({ fecha: k, nombre: FESTIVOS_NAC[md] }); if (!ya) marcados[k] = true; }
+    });
+    guardados.forEach(function (f) { marcados[f.fecha] = true; });
+    var caja = h('div', { clase: 'cm-fest' });
+    function pintarFest() {
+      caja.innerHTML = '';
+      lista.sort(function (a, b) { return a.fecha < b.fecha ? -1 : 1; }).forEach(function (f) {
+        var si = !!marcados[f.fecha];
+        caja.appendChild(h('button', { type: 'button', clase: 'fest' + (si ? ' si' : ''), role: 'checkbox', 'aria-checked': String(si), onclick: function () { marcados[f.fecha] = !marcados[f.fecha]; pintarFest(); } },
+          h('b', { clase: 'ck' }, si ? ic('check', 15) : null), h('span', { texto: U.mayus(U.diaNombre(f.fecha)) + ' ' + U.deClave(f.fecha).getDate() }), h('em', { texto: f.nombre || '' })));
+      });
+      if (!lista.length) caja.appendChild(h('p', { clase: 'nota', texto: 'Este mes no tiene festivos nacionales.' }));
+    }
+    pintarFest();
+    var nuevo = h('input', { type: 'date', min: ini, max: fin, 'aria-label': 'Otro festivo' });
+    var anadir = h('div', { clase: 'cm-otro' }, nuevo, h('button', { type: 'button', clase: 'mini sec', texto: 'Añadir', onclick: function () {
+      var k = nuevo.value; if (!k || k < ini || k > fin) return;
+      if (!lista.some(function (f) { return f.fecha === k; })) lista.push({ fecha: k, nombre: 'Festivo local' });
+      marcados[k] = true; nuevo.value = ''; pintarFest();
+    } }));
+    var todas = activas().filter(function (x) { return puestosDe(x.id).length; });
+    var cual = 'una';
+    var seg = h('div', { clase: 'seg', role: 'radiogroup' });
+    [['una', 'Solo ' + com.nombre], ['todas', todas.length === 1 ? 'Toda la empresa' : 'Las ' + todas.length + ' comunidades']].forEach(function (o) {
+      var b = h('button', { type: 'button', clase: o[0] === cual ? 'on' : '', role: 'radio', 'data-m': o[0], texto: o[1] });
+      b.addEventListener('click', function () { cual = o[0]; Array.prototype.forEach.call(seg.children, function (x) { x.classList.toggle('on', x.dataset.m === cual); }); });
+      seg.appendChild(b);
+    });
+    if (todas.length < 2) seg.hidden = true;
+    var err = h('p', { clase: 'error', hidden: true, role: 'alert' });
+    var boton = h('button', { type: 'button', clase: 'btn', id: 'preparar-mes', onclick: async function () {
+      err.hidden = true; boton.disabled = true;
+      try {
+        var fest = lista.filter(function (f) { return marcados[f.fecha]; }).map(function (f) { return { fecha: f.fecha, nombre: f.nombre }; });
+        var r = await B.llamar('preparar_mes_turnos', { p_mes: ini, p_comunidad: cual === 'una' ? Number(com.id) : null, p_festivos: fest });
+        await hecho(r.creados ? r.creados + ' turnos preparados.' : 'No faltaba ningún turno: el mes ya estaba preparado.');
+      } catch (e) { err.textContent = B.mensaje(e); err.hidden = false; }
+      boton.disabled = false;
+    } }, ic('cal', 20), 'Usar el horario habitual');
+    U.abrirHoja(nombreMes(ini), h('div', { clase: 'cm-hoja' },
+      h('p', { clase: 'nota', style: 'padding:2px 0 0', texto: 'Se rellenan los días del mes con los turnos de siempre y la persona habitual. Lo que ya esté preparado o cambiado no se toca.' }),
+      err, h('p', { clase: 'etq', texto: '¿Qué comunidades?' }), seg,
+      h('p', { clase: 'etq', texto: 'Festivos (se hacen como domingo)' }), caja, anadir, boton));
+  }
+
+  // Los turnos de una comunidad (una vez): horas, días y quién los hace normalmente.
+  function hojaPuestos(com) {
+    var editar = puede('editar_cuadrante'), ps = puestosDe(com.id);
+    var caja = h('div', { clase: 'card lst', style: 'box-shadow:0 0 0 1px var(--linea)' });
+    ps.forEach(function (p) {
+      var quien = {}; Object.keys(p.personas || {}).forEach(function (d) { var n = nombreTra(p.personas[d]); (quien[n] = quien[n] || []).push(+d); });
+      var txt = Object.keys(quien).map(function (n) { return n + (Object.keys(quien).length > 1 ? ' (' + quien[n].map(function (d) { return DIAS_L[d - 1]; }).join(' ') + ')' : ''); }).join(', ');
+      caja.appendChild(h(editar ? 'button' : 'div', { type: editar ? 'button' : null, clase: 'f', onclick: editar ? function () { formPuesto(p, com); } : null },
+        h('div', { clase: 't' }, h('b', { texto: p.desde + ' – ' + p.hasta + (p.nombre ? ' · ' + p.nombre : '') }),
+          h('span', { texto: textoDiasP(p.dias) + (txt ? ' · ' + txt : ' · sin persona habitual') })),
+        editar ? ic('der', 18) : null));
+    });
+    if (!ps.length) caja.appendChild(h('div', { clase: 'f' }, h('span', { clase: 'nota', texto: 'Sin turnos todavía.' })));
+    U.abrirHoja('Turnos de ' + com.nombre, h('div', {},
+      h('p', { clase: 'nota', style: 'padding:2px 0 10px', texto: 'Son los turnos de siempre. Con ellos se rellena cada mes; cambiarlos aquí no toca lo que ya está preparado.' }),
+      caja, editar ? h('button', { type: 'button', clase: 'btn', onclick: function () { formPuesto(null, com); } }, ic('mas', 20), 'Añadir un turno') : null));
+  }
+
+  function formPuesto(p, com) {
+    var dias = p ? p.dias.slice() : [1, 2, 3, 4, 5];
+    var personas = Object.assign({}, p ? p.personas : {});
+    var tras = [['', 'Nadie (sin cubrir)']].concat(datos.trabajadores.filter(function (t) { return t.activo; }).map(function (t) { return [t.id, t.nombre]; }));
+    var caja = h('div', { clase: 'dias-elegir' }), quien = h('div', { clase: 'cm-quien' });
+    function pintarQuien() {
+      quien.innerHTML = '';
+      var sel = dias.slice().sort();
+      var todos = selector('todos', tras, '');
+      todos.addEventListener('change', function () { sel.forEach(function (d) { personas[d] = todos.value || null; }); pintarQuien(); });
+      if (sel.length > 1) quien.appendChild(h('label', { clase: 'cm-q todos' }, h('span', { texto: 'Todos' }), todos));
+      sel.forEach(function (d) {
+        var s = selector('p' + d, tras, personas[d] || '');
+        s.addEventListener('change', function () { personas[d] = s.value || null; });
+        quien.appendChild(h('label', { clase: 'cm-q' }, h('span', { texto: d === 7 ? 'D y fest.' : U.mayus(U.DIAS[d - 1]) }), s));
+      });
+    }
+    function pintarDias() {
+      caja.innerHTML = '';
+      DIAS_L.forEach(function (d, i) {
+        var si = dias.indexOf(i + 1) >= 0;
+        caja.appendChild(h('button', { type: 'button', clase: si ? 'si' : '', 'aria-label': U.DIAS[i], 'aria-pressed': String(si), texto: d, onclick: function () {
+          var x = dias.indexOf(i + 1); if (x >= 0) dias.splice(x, 1); else dias.push(i + 1); pintarDias(); pintarQuien();
+        } }));
+      });
+    }
+    pintarDias(); pintarQuien();
+    var atajos = h('div', { clase: 'atajos' },
+      h('button', { type: 'button', texto: 'Lunes a viernes', onclick: function () { dias = [1, 2, 3, 4, 5]; pintarDias(); pintarQuien(); } }),
+      h('button', { type: 'button', texto: 'Fin de semana y festivos', onclick: function () { dias = [6, 7]; pintarDias(); pintarQuien(); } }),
+      h('button', { type: 'button', texto: 'Todos', onclick: function () { dias = [1, 2, 3, 4, 5, 6, 7]; pintarDias(); pintarQuien(); } }));
+    var dejar = p ? h('button', { type: 'button', clase: 'btn peligro', texto: 'Dejar de usar este turno', onclick: async function () {
+      if (!confirmar('¿Dejar de usar el turno de ' + p.desde + ' a ' + p.hasta + '? Ya no se pondrá en los meses nuevos; lo ya preparado se queda.')) return;
+      try { await B.llamar('guardar_puesto_turnos', { p: Object.assign({}, p, { comunidad_id: com.id, activo: false }) }); await hecho('Turno quitado de los habituales.'); } catch (e) { alert(B.mensaje(e)); }
+    } }) : null;
+    var form = formulario([
+      h('div', { clase: 'cm-horas' }, campo('Entra', entrada('desde', p ? p.desde.padStart(5, '0') : '', 'time')), campo('Sale', entrada('hasta', p ? p.hasta.padStart(5, '0') : '', 'time'))),
+      h('div', { clase: 'campo' }, h('span', { texto: 'Qué días' }), caja, atajos, h('small', { texto: 'Los festivos se hacen como el domingo.' })),
+      h('div', { clase: 'campo' }, h('span', { texto: 'Quién lo hace normalmente' }), quien),
+      campo('Nombre (opcional)', entrada('nombre', p ? p.nombre : '', 'text', { maxlength: 40, placeholder: 'Por ejemplo: Garaje' }), 'Solo si hay dos turnos a la misma hora.')
+    ], p ? 'Guardar' : 'Añadir', async function (fm) {
+      if (!dias.length || !valor(fm, 'desde') || !valor(fm, 'hasta')) throw new Error('FALTAN_DATOS');
+      var per = {}; dias.forEach(function (d) { if (personas[d]) per[d] = Number(personas[d]); });
+      await B.llamar('guardar_puesto_turnos', { p: { id: p ? p.id : null, comunidad_id: com.id, nombre: valor(fm, 'nombre') || null,
+        desde: valor(fm, 'desde'), hasta: valor(fm, 'hasta'), dias: dias.slice().sort(), personas: per } });
+      await hecho(p ? 'Turno guardado.' : 'Turno añadido.');
+    }, dejar);
+    U.abrirHoja(p ? 'Cambiar turno' : 'Añadir un turno', h('div', {}, h('p', { clase: 'nota', style: 'padding:2px 0 0', texto: com.nombre }), form));
+  }
+
   // =====================================================================
   // Horario fijo
   // =====================================================================
   function fijoVigente(f, k) { return f.desde <= k && (!f.hasta || f.hasta >= k); }
   function pintarHorario() {
-    vista.appendChild(pestanaSec('Horario fijo', 'Los turnos de cada semana'));
+    vista.appendChild(h('div', { clase: 'tit' }, h('small', {}, h('button', { type: 'button', clase: 'volver', onclick: function () { ir('cuadrante'); } }, ic('izq', 15), 'Cuadrante'),
+      ' · Los turnos de cada semana'), h('h1', { texto: 'Horario semanal' })));
     var c = cuerpo();
     if (sinDatos(c)) return;
     var editar = puede('editar_cuadrante'), hoy = U.hoy();

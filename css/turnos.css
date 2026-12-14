@@ -368,3 +368,42 @@ body.viendo-como .cab { padding-top: 14px; }
 .todos-nota { font-size: 17px; color: var(--gris); padding: 0 6px; line-height: 1.4; }
 .todos-volver { display: flex; align-items: center; justify-content: center; gap: 10px; background: var(--verde); color: #fff; font-size: 20px; font-weight: 700;
   border-radius: 18px; min-height: 60px; margin-top: 6px; }
+
+/* ---------- Cuadrante del mes (v0.10) ---------- */
+.cm-acciones { display: flex; flex-direction: column; gap: 8px; }
+.cm-dia { padding: 10px 16px 4px; }
+.cm-dia.hoy { box-shadow: 0 0 0 2px var(--marca-m); }
+.cm-t { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 2px 0 6px; }
+.cm-t b { font-size: 19px; font-weight: 700; letter-spacing: -.02em; }
+.cm-t b small { font-size: 16px; font-weight: 500; color: var(--gris); }
+.cm-p { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 10px 0; border-top: 1px solid var(--linea2); }
+.cm-p .h { width: 116px; flex: none; font-size: 15.5px; color: var(--gris); font-weight: 500; white-space: nowrap; }
+.cm-p .h small, .cm-p .n small { display: block; font-size: 13.5px; color: var(--gris); font-weight: 500; margin-top: 1px; white-space: normal; }
+.cm-p .n { flex: 1; min-width: 0; font-size: 18px; font-weight: 650; letter-spacing: -.015em; }
+.cm-p.x .n { color: var(--mal); }
+.cm-p .ed { width: 34px; height: 34px; border-radius: 10px; background: var(--marca-s); color: var(--marca); display: flex; align-items: center; justify-content: center; flex: none; }
+.cm-hoja .etq, .etq { font-size: 13px; font-weight: 700; color: var(--gris); letter-spacing: .06em; text-transform: uppercase; margin: 18px 0 4px; }
+.op { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 13px 14px; border-radius: 16px; box-shadow: 0 0 0 1px var(--linea);
+  margin-top: 8px; font-size: 18px; font-weight: 600; background: #fff; }
+.op i { width: 22px; height: 22px; border-radius: 50%; border: 2px solid #C5CAD2; flex: none; }
+.op i.mas { border-style: dashed; }
+.op.on { box-shadow: 0 0 0 2px var(--marca); background: var(--marca-s); }
+.op.on i { border: 7px solid var(--marca); }
+.op small { display: block; font-size: 14.5px; font-weight: 500; color: var(--gris); margin-top: 2px; }
+.seg { display: flex; background: #F1F2F4; border-radius: 14px; padding: 4px; margin-top: 8px; }
+.seg button { flex: 1; text-align: center; font-size: 15px; font-weight: 600; padding: 10px 4px; border-radius: 11px; color: var(--tinta2); }
+.seg button.on { background: #fff; box-shadow: var(--sombra); color: var(--tinta); }
+.cm-hoja input[type=date] { width: 100%; margin-top: 10px; border: 1.5px solid var(--linea); border-radius: 14px; padding: 12px 14px; font-size: 17px; background: #fff; }
+.cm-fest .fest { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 11px 0; border-top: 1px solid var(--linea2); font-size: 17px; }
+.cm-fest .fest:first-child { border-top: 0; }
+.cm-fest .ck { width: 24px; height: 24px; border-radius: 7px; background: #fff; box-shadow: 0 0 0 2px #C5CAD2; color: #fff; display: flex; align-items: center; justify-content: center; flex: none; }
+.cm-fest .fest.si .ck { background: var(--marca); box-shadow: none; }
+.cm-fest span { flex: 1; } .cm-fest em { font-style: normal; color: var(--gris); font-size: 15px; }
+.cm-otro { display: flex; gap: 8px; align-items: center; }
+.cm-otro input[type=date] { flex: 1; margin-top: 6px; }
+.cm-horas { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.cm-quien { display: flex; flex-direction: column; gap: 6px; }
+.cm-q { display: flex; align-items: center; gap: 10px; }
+.cm-q span { width: 92px; flex: none; font-size: 15px; font-weight: 600; color: var(--tinta2); }
+.cm-q.todos span { color: var(--marca); }
+.cm-q select { flex: 1; min-width: 0; border: 1.5px solid var(--linea); border-radius: 12px; padding: 10px 12px; font-size: 16px; background: #fff; }
