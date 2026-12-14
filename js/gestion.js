@@ -188,10 +188,23 @@
 
     var delDia = cu.turnos.filter(function (t) { return t.fecha === diaSel; });
     c.appendChild(h('div', { clase: 'sec' }, h('h2', { texto: !SEMANA_COMPLETA ? 'Turnos de hoy' : (diaSel === hoy ? 'Hoy' : U.mayus(U.diaNombre(diaSel))) + ' en cada comunidad' }),
-      h('div', { clase: 'ley', 'aria-hidden': 'true' }, h('i', { texto: 'M' }), h('i', { texto: 'T' }), h('i', { texto: 'N' }))));
+      SEMANA_COMPLETA ? h('div', { clase: 'ley', 'aria-hidden': 'true' }, h('i', { texto: 'M' }), h('i', { texto: 'T' }), h('i', { texto: 'N' })) : null));
     var lst = h('div', { clase: 'card lst' });
+    var ORD = { manana: 0, tarde: 1, noche: 2 };
     cu.comunidades.forEach(function (com) {
       var ts = delDia.filter(function (t) { return t.comunidad === com.id; });
+      // v0.10.4 (Carlos, 14 dic: «quita M T N y los círculos con las iniciales»): una línea por turno, hora y nombre entero.
+      if (!SEMANA_COMPLETA) {
+        var lineas = ts.slice().sort(function (x, y) { return (ORD[x.franja] - ORD[y.franja]) || CU.ordenHora(x.desde) - CU.ordenHora(y.desde); })
+          .map(function (t) {
+            var p = t.trabajador ? porId(cu.trabajadores, t.trabajador) : null;
+            return h('span', { clase: 'hoyt' + (p ? '' : ' x') }, h('em', { texto: horasT(t) }), h('strong', { texto: p ? p.nombre : 'Sin cubrir' }));
+          });
+        if (!lineas.length) lineas = [h('span', { clase: 'hoyt n', texto: 'Hoy no hay turnos' })];
+        lst.appendChild(h('button', { type: 'button', clase: 'f hoyc', onclick: function () { detalleDia(com, ts, cu); } },
+          h('div', { clase: 't' }, h('b', { texto: com.nombre }), lineas)));
+        return;
+      }
       var circulos = FRANJAS.map(function (fr) {
         var deFr = ts.filter(function (x) { return x.franja === fr[0]; }), t = deFr[0];
         if (!t) return h('i', { clase: 'n', title: fr[1] + ': sin turno', texto: '–' });
