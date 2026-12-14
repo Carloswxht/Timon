@@ -108,14 +108,16 @@
   };
 
   // ---------- entender la pregunta ----------
+  // Gana el nombre más largo que se oye: «Carlos Rafael» antes que «Carlos» (de Carlos Albert).
   function buscarEn(s, lista) {
+    var mejor = null;
     for (var i = 0; i < lista.length; i++) {
       var nombres = [norm(lista[i].nombre).trim()].concat(lista[i].alias || []);
       for (var j = 0; j < nombres.length; j++) {
-        if (s.indexOf(' ' + nombres[j] + ' ') >= 0) return { item: lista[i], texto: nombres[j] };
+        if (nombres[j] && s.indexOf(' ' + nombres[j] + ' ') >= 0 && (!mejor || nombres[j].length > mejor.texto.length)) mejor = { item: lista[i], texto: nombres[j] };
       }
     }
-    return null;
+    return mejor;
   }
 
   function interpretar(pregunta, cuadrante, ahora) {

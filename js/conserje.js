@@ -18,7 +18,7 @@
     var F = CU.franjas(datos.franjas), orden = { manana: 1, tarde: 2, noche: 3 };
     return (datos.turnos || []).filter(function (t) { return t.fecha === k; })
       .map(function (t) { return Object.assign({}, t, { desde: t.desde || hora(F, t.franja, 'desde'), hasta: t.hasta || hora(F, t.franja, 'hasta') }); })
-      .sort(function (a, b) { return (orden[a.franja] - orden[b.franja]) || CU.minutos(a.desde) - CU.minutos(b.desde); });
+      .sort(function (a, b) { return (orden[a.franja] - orden[b.franja]) || CU.ordenHora(a.desde) - CU.ordenHora(b.desde); });
   }
   function botonMapa(t, grande) {
     var url = U.mapa(t);
