@@ -1,6 +1,6 @@
 # PLATAFORMA · las bases de todo el plan de autonomIA Lab
 
-> **Versión de las bases: 19 (13 dic 2026).** Al empezar una sesión, comparar este número con la copia maestra (`https://raw.githubusercontent.com/Carloswxht/AutonomIA-Lab/main/PLATAFORMA.md`); si la de aquí es más antigua, copiarse la maestra como dice «Cómo se actualiza este archivo» antes de trabajar. Cada cambio en este archivo sube el número.
+> **Versión de las bases: 20 (13 dic 2026).** Al empezar una sesión, comparar este número con la copia maestra (`https://raw.githubusercontent.com/Carloswxht/AutonomIA-Lab/main/PLATAFORMA.md`); si la de aquí es más antigua, copiarse la maestra como dice «Cómo se actualiza este archivo» antes de trabajar. Cada cambio en este archivo sube el número.
 >
 > **Archivo común a todos los repositorios de autonomIA Lab.** Es idéntico en cada uno (`AutonomIA-Lab`, `multibar-platform`, `gymbro`, `SueloPro`, `Sueloslagiralda-web`, `Turnos` y los que vengan). La **copia maestra** está en el repositorio `AutonomIA-Lab` y solo se cambia allí; cada repositorio se copia la maestra él mismo. Lo propio de cada producto va en el `CLAUDE.md` de su repositorio, no aquí.
 
@@ -89,10 +89,15 @@
   3. Si hace falta algo de otro producto, no se hace: se escribe el encargo y Carlos lo lleva a la sesión de ese producto.
   4. Hoy es una regla, no un candado (la herramienta de Supabase y el acceso a GitHub abren todo). **Antes del primer cliente de pago:** valorar candados de verdad (un usuario de la base por producto que solo pueda cambiar su carpeta, y `main` protegido en cada repositorio).
 
+## Decisiones del 13 dic (Carlos): Turnos, y la IA con datos personales
+- **Nuevo producto registrado: Turnos** (asistente de turnos por voz para empresas con cuadrantes: conserjería, limpieza, seguridad). Repositorio `Carloswxht/Turnos`, `turnos.autonomialab.es`, carpeta `turnos`, sufijo `_turnos`, enlace de cada empresa `?e=slug`. Precio sin decidir (no inventarlo).
+- **Regla para todo producto que use una IA (p. ej. la API de Claude):** la clave de la API **solo como secreto de Supabase** (Edge Function), nunca en un repositorio ni en la web; y a la IA se le mandan **solo los datos mínimos del negocio que pregunta** (nunca los de otro negocio). Que la privacidad del producto lo diga (revisarlo con el asesor).
+
 ## Repositorios, dominios y sesiones
 - `Carloswxht/multibar-platform` → MultiBar, `https://carta.autonomialab.es` (GitHub Pages).
 - `Carloswxht/gymbro` (antes `war300`, renombrado por Carlos el 19 oct) → Gymbro, `https://gymbro.autonomialab.es` (GitHub Pages).
 - `Carloswxht/SueloPro` → SueloPro, `https://suelos.autonomialab.es` (GitHub Pages). `Carloswxht/Sueloslagiralda-web` → la web de su primer cliente, `https://sueloslagiralda.es` (servicio aparte).
+- `Carloswxht/Turnos` → Turnos, `https://turnos.autonomialab.es` (GitHub Pages).
 - `Carloswxht/AutonomIA-Lab` (público desde el 21 oct) → la SaaS: web de la empresa (`https://autonomialab.es`, GitHub Pages), membresía, panel de plataforma (`/admin`), servicios (`/servicios/`) y gestión de la empresa. Dueño de las carpetas `comun` y `autonomialab`.
 - Futuros productos: un repositorio cada uno, con su subdominio de `autonomialab.es` (GitHub Pages admite un dominio por repositorio; los subdominios se crean gratis en DonDominio). Nunca Cloudflare para lo que ve el cliente (bloqueos de LaLiga).
 - Correo de la plataforma: Resend, dominio `autonomialab.com` verificado, remitente `avisos@autonomialab.com`.
@@ -107,6 +112,7 @@
 | MultiBar (bares) | `multibar-platform` | `multibar` | `carta.autonomialab.es` | `_multibar` (desde el 18 oct, v19; los nombres viejos se quitaron el mismo día) | en marcha (La Mar de Gambas; web v35 con login de Supabase, 21 oct; panel de plataforma en `/plataforma/`) |
 | Gymbro (rutinas de gimnasio) | `gymbro` (antes `war300`) | `gymbro` | `gymbro.autonomialab.es` | `_gymbro` | en marcha (web v107 con login de Supabase, 21 oct): War300 (sin socios reales aún) en `autonomialab-db`; aspecto de cada gimnasio, privacidad, panel del dueño en `/panel/` y de plataforma en `/plataforma/`; su Supabase propio, pausado |
 | SueloPro (empresas de suelos) | `SueloPro` | `suelos` | `suelos.autonomialab.es` | `_suelos` | en marcha (6 dic): panel, simulador y panel de plataforma en `/plataforma/`; primer cliente Suelos La Giralda (cambia a esta dirección en su Fase 4); correos con su imagen y dueños en la web hechos; precio sin decidir |
+| Turnos (turnos por voz) | `Turnos` | `turnos` | `turnos.autonomialab.es` | `_turnos` | en marcha (registrado el 13 dic, web v0.9): cuadrantes de turnos con preguntas por voz para conserjería, limpieza y seguridad; cliente de muestra Timón; panel de plataforma en `/plataforma/`; `marca_correo_turnos`, `es_dueno_turnos` y `marca_publica_turnos` hechas; precio sin decidir |
 
 - **Regla de nombres (Carlos, 17 oct):** todo lo propio de un producto (tablas, funciones, roles…) lleva **el nombre del producto al final**, con guion bajo (la base no admite «-»): `ejercicios_gimnasio`, `pedidos_multibar`, `ver_carta_multibar`. Así nunca hay dos cosas iguales aunque dos productos tengan «ejercicios» o «pedidos». **Lo común no lleva nada** (solo el nombre: `negocios`, `usuarios`) y lo de la empresa lleva `_autonomialab` (`cuotas_autonomialab`). **Lo de un negocio concreto nunca lleva su nombre** (nada de `tapas_multibar_lamardegambas`): es **contenido** dentro de las tablas de su gremio, marcado con su número de negocio (su carta = filas de `productos_multibar`; sus colores, textos y opciones = sus `ajustes_multibar`); si un negocio necesita un dato que solo tiene él, va en su apartado de **«datos extra»** (un campo JSON de su ficha), sin crear tablas ni campos nuevos. Así el programa del gremio es uno solo para todos sus negocios (decisión de Carlos, 18 oct). Lo nuevo nace así; lo que ya existe en MultiBar se renombra en el paso 2 (se añade el nombre nuevo, la web pasa a usarlo y luego se retira el viejo, sin que La Mar de Gambas note nada).
 - Un nombre de carpeta, un subdominio y un sufijo **no se repiten nunca**. Los nombres de producto en minúsculas y sin espacios (`multibar`, `gimnasio`…).
