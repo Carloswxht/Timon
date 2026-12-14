@@ -27,6 +27,7 @@ ok('¿Quién libra mañana?', ['Mañana domingo tienen el día libre', 'Luis Mor
 ok('¿Quién tiene el día libre mañana?', ['Mañana domingo tienen el día libre', 'Luis Moreno']);
 ok('¿Quién descansa mañana?', ['tienen el día libre']);
 ok('¿Libra Luis el lunes?', ['No. El lunes 14 Luis Moreno trabaja en Los Remedios']);
+ok('¿Dónde está Luis el martes 22?', ['El martes 22']); // manda el número, no el próximo martes
 // Nunca inventar
 ok('¿Quién está en Bermejales hoy?', ['No tengo «bermejales» en el cuadrante']);
 ok('¿Dónde está Federico?', ['No tengo a nadie llamado «Federico»']);

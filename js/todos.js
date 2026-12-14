@@ -10,10 +10,8 @@
   var DIAS_VISTA = 14;   // de hoy a dos semanas
   var TIPO = { vacaciones: 'Vacaciones', permiso: 'Permiso', ausencia: 'Ausencia' };
 
-  function horas(c, f) {
-    var x = c.franjas && c.franjas[f];
-    return x ? x.desde + ' – ' + x.hasta : '';
-  }
+  function horas(c, t) { var x = CU.horasDe(t, c.franjas || {}); return x.desde ? x.desde + ' – ' + x.hasta : ''; }
+  function porHora(a, b) { return (ORDEN[a.franja] - ORDEN[b.franja]) || CU.minutos(a.desde) - CU.minutos(b.desde); }
   function nombre(lista, id) { for (var i = 0; i < lista.length; i++) if (lista[i].id === id) return lista[i].nombre; return ''; }
 
   // contenedor: donde se pinta; c: el cuadrante (como el de js/respuestas.js); alVolver: volver a preguntar.
@@ -56,8 +54,8 @@
         if (huecos.length) {
           cu.appendChild(h('div', { clase: 'card todos-aviso' },
             h('div', { clase: 'q' }, ic('alerta', 20), huecos.length === 1 ? '1 turno sin cubrir' : huecos.length + ' turnos sin cubrir'),
-            huecos.sort(function (a, b) { return ORDEN[a.franja] - ORDEN[b.franja]; }).map(function (t) {
-              return h('p', { texto: nombre(c.comunidades, t.comunidad) + ', ' + NOMBRE_FR[t.franja].toLowerCase() + ' (' + horas(c, t.franja) + ')' });
+            huecos.sort(porHora).map(function (t) {
+              return h('p', { texto: nombre(c.comunidades, t.comunidad) + ', ' + (t.desde ? 'de ' + t.desde + ' a ' + t.hasta : NOMBRE_FR[t.franja].toLowerCase() + ' (' + horas(c, t) + ')') });
             })));
         } else {
           cu.appendChild(h('div', { clase: 'todos-ok' }, ic('check', 20), 'Todos los turnos están cubiertos.'));
@@ -67,14 +65,14 @@
         var sinTurno = [];
         c.comunidades.forEach(function (com) {
           if (com.activo === false) return;
-          var ts = delDia.filter(function (t) { return t.comunidad === com.id; }).sort(function (a, b) { return ORDEN[a.franja] - ORDEN[b.franja]; });
+          var ts = delDia.filter(function (t) { return t.comunidad === com.id; }).sort(porHora);
           if (!ts.length) { sinTurno.push(com.nombre); return; }
           cu.appendChild(h('div', { clase: 'card todos-com' },
             h('h2', { texto: com.nombre }),
             ts.map(function (t) {
               var antes = t.sustituye_a ? nombre(c.trabajadores, t.sustituye_a) : '';
               return h('div', { clase: 'todos-turno' + (t.trabajador ? '' : ' sin') },
-                h('div', { clase: 'franja' }, h('b', { texto: NOMBRE_FR[t.franja] }), h('span', { texto: horas(c, t.franja) })),
+                h('div', { clase: 'franja' }, h('b', { texto: t.nombre || NOMBRE_FR[t.franja] }), h('span', { texto: horas(c, t) })),
                 h('div', { clase: 'quien' },
                   t.trabajador ? h('b', { texto: nombre(c.trabajadores, t.trabajador) }) : h('b', { clase: 'mal', texto: 'Sin cubrir' }),
                   antes ? h('span', { texto: (t.trabajador ? 'En lugar de ' : 'Le tocaba a ') + antes }) : null));

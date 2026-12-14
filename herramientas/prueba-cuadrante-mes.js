@@ -1,0 +1,188 @@
+// Prueba de punta a punta del cuadrante del mes (v0.10), con el mismo Supabase de mentira que herramientas/prueba-app.js.
+// Antes: prueba de punta a punta de la app única (v0.9), sin Supabase: un Supabase de mentira (entrar, correos y funciones)
+// que ejecuta las funciones *_turnos de verdad en un Postgres local, como la cuenta que ha entrado (rol authenticated).
+// Dueño, Administración, Encargado y Conserje entran en la misma dirección y cada uno ve lo suyo.
+// Uso: PGHOST=/tmp PGPORT=5433 PGUSER=postgres NODE_PATH=<carpeta con pg y playwright> CAP=<capturas> node herramientas/prueba-app.js
+const { chromium } = require('playwright');
+const { Client } = require('pg');
+const http = require('http'), fs = require('fs'), path = require('path'), { execSync } = require('child_process');
+const RAIZ = path.join(__dirname, '..'), CAP = process.env.CAP || '/tmp';
+const TIPOS = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.woff2': 'font/woff2' };
+const srv = http.createServer((q, r) => {
+  let f = path.join(RAIZ, decodeURIComponent(q.url.split('?')[0])); if (f.endsWith('/')) f += 'index.html';
+  fs.readFile(f, (e, d) => { if (e) { r.writeHead(404); r.end(); } else { r.writeHead(200, { 'Content-Type': TIPOS[path.extname(f)] || 'text/plain' }); r.end(d); } });
+}).listen(8768);
+
+const VOZ_SIMULADA = () => {
+  class Rec { start() { window.__rec = this; } stop() { setTimeout(() => { if (this.__pend && this.onresult) this.onresult({ resultIndex: 0, results: [{ 0: { transcript: this.__pend }, isFinal: true, length: 1 }] }); this.onend && this.onend(); }, 50); } abort() {} }
+  window.webkitSpeechRecognition = Rec; window.SpeechRecognition = Rec;
+  window.__decir = (txt) => { const r = window.__rec; r.__pend = txt; r.onresult({ resultIndex: 0, results: [{ 0: { transcript: txt }, isFinal: false, length: 1 }] }); };
+  window.speechSynthesis.speak = (u) => setTimeout(() => u.onend && u.onend(), 20);
+};
+
+const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
+const jwt = (sub, email) => b64({ alg: 'HS256', typ: 'JWT' }) + '.' + b64({ sub, email, role: 'authenticated', aud: 'authenticated', exp: Math.floor(Date.now() / 1000) + 3600 }) + '.firma';
+const subDe = (h) => { try { return JSON.parse(Buffer.from((h || '').replace(/^Bearer /, '').split('.')[1], 'base64url').toString()).sub; } catch (e) { return null; } };
+
+(async () => {
+  execSync('dropdb --if-exists turnos_cmes && createdb turnos_cmes');
+  for (const f of ['pruebas/base-simulada.sql', 'datos/cambios/2026-12-12-turnos-base.sql', 'datos/cambios/2026-12-13-turnos-plataforma.sql',
+    'datos/cambios/2026-12-13-turnos-enlaces.sql', 'datos/cambios/2026-12-13-turnos-roles.sql', 'datos/cambios/2026-12-13-turnos-cuatro-roles.sql', 'datos/cambios/2026-12-14-turnos-cuadrante-mes.sql']) execSync(`psql -q -X -v ON_ERROR_STOP=1 -d turnos_cmes -f ${f}`, { cwd: RAIZ, env: Object.assign({}, process.env, { PGOPTIONS: '-c client_min_messages=warning' }) });
+  const db = new Client({ database: 'turnos_cmes' }); await db.connect();
+  await db.query(`select privado.alta_empresa_turnos('Conserjería Prueba', 'prueba', 'dueno@prueba.es', 'Carlos')`);
+  const clave = (email, c) => db.query(`update comun.usuarios set password_hash = crypt($2, gen_salt('bf', 4)) where email = $1`, [email, c]);
+  await clave('dueno@prueba.es', 'clave-dueno-1');
+  const llamadas = [], correos = [];
+
+  async function supabaseFalso(route) {
+    const req = route.request(), url = new URL(req.url()), cuerpo = (() => { try { return req.postDataJSON(); } catch (e) { return null; } })();
+    const json = (status, obj) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(obj) });
+    if (url.pathname === '/auth/v1/token') {
+      const r = await db.query(`select auth_id, email from comun.usuarios where lower(email) = lower($1) and password_hash = crypt($2, password_hash)`, [cuerpo.email, cuerpo.password]);
+      if (!r.rows.length) return json(400, { error: 'invalid_grant', error_description: 'Invalid login credentials', msg: 'Invalid login credentials' });
+      const u = { id: r.rows[0].auth_id, email: r.rows[0].email, aud: 'authenticated', role: 'authenticated', app_metadata: {}, user_metadata: {} };
+      return json(200, { access_token: jwt(u.id, u.email), token_type: 'bearer', expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600, refresh_token: 'r-' + u.id, user: u });
+    }
+    if (url.pathname === '/auth/v1/recover') { correos.push({ email: cuerpo.email, vuelta: url.searchParams.get('redirect_to') }); return json(200, {}); }
+    if (url.pathname === '/auth/v1/user') return json(200, { id: subDe(req.headers().authorization), aud: 'authenticated', role: 'authenticated' });
+    if (url.pathname === '/auth/v1/logout') return route.fulfill({ status: 204 });
+    const m = url.pathname.match(/^\/rest\/v1\/rpc\/([a-z_]+)$/);
+    if (m) {
+      const args = cuerpo || {}, nombres = Object.keys(args);
+      const valores = nombres.map((k) => args[k] === null ? null : Array.isArray(args[k]) && args[k].every((x) => typeof x !== 'object') ? args[k] : typeof args[k] === 'object' ? JSON.stringify(args[k]) : String(args[k]));
+      const sql = `select to_jsonb(public.${m[1]}(${nombres.map((k, i) => `${k} => $${i + 1}`).join(', ')})) as r`;
+      llamadas.push(m[1]);
+      try {
+        await db.query('begin');
+        await db.query(`select set_config('prueba.uid', $1, true)`, [subDe(req.headers().authorization) || '']);
+        await db.query(`set local role ${subDe(req.headers().authorization) ? 'authenticated' : 'anon'}`);
+        const r = await db.query(sql, valores);
+        await db.query('commit');
+        return json(200, r.rows[0].r);
+      } catch (e) {
+        await db.query('rollback');
+        return json(400, { code: 'P0001', message: e.message, details: null, hint: null });
+      }
+    }
+    return json(404, { message: 'no simulado: ' + url.pathname });
+  }
+
+  const b = await chromium.launch();
+  const errores = [];
+  async function pagina(url, conVoz) {
+    const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'es-ES', timezoneId: 'Europe/Madrid',
+      geolocation: { latitude: 37.37601, longitude: -5.99852 }, permissions: ['geolocation'] });
+    await ctx.route('https://dorunbacwnkwdatfscri.supabase.co/**', supabaseFalso);
+    await ctx.addInitScript(() => { window.open = (u) => { window.__abierto = u; }; });
+    if (conVoz) await ctx.addInitScript(VOZ_SIMULADA);
+    const p = await ctx.newPage();
+    p.on('pageerror', (e) => errores.push(url + ': ' + e.message));
+    p.on('console', (m) => m.type() === 'error' && !/400|404/.test(m.text()) && errores.push(url + ': ' + m.text()));
+    p.on('dialog', (d) => d.accept());
+    await p.goto('http://localhost:8768' + url); await p.waitForSelector('.entrar h1, .cab:not([hidden])');
+    return p;
+  }
+  async function entrar(p, correo, c) {
+    await p.fill('#entrar-correo', correo); await p.fill('#entrar-clave', c); await p.click('#entrar-boton'); await p.waitForTimeout(900);
+  }
+  const texto = (p) => p.locator('#vista').innerText();
+  const pestana = async (p, n) => { await p.click(`#tabs [data-p="${n}"]`); await p.waitForTimeout(400); };
+  const menu = async (p, n) => { await p.click('#yo'); await p.waitForTimeout(200); await p.click(`#hoja [data-m="${n}"]`); await p.waitForTimeout(500); };
+  const corta = (p) => p.evaluate(() => [...document.querySelectorAll('.cuerpo, .tabs, .cab')].some((e) => e.scrollWidth > e.clientWidth + 1));
+  const res = {};
+  // Datos inventados: dos comunidades y cinco personas.
+  const neg = (await db.query("select id from comun.negocios where slug = 'prueba'")).rows[0].id;
+  await db.query(`insert into turnos.comunidades_turnos (negocio_id, nombre, direccion) values ($1, 'Residencial Norte', 'Calle Uno, 1'), ($1, 'Edificio Sur', 'Calle Dos, 2')`, [neg]);
+  for (const n of ['Ana Uno', 'Bea Dos', 'Ciro Tres', 'Dani Cuatro', 'Eloy Cinco']) await db.query(`insert into turnos.trabajadores_turnos (negocio_id, nombre) values ($1, $2)`, [neg, n]);
+
+  const d = await pagina('/?e=prueba', true);
+  await entrar(d, 'dueno@prueba.es', 'clave-dueno-1');
+  res.pestanas = await d.$$eval('#tabs button', (bs) => bs.map((x) => x.innerText.trim()).join(','));
+  await pestana(d, 'cuadrante');
+  await d.screenshot({ path: CAP + '/m1-vacio.png' });
+  res.vacio = (await texto(d)).includes('Añadir un turno');
+  // Turno 19–23 de lunes a viernes: Ana L–X, Bea J–V.
+  await d.click('#vista button:has-text("Añadir un turno")'); await d.waitForTimeout(200);
+  await d.fill('#hoja input[name=desde]', '19:00'); await d.fill('#hoja input[name=hasta]', '23:00');
+  await d.selectOption('#hoja select[name=todos]', { label: 'Ana Uno' });
+  await d.selectOption('#hoja select[name=p4]', { label: 'Bea Dos' }); await d.selectOption('#hoja select[name=p5]', { label: 'Bea Dos' });
+  await d.screenshot({ path: CAP + '/m2-turno.png' });
+  await d.click('#hoja button[type=submit]'); await d.waitForTimeout(700);
+  // Turno 23–7 de lunes a viernes: Ciro. Y 7–19 fin de semana y festivos: Dani.
+  await d.click('#vista button:has-text("Turnos de")'); await d.waitForTimeout(200);
+  await d.click('#hoja button:has-text("Añadir un turno")'); await d.waitForTimeout(200);
+  await d.fill('#hoja input[name=desde]', '23:00'); await d.fill('#hoja input[name=hasta]', '07:00');
+  await d.selectOption('#hoja select[name=todos]', { label: 'Ciro Tres' });
+  await d.click('#hoja button[type=submit]'); await d.waitForTimeout(700);
+  await d.click('#vista button:has-text("Turnos de")'); await d.waitForTimeout(200);
+  await d.click('#hoja button:has-text("Añadir un turno")'); await d.waitForTimeout(200);
+  await d.fill('#hoja input[name=desde]', '07:00'); await d.fill('#hoja input[name=hasta]', '19:00');
+  await d.click('#hoja .atajos button:has-text("Fin de semana")'); await d.waitForTimeout(100);
+  await d.selectOption('#hoja select[name=todos]', { label: 'Dani Cuatro' });
+  await d.click('#hoja button[type=submit]'); await d.waitForTimeout(700);
+  await d.click('#vista button:has-text("Turnos de")'); await d.waitForTimeout(200);
+  res.puestos = (await d.locator('#hoja').innerText()).replace(/\n+/g, ' | ');
+  await d.screenshot({ path: CAP + '/m3-puestos.png' });
+  await d.click('#velo', { position: { x: 10, y: 10 } }); await d.waitForTimeout(200);
+  // «Usar el horario habitual»
+  await d.click('#usar-habitual'); await d.waitForTimeout(200);
+  await d.screenshot({ path: CAP + '/m4-preparar.png' });
+  res.festivos = (await d.locator('#hoja .cm-fest').innerText()).replace(/\n+/g, ' | ');
+  await d.click('#preparar-mes'); await d.waitForTimeout(900);
+  res.aviso = await d.locator('#aviso').innerText();
+  await d.screenshot({ path: CAP + '/m5-mes.png' });
+  res.kpis = (await d.locator('.kpis').innerText()).replace(/\n+/g, ' ');
+  res.dia8 = (await d.locator('#dia-2026-12-08').innerText()).replace(/\n+/g, ' | ');
+  // Cambiar quién hace un turno: el jueves 17 de 19 a 23, y todos los jueves, a Eloy.
+  await d.click('#dia-2026-12-17 .cm-p >> nth=0'); await d.waitForTimeout(200);
+  await d.click('#hoja .op:has-text("Otra persona")'); await d.waitForTimeout(100);
+  await d.click('#hoja .op:has-text("Eloy Cinco")');
+  await d.click('#hoja .seg button >> nth=1');
+  await d.screenshot({ path: CAP + '/m6-cambiar.png' });
+  await d.click('#hoja button:has-text("Guardar")'); await d.waitForTimeout(800);
+  res.errorHoja = await d.locator('#velo').isVisible() ? await d.locator('#hoja').innerText() : '';
+  res.cambiados = await d.locator('#aviso').innerText();
+  res.jueves = (await d.locator('#dia-2026-12-03').innerText()).replace(/\n+/g, ' | ') + ' // ' + (await d.locator('#dia-2026-12-31').innerText()).replace(/\n+/g, ' | ');
+  // Dejar uno sin cubrir y quitar otro.
+  if (res.errorHoja) { console.log(JSON.stringify(res, null, 1)); process.exit(1); }
+  await d.click('#dia-2026-12-15 .cm-p >> nth=1'); await d.waitForTimeout(200);
+  await d.click('#hoja .op:has-text("Sin cubrir")'); await d.click('#hoja button:has-text("Guardar")'); await d.waitForTimeout(800);
+  await d.click('#dia-2026-12-16 .cm-p >> nth=0'); await d.waitForTimeout(200);
+  await d.click('#hoja button:has-text("Quitar este turno")'); await d.waitForTimeout(800);
+  res.dia15y16 = (await d.locator('#dia-2026-12-15').innerText()).replace(/\n+/g, ' | ') + ' // ' + (await d.locator('#dia-2026-12-16').innerText()).replace(/\n+/g, ' | ');
+  res.kpis2 = (await d.locator('.kpis').innerText()).replace(/\n+/g, ' ');
+  await d.screenshot({ path: CAP + '/m7-mes-cambiado.png', fullPage: true });
+  // Vacaciones de Ciro el 18: su turno queda sin cubrir.
+  await pestana(d, 'cambios'); await d.click('#fab'); await d.waitForTimeout(200);
+  await d.selectOption('#hoja select[name=persona]', { label: 'Ciro Tres' });
+  await d.fill('#hoja input[name=desde]', '2026-12-18');
+  await d.click('#hoja button[type=submit]'); await d.waitForTimeout(700);
+  await pestana(d, 'cuadrante'); await d.waitForSelector('#dia-2026-12-18');
+  res.dia18 = (await d.locator('#dia-2026-12-18').innerText()).replace(/\n+/g, ' | ');
+  // Semana: «Por cubrir» con la hora.
+  await pestana(d, 'semana');
+  res.porCubrir = (await d.locator('#vista').innerText()).includes('Edificio Sur · 23:00 – 7:00');
+  // Encargado (Ver como): preguntar por voz y «Todos los turnos».
+  await d.click('#yo'); await d.waitForTimeout(200); await d.click('#hoja [data-m="vercomo"]'); await d.waitForTimeout(200);
+  await d.click('#hoja [data-vista="encargado"]'); await d.waitForTimeout(800);
+  await d.fill('#pregunta', 'quién está el martes 22 en Norte').catch(() => {});
+  const preguntar = async (t) => { await d.evaluate((x) => { const f = document.getElementById('escribir'); f.hidden = false; document.getElementById('pregunta').value = x; f.requestSubmit(); }, t); await d.waitForTimeout(500); return (await d.locator('.burbuja.turnos >> nth=-1').innerText()).split('\n')[0]; };
+  res.voz1 = await preguntar('¿Quién está el martes 22 en el Sur?');
+  res.voz2 = await preguntar('¿Quién está el sábado 19 en el Sur por la mañana?');
+  res.voz3 = await preguntar('¿Dónde trabaja Ciro el lunes 21?');
+  res.voz4 = await preguntar('¿Qué huecos hay en diciembre?');
+  await d.click('#ver-todos'); await d.waitForTimeout(600);
+  await d.click('.todos .dias button >> nth=1'); await d.waitForTimeout(300);
+  res.todos = (await d.locator('#vista').innerText()).replace(/\n+/g, ' | ').slice(0, 300);
+  await d.screenshot({ path: CAP + '/m8-todos.png', fullPage: true });
+  await d.click('#vercomo-volver'); await d.waitForTimeout(800);
+  // Conserje (Ver como Ciro): sus noches con su hora.
+  await d.click('#yo'); await d.waitForTimeout(200); await d.click('#hoja [data-m="vercomo"]'); await d.waitForTimeout(200);
+  await d.click('#hoja [data-vista="conserje"]'); await d.waitForTimeout(300); await d.click('#hoja [data-persona]:has-text("Ciro Tres")'); await d.waitForTimeout(900);
+  res.conserje = (await d.locator('#vista').innerText()).replace(/\n+/g, ' | ').slice(0, 260);
+  await d.screenshot({ path: CAP + '/m9-conserje.png' });
+  res.corta = await corta(d);
+  res.errores = errores;
+  console.log(JSON.stringify(res, null, 1));
+  await b.close(); srv.close(); await db.end(); process.exit(0);
+})();

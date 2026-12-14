@@ -157,6 +157,8 @@
       quitar(/ (esta |la )?semana /g);
     }
 
+    // «el martes 22»: manda el número del día.
+    resto = resto.replace(new RegExp(' (el )?(' + DIAS_NORM.join('|') + ') (\\d{1,2}) '), ' el dia $3 ');
     for (var w = 0; w < 7; w++) {
       var re = new RegExp(' (el )?' + DIAS_NORM[w] + ' ');
       if (re.test(resto)) {
@@ -218,6 +220,11 @@
     return { dia: soloDia(ahora), franja: 'noche' };
   }
 
+  // Horas de un turno: las suyas (cuadrante del mes) o las de su franja.
+  function horasT(q, t) { return t.desde ? { desde: t.desde, hasta: t.hasta } : { desde: q.c.franjas[t.franja].desde, hasta: q.c.franjas[t.franja].hasta }; }
+  function horarioT(q, t) { var x = horasT(q, t); return 'de ' + x.desde + ' a ' + x.hasta; }
+  // «por la tarde» si es el turno de siempre; «de 19:00 a 23:00» si tiene su propia hora.
+  function cuandoT(q, t) { return t.desde ? horarioT(q, t) : porLa(t.franja); }
   function nombreTurno(q, t) {
     if (!t.trabajador) return 'nadie (hueco sin cubrir)';
     return q.nombreTra(t.trabajador);
@@ -239,23 +246,25 @@
       var delDia = q.turnosDe({ fecha: k, comunidad: r.comunidad });
       if (!delDia.length) return cuando + ' no hay turnos en ' + C + ' en el cuadrante.';
       if (franja) {
-        var t = delDia.filter(function (x) { return x.franja === franja; })[0];
+        var deFr = delDia.filter(function (x) { return x.franja === franja; });
+        var t = deFr[0];
+        if (deFr.length > 1) return cuando + ' ' + porLa(franja) + ', en ' + C + ': ' + listaPuntoComa(deFr.map(function (x) { return horarioT(q, x) + ', ' + nombreTurno(q, x); })) + '.';
         if (!t) return cuando + ' en ' + C + ' no hay turno de ' + F[franja].nombre + ' en el cuadrante. ' +
-          (delDia.length === 1 ? 'Solo hay turno ' : 'Hay turno ') + listaY(delDia.map(function (x) { return porLa(x.franja) + ', con ' + nombreTurno(q, x); })) + '.';
+          (delDia.length === 1 ? 'Solo hay turno ' : 'Hay turno ') + listaY(delDia.map(function (x) { return cuandoT(q, x) + ', con ' + nombreTurno(q, x); })) + '.';
         if (!t.trabajador) {
           var aus = q.ausencia(t.sustituye_a, dia);
-          return cuando + ' ' + porLa(franja) + ', en ' + C + ', no hay nadie: es un hueco sin cubrir. Le tocaba a ' + q.nombreTra(t.sustituye_a) + (aus ? ', que está ' + q.textoAusencia(aus) : '') + '.';
+          return cuando + ' ' + porLa(franja) + ', en ' + C + ', ' + (t.desde ? horarioT(q, t) + ', ' : '') + 'no hay nadie: es un hueco sin cubrir. Le tocaba a ' + q.nombreTra(t.sustituye_a) + (aus ? ', que está ' + q.textoAusencia(aus) : '') + '.';
         }
         var txt = ahoraTxt
-          ? 'Ahora mismo en ' + C + ' está ' + q.nombreTra(t.trabajador) + ', de turno de ' + F[franja].nombre + ' hasta ' + F[franja].fin + '.'
-          : cuando + ' ' + porLa(franja) + ', en ' + C + ', está ' + q.nombreTra(t.trabajador) + ', ' + F[franja].horario + '.';
+          ? 'Ahora mismo en ' + C + ' está ' + q.nombreTra(t.trabajador) + ', de turno de ' + F[franja].nombre + ' hasta las ' + horasT(q, t).hasta + '.'
+          : cuando + ' ' + porLa(franja) + ', en ' + C + ', está ' + q.nombreTra(t.trabajador) + ', ' + horarioT(q, t) + '.';
         if (t.sustituye_a) {
           var a2 = q.ausencia(t.sustituye_a, dia);
           txt += ' Cubre a ' + q.nombreTra(t.sustituye_a) + (a2 ? ', que está ' + q.textoAusencia(a2) : '') + '.';
         }
         return txt;
       }
-      var partes = delDia.map(function (x) { return porLa(x.franja) + ', ' + nombreTurno(q, x); });
+      var partes = delDia.map(function (x) { return cuandoT(q, x) + ', ' + nombreTurno(q, x); });
       return cuando + ' en ' + C + ': ' + listaPuntoComa(partes) + '.';
     }
 
@@ -303,7 +312,7 @@
 
   function contestarTrabajador(q, r, hoy, ahora) {
     var F = q.c.franjas, id = r.trabajador, N = q.nombreTra(id);
-    function frase(t) { return 'en ' + q.nombreCom(t.comunidad) + ' ' + porLa(t.franja) + ', ' + F[t.franja].horario; }
+    function frase(t) { return 'en ' + q.nombreCom(t.comunidad) + ' ' + porLa(t.franja) + ', ' + horarioT(q, t); }
     function proximo(desdeK, excluirK) {
       var lst = q.turnosDe({ trabajador: id, desde: desdeK }).filter(function (t) { return t.fecha !== excluirK; });
       return lst[0] || null;
@@ -312,7 +321,7 @@
     if (r.ahoraMismo && !r.dia) {
       var fa = franjaActual(ahora);
       var t0 = q.turnosDe({ trabajador: id, fecha: clave(fa.dia), franja: fa.franja })[0];
-      if (t0) return 'Ahora mismo ' + N + ' está en ' + q.nombreCom(t0.comunidad) + ', de turno de ' + F[t0.franja].nombre + ' hasta ' + F[t0.franja].fin + '.';
+      if (t0) return 'Ahora mismo ' + N + ' está en ' + q.nombreCom(t0.comunidad) + ', de turno de ' + F[t0.franja].nombre + ' hasta las ' + horasT(q, t0).hasta + '.';
       var p0 = proximo(clave(fa.dia), null);
       var a0 = q.ausencia(id, soloDia(ahora));
       return 'Ahora mismo ' + N + ' no está de turno' + (a0 ? ': está ' + q.textoAusencia(a0) : '') + '.' +
@@ -405,12 +414,12 @@
       var lst = q.turnosDe({ fecha: clave(dia), comunidad: id });
       if (!lst.length) return null;
       var t = abre ? lst[0] : lst[lst.length - 1];
-      return { t: t, quien: t.trabajador ? q.nombreTra(t.trabajador) : 'nadie (hueco sin cubrir)', hora: abre ? F[t.franja].desde : F[t.franja].hasta };
+      return { t: t, quien: t.trabajador ? q.nombreTra(t.trabajador) : 'nadie (hueco sin cubrir)', hora: abre ? horasT(q, t).desde : horasT(q, t).hasta };
     }
     if (r.comunidad) {
       var x = una(r.comunidad), C = q.nombreCom(r.comunidad);
       if (!x) return cuando + ' no hay turnos en ' + C + ' en el cuadrante.';
-      if (!x.t.trabajador) return cuando + ' nadie ' + verbo + ' ' + C + ': el turno de ' + F[x.t.franja].nombre + ' es un hueco sin cubrir.';
+      if (!x.t.trabajador) return cuando + ' nadie ' + verbo + ' ' + C + ': el turno ' + (x.t.desde ? horarioT(q, x.t) : 'de ' + F[x.t.franja].nombre) + ' es un hueco sin cubrir.';
       return cuando + ' ' + verbo + ' ' + C + ' ' + x.quien + ', a las ' + x.hora + '.';
     }
     var partes = q.c.comunidades.map(function (c) { var x = una(c.id); return x ? c.nombre + ', ' + x.quien + ' a las ' + x.hora : null; }).filter(Boolean);

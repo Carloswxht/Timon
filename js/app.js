@@ -6,7 +6,7 @@
 (function () {
   'use strict';
 
-  var VERSION = '0.9.5';
+  var VERSION = '0.10';
   var PRODUCTO = 'Turnos';
   var B = window.TurnosBase, CU = window.TurnosCuadrante, M = window.TurnosMarca, U = window.TurnosUI;
   var h = U.h, ic = U.ic;
@@ -221,7 +221,7 @@
         persona: persona.nombre, franjas: d.franjas,
         turnos: c.turnos.filter(function (t) { return t.trabajador === tid; }).map(function (t) {
           var x = com[t.comunidad] || {};
-          return { fecha: t.fecha, franja: t.franja, comunidad: x.nombre, direccion: x.direccion || null, lat: x.lat == null ? null : x.lat, lng: x.lng == null ? null : x.lng };
+          return { fecha: t.fecha, franja: t.franja, desde: t.desde || null, hasta: t.hasta || null, comunidad: x.nombre, direccion: x.direccion || null, lat: x.lat == null ? null : x.lat, lng: x.lng == null ? null : x.lng };
         }),
         ausencias: c.ausencias.filter(function (a) { return a.trabajador === tid; }).map(function (a) { return { motivo: a.tipo, desde: a.desde, hasta: a.hasta }; })
       };
