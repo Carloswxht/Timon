@@ -166,8 +166,8 @@ Las bases comunes están en `PLATAFORMA.md` (copia tal cual de la maestra de `Ca
 - Primer producto que usa la API de Claude con datos personales: la regla común podría ser «la clave de la API de IA solo como secreto de Supabase; a la IA, los datos mínimos del negocio que pregunta».
 
 ## Dónde lo dejamos (15 dic 2026)
-- **En rama, esperando «fusiona»: v0.10.26** (salir del encargado manteniendo el dedo en el logo).
-- **Publicado y comprobado en la web: v0.10.25** (PR #38 fusionado; `index.html` con v0.10.25, `js/app.js` con «Acceder con Google» y `js/conexion.js` con `hayGoogle`, status 200). Google conectado en Supabase y app de Google en producción. Falta que Carlos pruebe entrar con su Gmail.
+- **Publicado y comprobado en la web: v0.10.26** (PR #39 fusionado; `index.html` con v0.10.26 y `js/app.js` con `ENCARGADO_SALIR_LOGO = true`, status 200): el encargado sale manteniendo el dedo en el logo.
+- Antes: **v0.10.25** (PR #38 fusionado; `index.html` con v0.10.25, `js/app.js` con «Acceder con Google» y `js/conexion.js` con `hayGoogle`, status 200). Google conectado en Supabase y app de Google en producción. Falta que Carlos pruebe entrar con su Gmail.
 - Antes: **v0.10.24** (PR #36 fusionado; `index.html` con v0.10.24, `js/encargado.js` con `HOY_RESALTADO = false` y el CSS con `#C9CDD3`, status 200): pregunta antes de salir de la demostración, línea entre turnos más marcada y Calendario · Mañana · Hoy iguales y más grandes.
 - Antes: **v0.10.21** (PR #35). Mostrada a Carlos una maqueta del «punto intermedio» de la barra de comunidades (botones grises claros, la elegida blanca con una barra del color de la empresa a la izquierda), sin aplicar.
 - Antes: **v0.10.20** (PR #34 fusionado; `index.html` con v0.10.20, `js/encargado.js` con `ENC_FECHA_ARRIBA` y el CSS nuevo, status 200).
