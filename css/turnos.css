@@ -545,3 +545,9 @@ body.con-dias .cuerpo { padding-bottom: calc(100px + env(safe-area-inset-bottom)
 .enc-cal .version { margin: 8px 0 2px; }
 .enc-dias .abierto { color: var(--marca); }
 .enc-dias .abierto i { background: var(--marca-s); }
+
+/* v0.10.20 · encargado: «Hoy · fecha» arriba y la comunidad, grande, debajo. */
+.enc-cab .enc-fecha { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; min-height: 28px; margin-bottom: 4px; }
+.enc-cab .enc-fecha b { font-size: 19px; font-weight: 700; letter-spacing: -.01em; color: var(--marca); }
+.enc-cab .enc-fecha span { font-size: 15px; font-weight: 500; color: #6B7280; }
+.enc-cab h2 { font-size: 27px; }

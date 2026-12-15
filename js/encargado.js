@@ -8,7 +8,8 @@
   var U = raiz.TurnosUI, CU = raiz.TurnosCuadrante, h = U.h, ic = U.ic;
   var ORDEN = { manana: 1, tarde: 2, noche: 3 };
   var MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
-  var sel = null, comSel = null;   // el día y la comunidad elegidos (se recuerdan mientras la app está abierta)
+  var sel = null, comSel = null;
+  var ENC_FECHA_ARRIBA = true;   // v0.10.20: «Hoy · fecha» arriba y la comunidad sola debajo (en false, «Hoy en X»)   // el día y la comunidad elegidos (se recuerdan mientras la app está abierta)
 
   function porId(lista, id) { for (var i = 0; i < lista.length; i++) if (lista[i].id === id) return lista[i]; return null; }
   function horas(c, t) { var x = CU.horasDe(t, c.franjas || {}); return x.desde ? x.desde + ' a ' + x.hasta : ''; }
@@ -56,7 +57,13 @@
     var tituloEl = h('h2', { texto: titulo });
     // v0.10.19 (Carlos, 15 dic): después de mañana, solo el nombre de la comunidad (la fecha va debajo).
     var prefijo = sel === hoy ? 'Hoy en ' : sel === manana ? 'Mañana en ' : '';
-    cu.appendChild(h('div', { clase: 'hoyl-cab' }, tituloEl, h('small', { texto: U.mayus(U.fechaLarga(sel)) })));
+    // v0.10.20 (Carlos, 15 dic: «coloca hoy y mañana mejor arriba, y abajo solamente el nombre de la comunidad. Cuando es
+    // hoy, le pones la fecha enfrente… mañana… De resto, solo pones la fecha arriba»): arriba «Hoy · martes 15 de
+    // diciembre» (o «Mañana · …», o solo la fecha) y debajo, grande, el nombre de la comunidad.
+    var etiqueta = sel === hoy ? 'Hoy' : sel === manana ? 'Mañana' : '';
+    var arriba = h('div', { clase: 'enc-fecha' }, etiqueta ? h('b', { texto: etiqueta }) : null, h('span', { texto: U.mayus(U.fechaLarga(sel)) }));
+    cu.appendChild(ENC_FECHA_ARRIBA ? h('div', { clase: 'hoyl-cab enc-cab' }, arriba, tituloEl)
+      : h('div', { clase: 'hoyl-cab' }, tituloEl, h('small', { texto: U.mayus(U.fechaLarga(sel)) })));
 
     if (!coms.length) { cu.appendChild(h('div', { clase: 'card vacio', texto: 'No hay comunidades en el cuadrante.' })); }
     else {
@@ -71,7 +78,7 @@
       var pintarPanel = function () {
         var com = porId(coms, comSel), ts = delDia.filter(function (t) { return t.comunidad === com.id; }).sort(porHora);
         panel.innerHTML = '';
-        tituloEl.textContent = prefijo + com.nombre;
+        tituloEl.textContent = (ENC_FECHA_ARRIBA ? '' : prefijo) + com.nombre;
         panel.appendChild(h('div', { clase: 'hoyl-p sin-nombre' }));
         if (!ts.length) panel.appendChild(h('p', { clase: 'hoyl-n', texto: (sel === hoy ? 'Hoy' : sel === manana ? 'Mañana' : 'Ese día') + ' no hay turnos en esta comunidad.' }));
         ts.forEach(function (t) {
