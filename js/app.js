@@ -6,7 +6,7 @@
 (function () {
   'use strict';
 
-  var VERSION = '0.10.20';
+  var VERSION = '0.10.21';
   var PRODUCTO = 'Turnos';
   var B = window.TurnosBase, CU = window.TurnosCuadrante, M = window.TurnosMarca, U = window.TurnosUI;
   var h = U.h, ic = U.ic;
@@ -510,6 +510,7 @@
   // encargado… entre más básico, mejor»): sin el micrófono de arriba, el encargado solo tiene su pantalla de turnos.
   // En true vuelve el micrófono (la voz no se borra); las pruebas lo encienden con window.TURNOS_VOZ_ENCARGADO.
   var ENCARGADO_VOZ = false;
+  var ENCARGADO_SIN_FIRMA = true;
   function vozEncargado() { return ENCARGADO_VOZ || !!window.TURNOS_VOZ_ENCARGADO; }
   var DIAS_ENCARGADO = 90;   // de hoy en adelante (la base da 93 días de una vez)
   var cuadranteEnc = null;
@@ -531,6 +532,8 @@
     vista.hidden = false; vista.innerHTML = '';
     vista.appendChild(h('p', { clase: 'cargando', texto: 'Cargando los turnos…' }));
     $('hablar').hidden = !vozEncargado();
+    // v0.10.21 (Carlos: «quita de autonomIA Lab»): en la pantalla del encargado, arriba solo «Turnos».
+    if (ENCARGADO_SIN_FIRMA) $('quien').hidden = true;
     window.scrollTo(0, 0);
     leerAdelante().then(function (c) {
       if (c === 'fuera' || rol !== 'voz' || preguntarSec.hidden === false) return;
@@ -539,6 +542,18 @@
       window.TurnosEncargado.pintar(vista, c);
     });
   }
+  // v0.10.21: cada vez que vuelve a la app (la cerró, cambió de app o se apagó la pantalla), su pantalla vuelve a «Hoy»
+  // con los turnos al día.
+  var ENCARGADO_VUELVE_A_HOY = true;
+  document.addEventListener('visibilitychange', function () {
+    if (!ENCARGADO_VUELVE_A_HOY || !ENCARGADO_TURNOS || rol !== 'voz') return;
+    var dias = $('enc-dias');
+    if (!dias || dias.hidden) return;   // solo si está en su pantalla de turnos (no en la voz)
+    if (document.hidden) { window.TurnosEncargado.aHoy(); return; }
+    window.TurnosEncargado.aHoy();
+    if (cuadranteEnc) window.TurnosEncargado.pintar(vista, cuadranteEnc);   // ya en hoy; luego, los turnos al día
+    leerAdelante().then(function (c) { if (c && c !== 'fuera' && rol === 'voz' && !$('enc-dias').hidden) window.TurnosEncargado.pintar(vista, c); });
+  });
   $('hablar').addEventListener('click', function () {
     if (rol !== 'voz' || (ENCARGADO_TURNOS && !vozEncargado())) return;
     window.TurnosEncargado.ocultar(); $('hablar').hidden = true;

@@ -11,6 +11,10 @@
   var sel = null, comSel = null;
   var ENC_FECHA_ARRIBA = true;   // v0.10.20: «Hoy · fecha» arriba y la comunidad sola debajo (en false, «Hoy en X»)   // el día y la comunidad elegidos (se recuerdan mientras la app está abierta)
 
+  // v0.10.21 (Carlos, 15 dic: «al tocar algo, que se note»): una vibración muy corta donde el móvil la tenga (Android).
+  var VIBRAR = true;
+  function toque() { if (VIBRAR && navigator.vibrate) { try { navigator.vibrate(8); } catch (e) { /* nada */ } } }
+
   function porId(lista, id) { for (var i = 0; i < lista.length; i++) if (lista[i].id === id) return lista[i]; return null; }
   function horas(c, t) { var x = CU.horasDe(t, c.franjas || {}); return x.desde ? x.desde + ' a ' + x.hasta : ''; }
   function porHora(a, b) { return (ORDEN[a.franja] - ORDEN[b.franja]) || CU.ordenHora(a.desde) - CU.ordenHora(b.desde); }
@@ -39,7 +43,7 @@
     // todo alineado a la derecha»): como las pestañas del dueño (barra blanca, icono con su pastilla y el nombre
     // pequeño debajo), con los tres botones juntos a la derecha.
     function boton(txt, on, fn, icono) {
-      return h('button', { type: 'button', clase: on ? 'on' : '', 'aria-pressed': String(on), onclick: fn }, h('i', {}, ic(icono, 23)), h('span', { texto: txt }));
+      return h('button', { type: 'button', clase: on ? 'on' : '', 'aria-pressed': String(on), onclick: function () { toque(); fn(); } }, h('i', {}, ic(icono, 23)), h('span', { texto: txt }));
     }
     // Carlos, 15 dic: «Hoy es a la derecha, mañana, luego… y luego escoger fecha» (de derecha a izquierda);
     // el de escoger fecha se llama «Calendario».
@@ -51,7 +55,10 @@
     }, 'cal');
     dias.appendChild(bCal);
     dias.appendChild(boton('Mañana', sel === manana, function () { sel = manana; pintar(contenedor, c); }, 'amanecer'));
-    dias.appendChild(boton('Hoy', sel === hoy, function () { sel = hoy; pintar(contenedor, c); }, 'sol'));
+    var bHoy = boton('Hoy', sel === hoy, function () { sel = hoy; pintar(contenedor, c); }, 'sol');
+    // v0.10.21 (Carlos: «el botón Hoy más evidente»): si está mirando otro día, «Hoy» resalta en el color de la empresa.
+    if (sel !== hoy) bHoy.classList.add('volver');
+    dias.appendChild(bHoy);
     var titulo = sel === hoy ? 'Turnos de hoy' : sel === manana ? 'Turnos de mañana' : 'Turnos del ' + U.diaNombre(sel);
     // v0.10.16 (Carlos, 15 dic): arriba «Hoy en <comunidad>» («Mañana en…», «El martes en…»), no «Turnos de hoy».
     var tituloEl = h('h2', { texto: titulo });
@@ -88,7 +95,7 @@
         Array.prototype.forEach.call(barra.children, function (b) { var on = b.dataset.id === String(comSel); b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); });
       };
       coms.forEach(function (com) {
-        barra.appendChild(h('button', { type: 'button', role: 'tab', 'data-id': String(com.id), onclick: function () { comSel = com.id; pintarPanel(); } }, h('span', { texto: com.nombre })));
+        barra.appendChild(h('button', { type: 'button', role: 'tab', 'data-id': String(com.id), onclick: function () { toque(); comSel = com.id; pintarPanel(); } }, h('span', { texto: com.nombre })));
       });
       var bloque = h('div', { clase: 'hoyl' }, panel, barra);
       cu.appendChild(bloque);
@@ -142,7 +149,7 @@
           }
           var clase = ((hay[k] ? '' : 'sin') + (k === hoy ? ' hoy' : '') + (k === sel ? ' on' : '')).trim();
           rejilla.appendChild(hay[k]
-            ? h('button', { type: 'button', clase: clase, 'aria-label': U.mayus(U.fechaLarga(k)), onclick: (function (kk) { return function () { alElegir(kk); }; })(k) }, String(d.getDate()))
+            ? h('button', { type: 'button', clase: clase, 'aria-label': U.mayus(U.fechaLarga(k)), onclick: (function (kk) { return function () { toque(); alElegir(kk); }; })(k) }, String(d.getDate()))
             : h('span', { clase: clase, texto: String(d.getDate()) }));
         }
         d.setDate(d.getDate() + 1);
@@ -180,5 +187,8 @@
     document.body.classList.remove('con-dias');
   }
 
-  raiz.TurnosEncargado = { pintar: pintar, ocultar: ocultar };
+  // v0.10.21 (Carlos: «que cuando la cierra vuelva a hoy, que cuando la abra vuelva a hoy»): al volver a la app, otra vez hoy.
+  function aHoy() { sel = null; cerrarCalendario(); }
+
+  raiz.TurnosEncargado = { pintar: pintar, ocultar: ocultar, aHoy: aHoy };
 })(this);
