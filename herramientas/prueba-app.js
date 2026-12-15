@@ -185,6 +185,8 @@ const subDe = (h) => { try { return JSON.parse(Buffer.from((h || '').replace(/^B
   await a.click('.enc-rej button >> nth=4'); await a.waitForTimeout(300);
   res.encargadoOtro = { titulo: await a.locator('.hoyl-cab h2').innerText(), boton: await a.locator('#enc-dias button >> nth=0').innerText() };
   await a.screenshot({ path: CAP + '/e0-encargado-otro.png' });
+  // v0.10.22: el encargado no tiene botón de salir (Carlos: «no lo añadas al encargado»).
+  res.encargadoSinSalir = !(await a.locator('#yo').isVisible());
   await a.click('#hablar'); await a.waitForTimeout(400);
   res.encargado = { cabecera: await a.locator('#quien').innerText(), pestanas: await a.locator('#tabs').isVisible(), circulo: await a.locator('#yo').isVisible(),
     titulo: await a.locator('#preguntar-titulo').innerText() };
