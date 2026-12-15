@@ -54,7 +54,8 @@
     var titulo = sel === hoy ? 'Turnos de hoy' : sel === manana ? 'Turnos de mañana' : 'Turnos del ' + U.diaNombre(sel);
     // v0.10.16 (Carlos, 15 dic): arriba «Hoy en <comunidad>» («Mañana en…», «El martes en…»), no «Turnos de hoy».
     var tituloEl = h('h2', { texto: titulo });
-    var prefijo = sel === hoy ? 'Hoy en ' : sel === manana ? 'Mañana en ' : 'El ' + U.diaNombre(sel) + ' en ';
+    // v0.10.19 (Carlos, 15 dic): después de mañana, solo el nombre de la comunidad (la fecha va debajo).
+    var prefijo = sel === hoy ? 'Hoy en ' : sel === manana ? 'Mañana en ' : '';
     cu.appendChild(h('div', { clase: 'hoyl-cab' }, tituloEl, h('small', { texto: U.mayus(U.fechaLarga(sel)) })));
 
     if (!coms.length) { cu.appendChild(h('div', { clase: 'card vacio', texto: 'No hay comunidades en el cuadrante.' })); }

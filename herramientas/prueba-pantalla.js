@@ -24,6 +24,7 @@ const VOZ_SIMULADA = () => {
     const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'es-ES', timezoneId: 'Europe/Madrid' });
     if (hora) await ctx.addInitScript(`{const F=${hora};const D=Date;window.Date=class extends D{constructor(...a){super(...(a.length?a:[F]))} static now(){return F}};}`);
     if (conVoz) await ctx.addInitScript(VOZ_SIMULADA); else await ctx.addInitScript(() => { delete window.webkitSpeechRecognition; delete window.SpeechRecognition; });
+    await ctx.addInitScript(() => { window.TURNOS_VOZ_ENCARGADO = true; });   // v0.10.18: la voz del encargado, apagada; aquí se prueba
     const p = await ctx.newPage();
     p.on('pageerror', e => errores.push(e.message)); p.on('console', m => m.type() === 'error' && errores.push(m.text()));
     await p.goto('http://localhost:8765/' + (ruta == null ? '?ejemplo' : ruta)); await p.waitForTimeout(400);
