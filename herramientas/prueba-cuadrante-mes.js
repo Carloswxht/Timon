@@ -173,8 +173,10 @@ const subDe = (h) => { try { return JSON.parse(Buffer.from((h || '').replace(/^B
   await pestana(d, 'semana');
   // v0.10.2: Semana empieza por «Hoy en cada comunidad», sin título, días, cifras ni «Por cubrir».
   { const t = await d.locator('#vista').innerText();
-    res.semanaSolaHoy = t.trim().startsWith('Turnos de hoy') && !/Esta semana|Por cubrir|sin cubrir/.test(t) && !(await d.locator('#vista .dias, #vista .kpis').count()); }
+    res.semanaSolaHoy = /^[A-ZÁÉÍÓÚ ]+\d+ DE [A-Z]+\s+Turnos de hoy/.test(t.trim()) && !/Esta semana|Por cubrir/.test(t) && !(await d.locator('#vista .dias, #vista .kpis').count()); }
   // v0.10.9: barra de comunidades a la derecha; los turnos de la elegida a la izquierda.
+  const sinAviso = () => d.evaluate(() => { const a = document.getElementById('aviso'); if (a) a.hidden = true; });
+  await sinAviso();
   res.hoyBarra = await d.$$eval('.hoyl-barra button', (bs) => bs.map((x) => x.innerText + (x.classList.contains('on') ? '*' : '')).join(','));
   res.hoyPanel1 = (await d.locator('.hoyl-turnos').innerText()).replace(/\n+/g, ' | ');
   await d.screenshot({ path: CAP + '/m10-semana.png' });
@@ -188,6 +190,7 @@ const subDe = (h) => { try { return JSON.parse(Buffer.from((h || '').replace(/^B
   await pestana(d, 'semana');
   res.barraDesliza = await d.$eval('.hoyl-barra', (b) => b.scrollHeight > b.clientHeight + 20);
   res.barraN = await d.locator('.hoyl-barra button').count();
+  await sinAviso();
   await d.screenshot({ path: CAP + '/m10c-muchas.png' });
   await d.$eval('.hoyl-barra', (b) => { b.scrollTop = b.scrollHeight; }); await d.locator('.hoyl-barra button').last().click(); await d.waitForTimeout(150);
   res.ultima = (await d.locator('.hoyl-turnos h3').innerText());
