@@ -172,6 +172,20 @@ const subDe = (h) => { try { return JSON.parse(Buffer.from((h || '').replace(/^B
   // 2) El encargado entra una vez y pregunta (solo voz, sin pestañas).
   const a = await pagina('/', true);
   await entrar(a, 'encargado@prueba.es', 'clave-paco-1');
+  // v0.10.14: abre en sus turnos (Hoy, Mañana, Elegir fecha); la voz, en el micrófono de arriba.
+  await a.waitForSelector('#enc-dias button'); await a.waitForTimeout(300);
+  res.encargadoTurnos = { abajo: (await a.locator('#enc-dias').innerText()).replace(/\n+/g, ' | '), titulo: await a.locator('.hoyl-cab h2').innerText(),
+    panel: (await a.locator('.hoyl-turnos').innerText()).replace(/\n+/g, ' | ').slice(0, 160), pestanas: await a.locator('#tabs').isVisible(), voz: await a.locator('#preguntar').isVisible() };
+  await a.screenshot({ path: CAP + '/e0-encargado-hoy.png' });
+  await a.click('#enc-dias button >> nth=1'); await a.waitForTimeout(300);
+  res.encargadoManana = await a.locator('.hoyl-cab h2').innerText();
+  await a.click('#enc-dias button >> nth=0'); await a.waitForTimeout(300);
+  res.encargadoFechas = (await a.locator('.enc-fechas').innerText()).replace(/\n+/g, ' | ').slice(0, 200);
+  await a.screenshot({ path: CAP + '/e0-encargado-fechas.png' });
+  await a.click('.enc-fechas button >> nth=4'); await a.waitForTimeout(300);
+  res.encargadoOtro = { titulo: await a.locator('.hoyl-cab h2').innerText(), boton: await a.locator('#enc-dias button >> nth=0').innerText() };
+  await a.screenshot({ path: CAP + '/e0-encargado-otro.png' });
+  await a.click('#hablar'); await a.waitForTimeout(400);
   res.encargado = { cabecera: await a.locator('#quien').innerText(), pestanas: await a.locator('#tabs').isVisible(), circulo: await a.locator('#yo').isVisible(),
     titulo: await a.locator('#preguntar-titulo').innerText() };
   async function preguntar(q) {
@@ -201,7 +215,8 @@ const subDe = (h) => { try { return JSON.parse(Buffer.from((h || '').replace(/^B
   res.marcaEncargado = { titulo: await a.locator('#empresa').innerText(), color: await a.evaluate(() => getComputedStyle(document.getElementById('logo')).backgroundColor) };
   await a.screenshot({ path: CAP + '/e2-con-marca.png' });
   await a.reload(); await a.waitForTimeout(1000);
-  res.sigueDentro = await a.locator('#preguntar').isVisible();
+  res.sigueDentro = await a.locator('#enc-dias').isVisible();   // v0.10.14: al volver, sus turnos
+  await a.click('#hablar'); await a.waitForTimeout(300);
 
   // 4) El conserje: solo sus turnos, sin nombres de compañeros.
   const c = await pagina('/', false);

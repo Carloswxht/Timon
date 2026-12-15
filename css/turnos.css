@@ -485,3 +485,33 @@ body.sin-scroll { overflow: hidden; }
 .ct-tabla .hoy { box-shadow: inset 0 0 0 2px var(--marca); }
 .hoyl-barra, .hoyl-turnos { scrollbar-width: none; }
 .hoyl-barra::-webkit-scrollbar, .hoyl-turnos::-webkit-scrollbar { display: none; }
+
+/* ---------- primera pantalla del encargado (v0.10.14) ---------- */
+/* Arriba a la derecha, el micrófono para preguntar por voz (verde, como el de la pantalla de voz). */
+.hablar { width: 46px; height: 46px; border-radius: 50%; background: var(--verde); color: #fff; flex: none; display: flex; align-items: center;
+  justify-content: center; box-shadow: 0 0 0 3px rgba(255, 255, 255, .9), 0 2px 8px rgba(0, 0, 0, .18); }
+.hablar:active { transform: scale(.96); }
+/* Abajo: Calendario · Mañana · Hoy. v0.10.15 (Carlos: «como estaba inicialmente», con letra pequeña, icono en cada uno y
+   todo a la derecha): el mismo aspecto que las pestañas del dueño, con los tres botones juntos a la derecha. */
+.enc-dias { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; background: rgba(255, 255, 255, .97); border-top: 1px solid var(--linea);
+  display: flex; justify-content: flex-end; padding: 8px 6px calc(10px + env(safe-area-inset-bottom)); max-width: 560px; margin: 0 auto;
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+.enc-dias button { flex: 0 0 22%; display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 500;
+  color: #6B7280; min-width: 0; white-space: nowrap; }
+.enc-dias i { width: 52px; height: 30px; border-radius: 999px; display: flex; align-items: center; justify-content: center; }
+.enc-dias svg { width: 23px; height: 23px; stroke-width: 1.8; }
+.enc-dias .on { color: var(--marca); font-weight: 700; }
+.enc-dias .on i { background: var(--marca-s); }
+.enc-dias .on svg { stroke-width: 2.2; }
+.enc-dias button span { overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+body.con-dias .cuerpo { padding-bottom: calc(100px + env(safe-area-inset-bottom)); }
+/* La hoja de «Elegir fecha»: los días con turnos, por meses. */
+.enc-fechas { margin-top: 10px; padding-bottom: env(safe-area-inset-bottom); }
+.enc-mes { font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #8A919C; padding: 16px 2px 6px; }
+.enc-fechas button { width: 100%; display: flex; align-items: center; gap: 10px; min-height: 60px; padding: 10px 6px; border-top: 1px solid #EEF0F3; text-align: left; }
+.enc-fechas button b { flex: 1; font-size: 21px; font-weight: 600; letter-spacing: -.02em; color: var(--tinta); }
+.enc-fechas button small { font-size: 14px; font-weight: 600; color: var(--marca); background: var(--marca-s); border-radius: 999px; padding: 4px 10px; }
+.enc-fechas button svg { color: #9AA1AB; }
+.enc-fechas button.on { background: var(--marca-s); border-radius: 12px; border-top-color: transparent; }
+.enc-fechas button.on + button { border-top-color: transparent; }
+.enc-fechas button.on small { background: #fff; }

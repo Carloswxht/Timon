@@ -198,6 +198,17 @@ const subDe = (h) => { try { return JSON.parse(Buffer.from((h || '').replace(/^B
   // Encargado (Ver como): preguntar por voz y «Todos los turnos».
   await d.click('#yo'); await d.waitForTimeout(200); await d.click('#hoja [data-m="vercomo"]'); await d.waitForTimeout(200);
   await d.click('#hoja [data-vista="encargado"]'); await d.waitForTimeout(800);
+  // v0.10.14: abre en sus turnos de hoy; Mañana; Elegir fecha (los días con turnos, de hoy en adelante).
+  await d.waitForSelector('#enc-dias button'); await d.waitForTimeout(300);
+  res.encHoy = (await d.locator('.hoyl-turnos').innerText()).replace(/\n+/g, ' | ');
+  await d.screenshot({ path: CAP + '/m13-encargado-hoy.png' });
+  await d.click('#enc-dias button >> nth=0'); await d.waitForTimeout(300);
+  res.encFechas = (await d.locator('.enc-fechas').innerText()).replace(/\n+/g, ' | ').slice(0, 220);
+  await d.screenshot({ path: CAP + '/m14-encargado-fechas.png' });
+  await d.click('.enc-fechas button:has-text("Martes 22")'); await d.waitForTimeout(300);
+  res.encDia22 = { titulo: await d.locator('.hoyl-cab h2').innerText(), panel: (await d.locator('.hoyl-turnos').innerText()).replace(/\n+/g, ' | '), boton: await d.locator('#enc-dias button >> nth=0').innerText() };
+  await d.screenshot({ path: CAP + '/m15-encargado-dia.png' });
+  await d.click('#hablar'); await d.waitForTimeout(400);
   await d.fill('#pregunta', 'quién está el martes 22 en Norte').catch(() => {});
   const preguntar = async (t) => { await d.evaluate((x) => { const f = document.getElementById('escribir'); f.hidden = false; document.getElementById('pregunta').value = x; f.requestSubmit(); }, t); await d.waitForTimeout(500); return (await d.locator('.burbuja.turnos >> nth=-1').innerText()).split('\n')[0]; };
   res.voz1 = await preguntar('¿Quién está el martes 22 en el Sur?');
@@ -205,7 +216,7 @@ const subDe = (h) => { try { return JSON.parse(Buffer.from((h || '').replace(/^B
   res.voz3 = await preguntar('¿Dónde trabaja Ciro el lunes 21?');
   res.voz4 = await preguntar('¿Qué huecos hay en diciembre?');
   await d.click('#ver-todos'); await d.waitForTimeout(600);
-  await d.click('.todos .dias button >> nth=1'); await d.waitForTimeout(300);
+  await d.click('#enc-dias button >> nth=1'); await d.waitForTimeout(300);
   res.todos = (await d.locator('#vista').innerText()).replace(/\n+/g, ' | ').slice(0, 300);
   await d.screenshot({ path: CAP + '/m8-todos.png', fullPage: true });
   await d.click('#vercomo-volver'); await d.waitForTimeout(800);
