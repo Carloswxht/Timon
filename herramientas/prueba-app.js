@@ -187,6 +187,15 @@ const subDe = (h) => { try { return JSON.parse(Buffer.from((h || '').replace(/^B
   await a.screenshot({ path: CAP + '/e0-encargado-otro.png' });
   // v0.10.22: el encargado no tiene botón de salir (Carlos: «no lo añadas al encargado»).
   res.encargadoSinSalir = !(await a.locator('#yo').isVisible());
+  // v0.10.26: un toque corto en el logo no hace nada; manteniendo el dedo, pregunta si quiere salir («No» sigue dentro).
+  await a.locator('#logo').click(); await a.waitForTimeout(400);
+  res.logoToqueNoSale = !(await a.locator('#salir-si').isVisible());
+  const lb = await a.locator('#logo').boundingBox();
+  await a.mouse.move(lb.x + lb.width / 2, lb.y + lb.height / 2); await a.mouse.down(); await a.waitForTimeout(1000); await a.mouse.up();
+  await a.waitForSelector('#salir-si'); res.logoMantenerPregunta = true;
+  if (process.env.CAP) await a.screenshot({ path: process.env.CAP + '/encargado-salir.png' });
+  await a.click('#salir-no'); await a.waitForTimeout(400);
+  res.logoNoSigueDentro = await a.locator('#enc-dias').isVisible();
   await a.click('#hablar'); await a.waitForTimeout(400);
   res.encargado = { cabecera: await a.locator('#quien').innerText(), pestanas: await a.locator('#tabs').isVisible(), circulo: await a.locator('#yo').isVisible(),
     titulo: await a.locator('#preguntar-titulo').innerText() };

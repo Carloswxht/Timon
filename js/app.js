@@ -6,7 +6,7 @@
 (function () {
   'use strict';
 
-  var VERSION = '0.10.25';
+  var VERSION = '0.10.26';
   var PRODUCTO = 'Turnos';
   var B = window.TurnosBase, CU = window.TurnosCuadrante, M = window.TurnosMarca, U = window.TurnosUI;
   var h = U.h, ic = U.ic;
@@ -296,11 +296,31 @@
   var ENCARGADO_SALIR = false;   // Carlos, 15 dic: «no lo añadas al encargado» (en true, el encargado tendría el botón de salir)
   function preguntarSalir(alSalir, demo) {
     var caja = h('div', { clase: 'salir-preg' },
-      h('p', { texto: demo ? 'Volverá a la pantalla de entrar.' : 'Para volver a entrar necesitará su correo y su contraseña.' }),
+      h('p', { texto: demo ? 'Volverá a la pantalla de entrar.' : 'Para volver a entrar tendrá que tocar «Acceder con Google» o poner su correo y su contraseña.' }),
       h('button', { type: 'button', clase: 'btn', id: 'salir-no', onclick: function () { U.cerrarHoja(); } }, 'No, seguir aquí'),
       h('button', { type: 'button', clase: 'btn peligro', id: 'salir-si', onclick: function () { U.cerrarHoja(); alSalir(); } }, ic('salir', 20), 'Sí, salir'));
     U.abrirHoja(demo ? '¿Salir de la demostración?' : '¿Quiere salir?', caja);
   }
+  // v0.10.26 (Carlos, 15 dic: «ponle la salida manteniendo el dedo en el logo»): el encargado sale manteniendo el dedo
+  // en el logo de arriba (casi un segundo); así no sale sin querer. Pregunta antes. ENCARGADO_SALIR_LOGO = false lo apaga.
+  var ENCARGADO_SALIR_LOGO = true;
+  (function () {
+    var logo = $('logo'), reloj = null;
+    function puede() { return ENCARGADO_SALIR_LOGO && modo === 'cuenta' && rol === 'voz' && !vistaComo; }
+    function parar() { if (reloj) { clearTimeout(reloj); reloj = null; } logo.classList.remove('pulsando'); }
+    logo.addEventListener('pointerdown', function () {
+      if (!puede()) return;
+      parar(); logo.classList.add('pulsando');
+      reloj = setTimeout(function () {
+        reloj = null; logo.classList.remove('pulsando');
+        if (navigator.vibrate) { try { navigator.vibrate(20); } catch (e) { /* nada */ } }
+        preguntarSalir(salir);
+      }, 800);
+    });
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (ev) { logo.addEventListener(ev, parar); });
+    logo.addEventListener('contextmenu', function (ev) { if (puede()) ev.preventDefault(); });
+  })();
+
   $('yo').addEventListener('click', function () {
     if (modo === 'ejemplo') { preguntarSalir(function () { location.href = M.conEnlace(location.pathname); }, true); return; }
     if (rol === 'voz' && ENCARGADO_SALIR) { preguntarSalir(salir); return; }

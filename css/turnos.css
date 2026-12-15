@@ -611,3 +611,8 @@ body.con-dias .cuerpo { padding-bottom: calc(116px + env(safe-area-inset-bottom)
 /* v0.10.25 (Carlos: «el nombre de la aplicación y el logo también centrado»). */
 .entrar .lg { margin-left: auto; margin-right: auto; }
 .entrar h1, .entrar p.intro { text-align: center; }
+
+/* v0.10.26 · el encargado sale manteniendo el dedo en el logo: sin menú del navegador y el logo se hunde mientras. */
+#logo { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; transition: transform .8s ease; }
+#logo img { pointer-events: none; -webkit-user-drag: none; }
+#logo.pulsando { transform: scale(.86); }
