@@ -214,8 +214,10 @@
         if (!ts.length) panel.appendChild(h('p', { clase: 'hoyl-n', texto: 'Hoy no hay turnos en esta comunidad.' }));
         ts.forEach(function (t) {
           var p = t.trabajador ? porId(cu.trabajadores, t.trabajador) : null;
+          // v0.10.12 (Carlos, 15 dic: la hora en una línea y el nombre debajo, «más fácil para un señor de 70 años»):
+          // «8:00 a 16:00» arriba y el nombre debajo, en grande, con todo el ancho.
           panel.appendChild(h('div', { clase: 'hoyl-t' + (p ? '' : ' x') },
-            h('span', { clase: 'hh' }, h('b', { texto: horasT(t).split(' – ')[0] }), h('i', { texto: horasT(t).split(' – ')[1] || '' })),
+            h('span', { clase: 'hh', texto: horasT(t).replace(' – ', ' a ') }),
             h('strong', { texto: p ? p.nombre : 'Sin cubrir' })));
         });
         Array.prototype.forEach.call(barra.children, function (b) { var on = b.dataset.id === String(hoySel); b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); });

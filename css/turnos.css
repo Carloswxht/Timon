@@ -231,12 +231,10 @@ svg.ico { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: rou
 .hoyl-p h3 { font-size: 20px; font-weight: 650; letter-spacing: -.02em; line-height: 1.2; color: var(--tinta); }
 .hoyl-p p { font-size: 13.5px; color: #8A919C; margin-top: 4px; }
 .hoyl-p .x { color: var(--mal); }
-.hoyl-t { display: flex; align-items: baseline; gap: 14px; padding: 14px 0; border-top: 1px solid #F0F1F3; }
+.hoyl-t { display: flex; flex-direction: column; gap: 3px; padding: 14px 0; border-top: 1px solid #F0F1F3; }
 .hoyl-p + .hoyl-t { border-top: 0; }
-.hoyl-t .hh { flex: none; width: 48px; display: flex; flex-direction: column; font-variant-numeric: tabular-nums; }
-.hoyl-t .hh b { font-size: 15px; font-weight: 600; color: var(--tinta); letter-spacing: -.01em; }
-.hoyl-t .hh i { font-style: normal; font-size: 13px; color: #9AA1AB; margin-top: 2px; }
-.hoyl-t strong { flex: 1; min-width: 0; font-size: 16.5px; font-weight: 500; color: var(--tinta); line-height: 1.3; }
+.hoyl-t .hh { font-size: 17px; font-weight: 600; color: #4B5260; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
+.hoyl-t strong { font-size: 21px; font-weight: 600; color: var(--tinta); line-height: 1.25; letter-spacing: -.015em; }
 .hoyl-t.x strong { color: var(--mal); }
 .hoyl-n { font-size: 15px; color: #8A919C; padding: 16px 0; }
 .hoyl-barra { position: relative; width: 122px; flex: none; display: flex; flex-direction: column; background: #EDEFF2; border-left: 1px solid #E4E6EA; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
@@ -394,8 +392,10 @@ body.viendo-como .cab { padding-top: 14px; }
 .todos-ok { display: flex; align-items: center; gap: 8px; font-size: 18px; font-weight: 600; color: var(--ok); padding: 0 4px; }
 .todos-com { padding: 6px 0 0; overflow: hidden; }
 .todos-com h2 { font-size: 22px; font-weight: 700; letter-spacing: -.02em; padding: 12px 18px 8px; }
-.todos-turno { display: flex; align-items: center; gap: 14px; padding: 12px 18px; border-top: 1px solid var(--linea2); }
+.todos-turno { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 14px; padding: 12px 18px; border-top: 1px solid var(--linea2); }
 .todos-turno .franja { width: 92px; flex: none; }
+.todos-turno .hora1 { flex: 1 0 100%; font-size: 18px; font-weight: 600; color: #4B5260; font-variant-numeric: tabular-nums; }
+.todos-turno.sin .hora1 { color: var(--mal); }
 .todos-turno .franja b { display: block; font-size: 17px; font-weight: 700; color: var(--marca); }
 .todos-turno .franja span { display: block; font-size: 15px; color: var(--gris); margin-top: 1px; white-space: nowrap; }
 .todos-turno .quien { flex: 1; min-width: 0; }

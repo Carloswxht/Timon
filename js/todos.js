@@ -71,8 +71,10 @@
             h('h2', { texto: com.nombre }),
             ts.map(function (t) {
               var antes = t.sustituye_a ? nombre(c.trabajadores, t.sustituye_a) : '';
+              // v0.10.12 (Carlos, 15 dic): la hora en una línea («8:00 a 16:00») y el nombre debajo, en grande.
+              var hh = horas(c, t).replace(' – ', ' a ');
               return h('div', { clase: 'todos-turno' + (t.trabajador ? '' : ' sin') },
-                h('div', { clase: 'franja' }, h('b', { texto: t.nombre || NOMBRE_FR[t.franja] }), h('span', { texto: horas(c, t) })),
+                h('div', { clase: 'hora1', texto: hh || (t.nombre || NOMBRE_FR[t.franja]) }),
                 h('div', { clase: 'quien' },
                   t.trabajador ? h('b', { texto: nombre(c.trabajadores, t.trabajador) }) : h('b', { clase: 'mal', texto: 'Sin cubrir' }),
                   antes ? h('span', { texto: (t.trabajador ? 'En lugar de ' : 'Le tocaba a ') + antes }) : null));
