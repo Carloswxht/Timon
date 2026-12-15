@@ -47,5 +47,15 @@
   // El dictado añade a veces espacios o un punto al final del correo.
   function limpiarCorreo(c) { return String(c || '').trim().replace(/[\s.]+$/, '').toLowerCase(); }
 
-  raiz.TurnosBase = { cliente: cliente, llamar: llamar, mensaje: mensaje, limpiarCorreo: limpiarCorreo };
+  // v0.10.25: ¿está encendida la entrada con Google en Supabase? (Authentication → Providers → Google).
+  // Si no lo está, o no hay conexión, la app enseña directamente el correo y la contraseña.
+  var googleListo = null;
+  function hayGoogle() {
+    if (!googleListo) googleListo = fetch(URL_BASE + '/auth/v1/settings', { headers: { apikey: CLAVE_PUBLICABLE } })
+      .then(function (r) { return r.ok ? r.json() : {}; })
+      .then(function (j) { return !!(j && j.external && j.external.google); }, function () { return false; });
+    return googleListo;
+  }
+
+  raiz.TurnosBase = { cliente: cliente, llamar: llamar, mensaje: mensaje, limpiarCorreo: limpiarCorreo, hayGoogle: hayGoogle };
 })(this);
