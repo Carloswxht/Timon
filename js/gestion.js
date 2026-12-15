@@ -137,7 +137,7 @@
   // v0.10.2 (Carlos, 14 dic: «quita todo lo que hay arriba de hoy en cada comunidad»): la pestaña Semana abre
   // directamente con hoy en cada comunidad. Lo de antes (título, flechas, días, cifras y «Por cubrir») queda apagado.
   var PUNTO_ROJO_HOY = false; // v0.10.8 (Carlos, 15 dic: «quítale el punto rojo»): apagado, no borrado
-  var HOY_LATERAL = true, hoySel = null; // v0.10.9: barra de comunidades a la derecha
+  var HOY_LATERAL = true, hoySel = null; // v0.10.9: barra de comunidades a la derecha (v0.10.10: gris, cuadrada, abajo)
   var abiertasHoy = {}; // comunidades desplegadas en «Turnos de hoy» (se recuerdan mientras la app está abierta)
   var SEMANA_COMPLETA = !!window.TURNOS_SEMANA_COMPLETA; // apagado; las pruebas lo encienden para probar lo de antes
   function pintarSemana() {
@@ -200,7 +200,7 @@
       var coms = cu.comunidades;
       if (!coms.length) { c.appendChild(h('div', { clase: 'card vacio', texto: 'Sin comunidades.' })); return; }
       if (!hoySel || !porId(coms, hoySel)) hoySel = coms[0].id;
-      var panel = h('div', { clase: 'card hoyl-turnos', 'aria-live': 'polite' });
+      var panel = h('div', { clase: 'hoyl-turnos', 'aria-live': 'polite' });
       var barra = h('div', { clase: 'hoyl-barra', role: 'tablist', 'aria-label': 'Comunidades' });
       function pintarPanel() {
         var com = porId(coms, hoySel), ts = delDia.filter(function (t) { return t.comunidad === com.id; })
@@ -217,9 +217,17 @@
       coms.forEach(function (com) {
         barra.appendChild(h('button', { type: 'button', role: 'tab', 'data-id': String(com.id), texto: com.nombre, onclick: function () { hoySel = com.id; pintarPanel(); } }));
       });
-      c.appendChild(h('div', { clase: 'hoyl' }, panel, barra));
+      var bloque = h('div', { clase: 'hoyl' }, panel, barra);
+      c.appendChild(bloque);
       pintarPanel();
-      var elegido = barra.querySelector('.on'); if (elegido && elegido.scrollIntoView) elegido.scrollIntoView({ block: 'nearest' });
+      // v0.10.10: el bloque llena la pantalla hasta las pestañas de abajo, así la barra queda abajo a la derecha (el pulgar).
+      function ajustarAlto() {
+        if (!bloque.isConnected) { window.removeEventListener('resize', ajustarAlto); return; }
+        var tabs = document.querySelector('.tabs'), abajo = tabs ? tabs.getBoundingClientRect().top : window.innerHeight;
+        bloque.style.height = Math.max(300, Math.floor(abajo - bloque.getBoundingClientRect().top - 12)) + 'px';
+      }
+      ajustarAlto(); window.addEventListener('resize', ajustarAlto);
+      var elegido = barra.querySelector('.on'); if (elegido) barra.scrollTop = Math.max(0, elegido.offsetTop - barra.clientHeight + elegido.offsetHeight);
       return;
     }
     var lst = h('div', { clase: 'card lst' });
