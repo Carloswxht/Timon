@@ -15,7 +15,7 @@ Google Cloud y Supabase son comunes: una sola «clave de acceso» de Google sirv
 Nota: la ventana de Google dice «Ir a dorunbacwnkwdatfscri.supabase.co». Para que diga «autonomialab.es» hace falta un dominio propio para Supabase (de pago): más adelante.
 
 ## 2. En cada app (su sesión)
-- Pantalla de entrar: arriba **«Continuar con Google»** (botón blanco con la «G» de colores; es el texto que pide Google) y debajo **«Entrar con correo y contraseña»**, que abre el formulario de siempre con «He olvidado mi contraseña».
+- Pantalla de entrar: arriba **«Acceder con Google»** (botón blanco con la «G» de colores; es el texto que pide Google) y debajo **«Otro método de ingreso»**, que abre el formulario de siempre con «He olvidado mi contraseña».
 - La app pregunta a Supabase si Google está encendido (`GET <URL>/auth/v1/settings` con la clave publicable → `external.google`). Si no lo está o no hay conexión, enseña el formulario de siempre: se puede publicar antes de configurar Google.
 - `signInWithOAuth({ provider: 'google', options: { redirectTo: <enlace de la empresa>, queryParams: { prompt: 'select_account' } } })`. Con el flujo «implicit» (el que usan hoy las apps, con `detectSessionInUrl: false`), Google vuelve con `#access_token=…&refresh_token=…`: la app los pasa a `auth.setSession` y limpia la dirección; con `#error=…`, un aviso y la entrada.
 - No cambiar `flowType` a `pkce` sin probar antes los correos de contraseña (`verifyOtp` con `token_hash`).

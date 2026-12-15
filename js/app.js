@@ -155,11 +155,13 @@
           bG.disabled = true; errG.hidden = true;
           B.cliente.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: M.conEnlace(location.origin + '/'), queryParams: { prompt: 'select_account' } } })
             .then(function (r) { if (r && r.error) { bG.disabled = false; errG.textContent = B.mensaje(r.error); errG.hidden = false; } });
-        } }, gLogo(), h('span', { texto: 'Continuar con Google' }));
-        var abrir = h('button', { type: 'button', clase: 'enlace', id: 'entrar-con-clave', texto: 'Entrar con correo y contraseña', onclick: function () {
-          abrir.hidden = true; conClave.hidden = false; correo.focus();
+        } }, gLogo(), h('span', { texto: 'Acceder con Google' }));
+        var abrir = h('button', { type: 'button', clase: 'enlace', id: 'entrar-con-clave', texto: 'Otro método de ingreso', onclick: function () {
+          abrir.hidden = true; conClave.hidden = false; demo.hidden = false; correo.focus();
         } });
-        intro.textContent = 'Entre con un toque. Después, la app le recuerda.';
+        // v0.10.25 (Carlos: «no pongas nada más arriba, solamente el logo, el nombre, Acceder con Google y abajo otro método
+        // de ingreso»): sin la frase de debajo del nombre; la demostración, dentro de «Otro método de ingreso».
+        intro.hidden = true; demo.hidden = true;
         zonaGoogle.appendChild(errG); zonaGoogle.appendChild(bG); zonaGoogle.appendChild(abrir);
         zonaGoogle.hidden = false; conClave.hidden = true;
       });
