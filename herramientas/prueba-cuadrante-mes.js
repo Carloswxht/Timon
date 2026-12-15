@@ -173,7 +173,7 @@ const subDe = (h) => { try { return JSON.parse(Buffer.from((h || '').replace(/^B
   await pestana(d, 'semana');
   // v0.10.2: Semana empieza por «Hoy en cada comunidad», sin título, días, cifras ni «Por cubrir».
   { const t = await d.locator('#vista').innerText();
-    res.semanaSolaHoy = t.trim().startsWith('Turnos de hoy') && !/Esta semana|Por cubrir|sin cubrir/.test(t) && !(await d.locator('#vista .dias, #vista .kpis').count()); }
+    res.semanaSolaHoy = /^[A-ZÁÉÍÓÚ ]+\d+ DE [A-Z]+\s+Turnos de hoy/.test(t.trim()) && !/Esta semana|Por cubrir/.test(t) && !(await d.locator('#vista .dias, #vista .kpis').count()); }
   // v0.10.9: barra de comunidades a la derecha; los turnos de la elegida a la izquierda.
   const sinAviso = () => d.evaluate(() => { const a = document.getElementById('aviso'); if (a) a.hidden = true; });
   await sinAviso();
