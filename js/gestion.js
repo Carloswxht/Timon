@@ -137,6 +137,7 @@
   // v0.10.2 (Carlos, 14 dic: «quita todo lo que hay arriba de hoy en cada comunidad»): la pestaña Semana abre
   // directamente con hoy en cada comunidad. Lo de antes (título, flechas, días, cifras y «Por cubrir») queda apagado.
   var PUNTO_ROJO_HOY = false; // v0.10.8 (Carlos, 15 dic: «quítale el punto rojo»): apagado, no borrado
+  var HOY_LATERAL = true, hoySel = null; // v0.10.9: barra de comunidades a la derecha
   var abiertasHoy = {}; // comunidades desplegadas en «Turnos de hoy» (se recuerdan mientras la app está abierta)
   var SEMANA_COMPLETA = !!window.TURNOS_SEMANA_COMPLETA; // apagado; las pruebas lo encienden para probar lo de antes
   function pintarSemana() {
@@ -191,8 +192,37 @@
     var delDia = cu.turnos.filter(function (t) { return t.fecha === diaSel; });
     c.appendChild(h('div', { clase: 'sec' }, h('h2', { texto: !SEMANA_COMPLETA ? 'Turnos de hoy' : (diaSel === hoy ? 'Hoy' : U.mayus(U.diaNombre(diaSel))) + ' en cada comunidad' }),
       SEMANA_COMPLETA ? h('div', { clase: 'ley', 'aria-hidden': 'true' }, h('i', { texto: 'M' }), h('i', { texto: 'T' }), h('i', { texto: 'N' })) : null));
-    var lst = h('div', { clase: 'card lst' });
     var ORD = { manana: 0, tarde: 1, noche: 2 };
+    // v0.10.9 (Carlos, 15 dic: «una barra al lado con las comunidades… que se mueva para arriba y para abajo cuando sean
+    // varias y cuando la toques abras los turnos a la izquierda»): a la derecha, la lista de comunidades (se desliza si
+    // son muchas); a la izquierda, los turnos de hoy de la elegida. Lo plegable de la v0.10.6 queda con HOY_LATERAL = false.
+    if (!SEMANA_COMPLETA && HOY_LATERAL) {
+      var coms = cu.comunidades;
+      if (!coms.length) { c.appendChild(h('div', { clase: 'card vacio', texto: 'Sin comunidades.' })); return; }
+      if (!hoySel || !porId(coms, hoySel)) hoySel = coms[0].id;
+      var panel = h('div', { clase: 'card hoyl-turnos', 'aria-live': 'polite' });
+      var barra = h('div', { clase: 'hoyl-barra', role: 'tablist', 'aria-label': 'Comunidades' });
+      function pintarPanel() {
+        var com = porId(coms, hoySel), ts = delDia.filter(function (t) { return t.comunidad === com.id; })
+          .sort(function (x, y) { return (ORD[x.franja] - ORD[y.franja]) || CU.ordenHora(x.desde) - CU.ordenHora(y.desde); });
+        panel.innerHTML = '';
+        panel.appendChild(h('h3', { texto: com.nombre }));
+        if (!ts.length) panel.appendChild(h('p', { clase: 'hoyl-n', texto: 'Hoy no hay turnos.' }));
+        ts.forEach(function (t) {
+          var p = t.trabajador ? porId(cu.trabajadores, t.trabajador) : null;
+          panel.appendChild(h('div', { clase: 'hoyl-t' + (p ? '' : ' x') }, h('em', { texto: horasT(t) }), h('strong', { texto: p ? p.nombre : 'Sin cubrir' })));
+        });
+        Array.prototype.forEach.call(barra.children, function (b) { var on = b.dataset.id === String(hoySel); b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); });
+      }
+      coms.forEach(function (com) {
+        barra.appendChild(h('button', { type: 'button', role: 'tab', 'data-id': String(com.id), texto: com.nombre, onclick: function () { hoySel = com.id; pintarPanel(); } }));
+      });
+      c.appendChild(h('div', { clase: 'hoyl' }, panel, barra));
+      pintarPanel();
+      var elegido = barra.querySelector('.on'); if (elegido && elegido.scrollIntoView) elegido.scrollIntoView({ block: 'nearest' });
+      return;
+    }
+    var lst = h('div', { clase: 'card lst' });
     cu.comunidades.forEach(function (com) {
       var ts = delDia.filter(function (t) { return t.comunidad === com.id; });
       // v0.10.4 (Carlos, 14 dic: «quita M T N y los círculos con las iniciales»): una línea por turno, hora y nombre entero.
