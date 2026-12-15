@@ -157,8 +157,7 @@ Las bases comunes están en `PLATAFORMA.md` (copia tal cual de la maestra de `Ca
 - Primer producto que usa la API de Claude con datos personales: la regla común podría ser «la clave de la API de IA solo como secreto de Supabase; a la IA, los datos mínimos del negocio que pregunta».
 
 ## Dónde lo dejamos (15 dic 2026)
-- **En rama, esperando «fusiona»: v0.10.18–19** (encargado sin micrófono; después de mañana, solo el nombre de la comunidad).
-- **Publicado y comprobado: v0.10.17** (PR #32: cabecera «Turnos», «Hoy en <comunidad>», calendario encima de la barra).
+- **Publicado y comprobado en la web: v0.10.19** (PR #33 fusionado; `index.html` con v0.10.19, `js/app.js` con `ENCARGADO_VOZ = false` y `js/encargado.js` con el título nuevo, status 200): el encargado sin micrófono y, después de mañana, solo el nombre de la comunidad. Antes, v0.10.17 (PR #32).
 - Carlos (15 dic): la pantalla de turnos es **la única pantalla del encargado**, cuanto más básica mejor. Ideas propuestas sin respuesta: «Ahora» en el turno en curso, volver solo a «Hoy».
 - **Publicado y comprobado en la web: v0.10.15** (PR #31 fusionado; `index.html` con v0.10.15, `js/encargado.js` y la barra a la derecha, status 200). El encargado abre en sus turnos (Calendario · Mañana · Hoy abajo a la derecha, micrófono arriba). PR #32 (solo notas) sin fusionar: lo sustituye este.
 - Antes: v0.10.11 (PR #28 fusionado; `index.html` con v0.10.11 y `css/turnos.css` con `hoyl-cab`, status 200). Base sin cambios desde la v0.10 (14 dic). Bases (`PLATAFORMA.md`) en la v20, igual que la maestra (comprobado el 15 dic).
