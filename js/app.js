@@ -6,7 +6,7 @@
 (function () {
   'use strict';
 
-  var VERSION = '0.10.13';
+  var VERSION = '0.10.14';
   var PRODUCTO = 'Turnos';
   var B = window.TurnosBase, CU = window.TurnosCuadrante, M = window.TurnosMarca, U = window.TurnosUI;
   var h = U.h, ic = U.ic;
@@ -50,7 +50,7 @@
     $('quien').textContent = subtitulo || '';
     var a = $('yo');
     a.hidden = !conAvatar;
-    // v0.10.13: pastilla de la cuenta (silueta de persona en un círculo blanco + flecha) sobre la banda del color de la empresa.
+    // v0.10.14: pastilla de la cuenta (silueta de persona en un círculo blanco + flecha) sobre la banda del color de la empresa.
     if (conAvatar) { a.innerHTML = ''; a.classList.remove('solo-ico'); a.appendChild(h('span', { clase: 'ini' }, ic('user', 20))); /* la silueta de siempre del perfil (Carlos, 15 dic), no la inicial */ a.appendChild(ic('abajo', 18)); a.setAttribute('aria-label', 'Su cuenta'); }
     colorBarra(true);
   }
@@ -65,6 +65,7 @@
     document.body.classList.remove('con-tabs');
     preguntarSec.hidden = true; vista.hidden = false; vista.className = 'vista';
     $('ver-todos').hidden = true;
+    $('hablar').hidden = true; window.TurnosEncargado.ocultar();
     U.cerrarHoja();
   }
 
@@ -188,6 +189,7 @@
       $('yo').hidden = true;   // el encargado no tiene menús (nada que se pueda romper)
       if (modo === 'ejemplo') { $('yo').hidden = false; $('yo').textContent = ''; $('yo').classList.add('solo-ico'); $('yo').appendChild(ic('salir', 20)); $('yo').setAttribute('aria-label', 'Salir de la demostración'); }
       $('ver-todos').hidden = false;   // el encargado ve todos los turnos de un vistazo
+      if (ENCARGADO_TURNOS) { $('ver-todos').querySelector('span').textContent = 'Ver los turnos'; return turnosEncargado(); }
       Voz.mostrar('¿Qué necesita saber?');
       return;
     }
@@ -488,9 +490,51 @@
     return { mostrar: mostrar, ocultar: ocultar, callar: callar, parar: parar, leerCuadrante: leerCuadrante };
   })();
 
+  // ---------- primera pantalla del encargado (v0.10.14) ----------
+  // Carlos, 15 dic: «Esta va a ser la primera pantalla del encargado… hoy…, mañana y escoger fecha». Con
+  // ENCARGADO_TURNOS = false vuelve lo de antes (la voz primero y «Ver todos los turnos»). La voz sigue a un toque:
+  // el micrófono verde de arriba a la derecha; desde la voz, «Ver los turnos» vuelve aquí.
+  var ENCARGADO_TURNOS = true;
+  var DIAS_ENCARGADO = 90;   // de hoy en adelante (la base da 93 días de una vez)
+  var cuadranteEnc = null;
+  function leerAdelante() {
+    var hoy = U.hoy(), hasta = CU.sumar(hoy, DIAS_ENCARGADO);
+    if (modo === 'ejemplo') return Promise.resolve(window.TurnosDatos.crearCuadranteEjemplo(new Date()));
+    return Promise.race([B.llamar('datos_turnos', { p_desde: hoy, p_hasta: hasta }),
+      new Promise(function (_, mal) { setTimeout(function () { mal(new Error('Failed: plazo')); }, 8000); })]).then(function (d) {
+      if (d.marca) ponerMarca(d.marca, true);
+      cuadranteEnc = CU.construir(d, hoy, hasta);
+      return cuadranteEnc;
+    }, function (e) {
+      if (/SESION_CADUCADA|CUENTA_DESACTIVADA|SIN_ROL|SIN_PERMISO/.test(e.message || '')) { pantallaEntrar(B.mensaje(e)); return 'fuera'; }
+      return cuadranteEnc;   // sin conexión: lo último que se leyó
+    });
+  }
+  function turnosEncargado() {
+    Voz.callar(); Voz.ocultar();
+    vista.hidden = false; vista.innerHTML = '';
+    vista.appendChild(h('p', { clase: 'cargando', texto: 'Cargando los turnos…' }));
+    $('hablar').hidden = false;
+    window.scrollTo(0, 0);
+    leerAdelante().then(function (c) {
+      if (c === 'fuera' || rol !== 'voz' || preguntarSec.hidden === false) return;
+      if (!c) { vista.innerHTML = ''; vista.appendChild(h('div', { clase: 'cuerpo' }, h('div', { clase: 'card vacio' }, 'Ahora no puedo leer el cuadrante. Compruebe que el móvil tiene internet.'),
+        h('button', { type: 'button', clase: 'todos-volver', onclick: turnosEncargado }, 'Volver a intentarlo'))); return; }
+      window.TurnosEncargado.pintar(vista, c);
+    });
+  }
+  $('hablar').addEventListener('click', function () {
+    if (rol !== 'voz') return;
+    window.TurnosEncargado.ocultar(); $('hablar').hidden = true;
+    vista.innerHTML = '';
+    Voz.mostrar('¿Qué necesita saber?');
+    window.scrollTo(0, 0);
+  });
+
   // ---------- «Todos los turnos» (encargado): un día cada vez, por comunidad ----------
   function volverAPreguntar() { if (rol === 'voz') { vista.innerHTML = ''; Voz.mostrar(); window.scrollTo(0, 0); } }
   $('ver-todos').addEventListener('click', function () {
+    if (ENCARGADO_TURNOS) return turnosEncargado();
     Voz.ocultar();
     vista.innerHTML = '';
     vista.appendChild(h('p', { clase: 'cargando', texto: 'Cargando los turnos…' }));

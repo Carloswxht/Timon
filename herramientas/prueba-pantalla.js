@@ -27,6 +27,8 @@ const VOZ_SIMULADA = () => {
     const p = await ctx.newPage();
     p.on('pageerror', e => errores.push(e.message)); p.on('console', m => m.type() === 'error' && errores.push(m.text()));
     await p.goto('http://localhost:8765/' + (ruta == null ? '?ejemplo' : ruta)); await p.waitForTimeout(400);
+    // v0.10.14: el encargado (y la demostración) abre en sus turnos; la voz está en el micrófono de arriba.
+    if (await p.locator('#hablar').isVisible()) { await p.waitForTimeout(300); await p.click('#hablar'); await p.waitForTimeout(400); }
     return p;
   }
   const HORA = new Date(2026, 11, 12, 10, 30).getTime();
