@@ -598,3 +598,13 @@ body.con-dias .cuerpo { padding-bottom: calc(100px + env(safe-area-inset-bottom)
 .enc-dias button:active { transform: scale(.9); }
 .enc-dias button:active i { background: var(--marca-s); border-color: var(--marca); color: var(--marca); box-shadow: none; }
 body.con-dias .cuerpo { padding-bottom: calc(116px + env(safe-area-inset-bottom)); }
+
+/* v0.10.25 · entrar con Google con un toque; la contraseña, como opción debajo. */
+.zona-google { margin-top: 28px; }
+.btn-google { width: 100%; min-height: 60px; display: flex; align-items: center; justify-content: center; gap: 12px; background: #fff;
+  border: 1px solid #D0D4DA; border-radius: 16px; font-size: 19px; font-weight: 600; color: #1F2329;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, .06); transition: transform .12s ease, background-color .15s ease; }
+.btn-google:active { transform: scale(.97); background: #F3F4F6; }
+.btn-google:disabled { opacity: .6; }
+.btn-google .g { display: flex; }
+.zona-google .enlace { margin-top: 22px; }

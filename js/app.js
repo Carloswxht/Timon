@@ -6,7 +6,7 @@
 (function () {
   'use strict';
 
-  var VERSION = '0.10.24';
+  var VERSION = '0.10.25';
   var PRODUCTO = 'Turnos';
   var B = window.TurnosBase, CU = window.TurnosCuadrante, M = window.TurnosMarca, U = window.TurnosUI;
   var h = U.h, ic = U.ic;
@@ -81,6 +81,23 @@
   }
 
   // ---------- entrar (una sola vez: luego la app le recuerda) ----------
+  var ENTRAR_GOOGLE = true;   // v0.10.25: «Continuar con Google» arriba y la contraseña como opción (en false, como antes)
+  // La «G» de Google en sus colores (logotipo oficial, sin cambiarlo).
+  var G_LOGO = '<svg viewBox="0 0 48 48" width="24" height="24" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>';
+
+  function gLogo() { var e = document.createElement('span'); e.className = 'g'; e.innerHTML = G_LOGO; return e; }
+
+  // Vuelta de Google: la sesión llega en la dirección (#access_token=…) o un error (#error=…).
+  function vueltaDeGoogle() {
+    var hs = new URLSearchParams((location.hash || '').replace(/^#/, ''));
+    if (!hs.get('access_token') && !hs.get('error') && !hs.get('error_description')) return Promise.resolve(false);
+    history.replaceState(null, '', M.conEnlace(location.pathname));
+    if (!hs.get('access_token')) { pantallaEntrar('No se pudo entrar con Google. Vuelva a intentarlo o entre con su correo y contraseña.'); return Promise.resolve(true); }
+    return B.cliente.auth.setSession({ access_token: hs.get('access_token'), refresh_token: hs.get('refresh_token') || '' }).then(function (r) {
+      if (r.error) { pantallaEntrar('No se pudo entrar con Google. Vuelva a intentarlo.'); return true; }
+      iniciar(); return true;
+    });
+  }
   function pantallaEntrar(motivo) {
     Voz.callar(); Voz.parar();
     yo = null; rol = null; vistaComo = null; yoReal = null;
@@ -118,12 +135,34 @@
         });
       } });
       var demo = h('button', { type: 'button', clase: 'enlace gris', id: 'ver-ejemplo', texto: 'Ver una demostración', onclick: function () { empezar('ejemplo', 'voz'); } });
+      // v0.10.25 (Carlos, 15 dic: «la entrada con Gmail, con un solo toque, y la contraseña una opción abajo»):
+      // arriba «Continuar con Google»; debajo, «Entrar con correo y contraseña» abre el formulario de siempre.
+      // Solo si Google está encendido en Supabase (si no, el formulario como antes). ENTRAR_GOOGLE = false lo apaga.
+      var conClave = h('div', { clase: 'con-clave' }, f, olvido);
+      var intro = h('p', { clase: 'intro', texto: 'Entre una sola vez. Después, la app le recuerda.' });
+      var zonaGoogle = h('div', { clase: 'zona-google', hidden: true });
       vista.innerHTML = '';
       vista.appendChild(h('div', { clase: 'entrar' },
-        logo, h('h1', { texto: m.nombre || PRODUCTO }),
-        h('p', { clase: 'intro', texto: 'Entre una sola vez. Después, la app le recuerda.' }),
-        f, olvido, demo,
+        logo, h('h1', { texto: m.nombre || PRODUCTO }), intro,
+        zonaGoogle, conClave, demo,
         h('p', { clase: 'pie-entrar', texto: PRODUCTO + ' de autonomIA Lab · v' + VERSION })));
+      if (!ENTRAR_GOOGLE || !B.hayGoogle) return;
+      B.hayGoogle().then(function (si) {
+        if (!si) return;
+        var errG = h('p', { clase: 'error', role: 'alert', hidden: !motivo, texto: motivo || '' });
+        err.hidden = true;
+        var bG = h('button', { type: 'button', clase: 'btn-google', id: 'entrar-google', onclick: function () {
+          bG.disabled = true; errG.hidden = true;
+          B.cliente.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: M.conEnlace(location.origin + '/'), queryParams: { prompt: 'select_account' } } })
+            .then(function (r) { if (r && r.error) { bG.disabled = false; errG.textContent = B.mensaje(r.error); errG.hidden = false; } });
+        } }, gLogo(), h('span', { texto: 'Continuar con Google' }));
+        var abrir = h('button', { type: 'button', clase: 'enlace', id: 'entrar-con-clave', texto: 'Entrar con correo y contraseña', onclick: function () {
+          abrir.hidden = true; conClave.hidden = false; correo.focus();
+        } });
+        intro.textContent = 'Entre con un toque. Después, la app le recuerda.';
+        zonaGoogle.appendChild(errG); zonaGoogle.appendChild(bG); zonaGoogle.appendChild(abrir);
+        zonaGoogle.hidden = false; conClave.hidden = true;
+      });
     });
   }
 
@@ -170,7 +209,7 @@
     B.cliente.auth.getSession().then(function (s) {
       if (!s.data.session) return pantallaEntrar();
       return B.llamar('yo_turnos').then(function (y) {
-        if (!y || y.otra_cuenta) { M.olvidar(); marcaProducto(); return B.cliente.auth.signOut().then(function () { pantallaEntrar('Esta cuenta no es de esta app.'); }); }
+        if (!y || y.otra_cuenta) { M.olvidar(); marcaProducto(); return B.cliente.auth.signOut().then(function () { pantallaEntrar(y ? 'Esta cuenta no es de esta app.' : 'Este correo no tiene acceso a la app. Pida a su empresa que le dé acceso con este mismo correo.'); }); }
         yo = y;
         marcaDeCuenta = true; ponerMarca(yo.marca, true);
         if (!yo.activo) return pantallaEntrar(B.mensaje('CUENTA_DESACTIVADA'));
@@ -591,7 +630,7 @@
   });
 
   // ---------- empezar ----------
-  enlaceDeCorreo().then(function (era) { if (!era) iniciar(); });
+  (B ? vueltaDeGoogle() : Promise.resolve(false)).then(function (g) { if (!g) enlaceDeCorreo().then(function (era) { if (!era) iniciar(); }); });
 
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
     navigator.serviceWorker.register('sw.js').catch(function () { /* sin conexión no pasa nada */ });
