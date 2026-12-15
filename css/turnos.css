@@ -608,3 +608,6 @@ body.con-dias .cuerpo { padding-bottom: calc(116px + env(safe-area-inset-bottom)
 .btn-google:disabled { opacity: .6; }
 .btn-google .g { display: flex; }
 .zona-google .enlace { margin-top: 22px; }
+/* v0.10.25 (Carlos: «el nombre de la aplicación y el logo también centrado»). */
+.entrar .lg { margin-left: auto; margin-right: auto; }
+.entrar h1, .entrar p.intro { text-align: center; }
