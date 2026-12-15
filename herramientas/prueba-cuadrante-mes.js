@@ -203,9 +203,9 @@ const subDe = (h) => { try { return JSON.parse(Buffer.from((h || '').replace(/^B
   res.encHoy = (await d.locator('.hoyl-turnos').innerText()).replace(/\n+/g, ' | ');
   await d.screenshot({ path: CAP + '/m13-encargado-hoy.png' });
   await d.click('#enc-dias button >> nth=0'); await d.waitForTimeout(300);
-  res.encFechas = (await d.locator('.enc-fechas').innerText()).replace(/\n+/g, ' | ').slice(0, 220);
+  res.encFechas = (await d.locator('.enc-cal-caja').innerText()).replace(/\n+/g, ' | ').slice(0, 220);
   await d.screenshot({ path: CAP + '/m14-encargado-fechas.png' });
-  await d.click('.enc-fechas button:has-text("Martes 22")'); await d.waitForTimeout(300);
+  await d.click('.enc-rej button[aria-label^="Martes 22"]'); await d.waitForTimeout(300);
   res.encDia22 = { titulo: await d.locator('.hoyl-cab h2').innerText(), panel: (await d.locator('.hoyl-turnos').innerText()).replace(/\n+/g, ' | '), boton: await d.locator('#enc-dias button >> nth=0').innerText() };
   await d.screenshot({ path: CAP + '/m15-encargado-dia.png' });
   await d.click('#hablar'); await d.waitForTimeout(400);
