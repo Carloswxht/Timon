@@ -136,6 +136,7 @@
   // =====================================================================
   // v0.10.2 (Carlos, 14 dic: «quita todo lo que hay arriba de hoy en cada comunidad»): la pestaña Semana abre
   // directamente con hoy en cada comunidad. Lo de antes (título, flechas, días, cifras y «Por cubrir») queda apagado.
+  var abiertasHoy = {}; // comunidades desplegadas en «Turnos de hoy» (se recuerdan mientras la app está abierta)
   var SEMANA_COMPLETA = !!window.TURNOS_SEMANA_COMPLETA; // apagado; las pruebas lo encienden para probar lo de antes
   function pintarSemana() {
     if (!SEMANA_COMPLETA) { lunes = lunesDe(U.hoy()); diaSel = U.hoy(); }
@@ -201,8 +202,14 @@
             return h('span', { clase: 'hoyt' + (p ? '' : ' x') }, h('em', { texto: horasT(t) }), h('strong', { texto: p ? p.nombre : 'Sin cubrir' }));
           });
         if (!lineas.length) lineas = [h('span', { clase: 'hoyt n', texto: 'Hoy no hay turnos' })];
-        lst.appendChild(h('button', { type: 'button', clase: 'f hoyc', onclick: function () { detalleDia(com, ts, cu); } },
-          h('div', { clase: 't' }, h('b', { texto: com.nombre }), lineas)));
+        // v0.10.6 (Carlos, 15 dic: «solamente el nombre de la comunidad y que al dar clic se desplieguen los turnos»).
+        var abierta = !!abiertasHoy[com.id];
+        var det = h('div', { clase: 'hoyd', hidden: abierta ? null : true }, lineas);
+        var fila = h('button', { type: 'button', clase: 'f hoyc' + (abierta ? ' abierta' : ''), 'aria-expanded': String(abierta), onclick: function () {
+          abierta = !abierta; abiertasHoy[com.id] = abierta;
+          det.hidden = !abierta; fila.classList.toggle('abierta', abierta); fila.setAttribute('aria-expanded', String(abierta));
+        } }, h('div', { clase: 't' }, h('b', {}, com.nombre, ts.some(function (t) { return !t.trabajador; }) ? h('i', { clase: 'punto-mal', title: 'Hay turnos sin cubrir', 'aria-label': 'Hay turnos sin cubrir' }) : null)), h('span', { clase: 'flecha', 'aria-hidden': 'true' }, ic('der', 20)));
+        lst.appendChild(h('div', { clase: 'hoyg' }, fila, det));
         return;
       }
       var circulos = FRANJAS.map(function (fr) {
