@@ -12,6 +12,8 @@ Google Cloud y Supabase son comunes: una sola «clave de acceso» de Google sirv
 4. Supabase → Authentication → Sign In / Providers → **Google** → encender, pegar el ID de cliente y el secreto → Save. **El secreto lo pega Carlos: nunca en un repositorio, ni en el chat.**
 5. Las Redirect URLs de Supabase ya admiten cada subdominio (`https://<subdominio>/**`): no hace falta nada más.
 
+Hecho el 15 dic: proyecto «autonomIA Lab» con página principal `https://autonomialab.es`, privacidad `https://autonomialab.es/privacidad/`, condiciones `https://autonomialab.es/aviso-legal/` y dominios autorizados `autonomialab.es` y el de Supabase; sin logo (con logo Google pide verificar la app). **Pendiente desde `autonomialab`:** que la privacidad de autonomialab.es diga que se puede entrar con Google y qué datos se reciben (nombre y correo).
+
 Nota: la ventana de Google dice «Ir a dorunbacwnkwdatfscri.supabase.co». Para que diga «autonomialab.es» hace falta un dominio propio para Supabase (de pago): más adelante.
 
 ## 2. En cada app (su sesión)
