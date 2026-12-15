@@ -174,7 +174,11 @@ const subDe = (h) => { try { return JSON.parse(Buffer.from((h || '').replace(/^B
   // v0.10.2: Semana empieza por «Hoy en cada comunidad», sin título, días, cifras ni «Por cubrir».
   { const t = await d.locator('#vista').innerText();
     res.semanaSolaHoy = t.trim().startsWith('Turnos de hoy') && !/Esta semana|Por cubrir|sin cubrir/.test(t) && !(await d.locator('#vista .dias, #vista .kpis').count()); }
+  res.hoyCerrado = !(await d.locator('.hoyd:visible').count()) && (await d.locator('.hoyc').count()) > 0;
   await d.screenshot({ path: CAP + '/m10-semana.png' });
+  await d.locator('.hoyc').first().click(); await d.waitForTimeout(150);
+  res.hoyAbierto = (await d.locator('.hoyd:visible').count()) === 1 ? (await d.locator('.hoyd:visible').innerText()).replace(/\n+/g, ' | ') : 'NO';
+  await d.screenshot({ path: CAP + '/m10b-semana-abierta.png' });
   // Encargado (Ver como): preguntar por voz y «Todos los turnos».
   await d.click('#yo'); await d.waitForTimeout(200); await d.click('#hoja [data-m="vercomo"]'); await d.waitForTimeout(200);
   await d.click('#hoja [data-vista="encargado"]'); await d.waitForTimeout(800);
