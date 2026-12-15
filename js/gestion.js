@@ -208,7 +208,7 @@
         var fila = h('button', { type: 'button', clase: 'f hoyc' + (abierta ? ' abierta' : ''), 'aria-expanded': String(abierta), onclick: function () {
           abierta = !abierta; abiertasHoy[com.id] = abierta;
           det.hidden = !abierta; fila.classList.toggle('abierta', abierta); fila.setAttribute('aria-expanded', String(abierta));
-        } }, h('div', { clase: 't' }, h('b', { texto: com.nombre })), h('span', { clase: 'flecha', 'aria-hidden': 'true' }, ic('der', 20)));
+        } }, h('div', { clase: 't' }, h('b', {}, com.nombre, ts.some(function (t) { return !t.trabajador; }) ? h('i', { clase: 'punto-mal', title: 'Hay turnos sin cubrir', 'aria-label': 'Hay turnos sin cubrir' }) : null)), h('span', { clase: 'flecha', 'aria-hidden': 'true' }, ic('der', 20)));
         lst.appendChild(h('div', { clase: 'hoyg' }, fila, det));
         return;
       }

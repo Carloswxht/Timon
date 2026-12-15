@@ -221,6 +221,7 @@ svg.ico { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: rou
 .hoyg + .hoyg { border-top: 1px solid var(--linea2); }
 .lst .hoyg > .f { border-top: 0; }
 .hoyc { width: 100%; }
+.hoyc .punto-mal { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--mal); margin-left: 9px; vertical-align: 2px; }
 .hoyc .flecha { color: var(--gris); display: flex; transition: transform .18s; }
 .hoyc.abierta .flecha { transform: rotate(90deg); }
 .hoyd { padding: 0 0 12px; }
