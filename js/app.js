@@ -6,7 +6,7 @@
 (function () {
   'use strict';
 
-  var VERSION = '0.10.21';
+  var VERSION = '0.10.22';
   var PRODUCTO = 'Turnos';
   var B = window.TurnosBase, CU = window.TurnosCuadrante, M = window.TurnosMarca, U = window.TurnosUI;
   var h = U.h, ic = U.ic;
@@ -198,7 +198,9 @@
     if (rol === 'voz') {
       cabecera(modo === 'ejemplo' ? 'Demostración' : yo.nombre + ' · ' + (yo.rol || 'Encargado'), modo !== 'ejemplo');
       $('yo').hidden = true;   // el encargado no tiene menús (nada que se pueda romper)
-      if (modo === 'ejemplo') { $('yo').hidden = false; $('yo').textContent = ''; $('yo').classList.add('solo-ico'); $('yo').appendChild(ic('salir', 20)); $('yo').setAttribute('aria-label', 'Salir de la demostración'); }
+      // v0.10.22 (Carlos, 15 dic: «dónde está el botón de cerrar… que pregunte antes de salir»): el encargado tiene arriba a la
+      // derecha el botón de salir (antes solo en la demostración), y siempre pregunta antes.
+      if (modo === 'ejemplo' || (ENCARGADO_SALIR && !vistaComo)) { $('yo').hidden = false; $('yo').textContent = ''; $('yo').classList.add('solo-ico'); $('yo').appendChild(ic('salir', 20)); $('yo').setAttribute('aria-label', modo === 'ejemplo' ? 'Salir de la demostración' : 'Salir'); }
       $('ver-todos').hidden = false;   // el encargado ve todos los turnos de un vistazo
       if (ENCARGADO_TURNOS) { $('ver-todos').querySelector('span').textContent = 'Ver los turnos'; return turnosEncargado(); }
       Voz.mostrar('¿Qué necesita saber?');
@@ -249,8 +251,18 @@
     });
   }
 
+  // v0.10.22: antes de salir, una hoja con la pregunta y dos botones grandes («No, seguir aquí» primero).
+  var ENCARGADO_SALIR = false;   // Carlos, 15 dic: «no lo añadas al encargado» (en true, el encargado tendría el botón de salir)
+  function preguntarSalir(alSalir, demo) {
+    var caja = h('div', { clase: 'salir-preg' },
+      h('p', { texto: demo ? 'Volverá a la pantalla de entrar.' : 'Para volver a entrar necesitará su correo y su contraseña.' }),
+      h('button', { type: 'button', clase: 'btn', id: 'salir-no', onclick: function () { U.cerrarHoja(); } }, 'No, seguir aquí'),
+      h('button', { type: 'button', clase: 'btn peligro', id: 'salir-si', onclick: function () { U.cerrarHoja(); alSalir(); } }, ic('salir', 20), 'Sí, salir'));
+    U.abrirHoja(demo ? '¿Salir de la demostración?' : '¿Quiere salir?', caja);
+  }
   $('yo').addEventListener('click', function () {
-    if (modo === 'ejemplo') { location.href = M.conEnlace(location.pathname); return; }
+    if (modo === 'ejemplo') { preguntarSalir(function () { location.href = M.conEnlace(location.pathname); }, true); return; }
+    if (rol === 'voz' && ENCARGADO_SALIR) { preguntarSalir(salir); return; }
     if (rol === 'gestion') window.TurnosGestion.menu();
   });
 

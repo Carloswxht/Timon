@@ -576,3 +576,7 @@ body.con-dias .cuerpo { padding-bottom: calc(100px + env(safe-area-inset-bottom)
 .enc-rej button { transition: transform .12s ease, background-color .15s ease; }
 .enc-rej button:active { transform: scale(.92); background: var(--marca-s); }
 @media (prefers-reduced-motion: reduce) { .enc-dias .volver i { animation: none; } }
+
+/* v0.10.22 · antes de salir: la pregunta y dos botones grandes. */
+.salir-preg p { font-size: 18px; line-height: 1.4; color: #4B5260; margin: 6px 0 18px; }
+.salir-preg .btn { width: 100%; min-height: 58px; font-size: 19px; border-radius: 14px; margin-bottom: 10px; }
