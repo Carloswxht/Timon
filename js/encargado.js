@@ -33,10 +33,11 @@
     var dias = document.getElementById('enc-dias');
     dias.innerHTML = '';
     dias.hidden = false;
-    // v0.10.15 (Carlos, 15 dic: «más profesional… iconos a cada uno… la más premium»): barra oscura flotante,
-    // cada botón con su icono encima del nombre; el elegido, en blanco.
+    // v0.10.15 (Carlos, 15 dic: «me gusta más así, como estaba inicialmente… las letras más pequeñas… icono a cada uno…
+    // todo alineado a la derecha»): como las pestañas del dueño (barra blanca, icono con su pastilla y el nombre
+    // pequeño debajo), con los tres botones juntos a la derecha.
     function boton(txt, on, fn, icono) {
-      return h('button', { type: 'button', clase: on ? 'on' : '', 'aria-pressed': String(on), onclick: fn }, ic(icono, 24), h('span', { texto: txt }));
+      return h('button', { type: 'button', clase: on ? 'on' : '', 'aria-pressed': String(on), onclick: fn }, h('i', {}, ic(icono, 23)), h('span', { texto: txt }));
     }
     // Carlos, 15 dic: «Hoy es a la derecha, mañana, luego… y luego escoger fecha» (de derecha a izquierda);
     // el de escoger fecha se llama «Calendario».

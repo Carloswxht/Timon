@@ -491,20 +491,20 @@ body.sin-scroll { overflow: hidden; }
 .hablar { width: 46px; height: 46px; border-radius: 50%; background: var(--verde); color: #fff; flex: none; display: flex; align-items: center;
   justify-content: center; box-shadow: 0 0 0 3px rgba(255, 255, 255, .9), 0 2px 8px rgba(0, 0, 0, .18); }
 .hablar:active { transform: scale(.96); }
-/* Abajo: Calendario · Mañana · Hoy. v0.10.15 (Carlos: «la más premium»): una barra oscura flotante y ovalada, separada de
-   los bordes, con sombra suave; cada botón con su icono encima del nombre; el elegido, una pastilla blanca. */
-.enc-dias { position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 20; max-width: 536px; margin: 0 auto;
-  display: flex; gap: 4px; padding: 6px; border-radius: 26px; background: #12161E;
-  box-shadow: 0 12px 32px rgba(11, 18, 32, .28), 0 2px 6px rgba(11, 18, 32, .18), inset 0 1px 0 rgba(255, 255, 255, .06); }
-.enc-dias button { flex: 1; min-width: 0; height: 66px; border-radius: 20px; color: rgba(255, 255, 255, .66); display: flex; flex-direction: column;
-  align-items: center; justify-content: center; gap: 5px; font-size: 15.5px; font-weight: 600; letter-spacing: -.005em; white-space: nowrap;
-  transition: background .18s ease, color .18s ease; }
-.enc-dias button svg { stroke-width: 1.8; }
-.enc-dias button.on { background: #fff; color: var(--tinta); box-shadow: 0 1px 3px rgba(0, 0, 0, .25); }
-.enc-dias button.on svg { color: var(--marca); stroke-width: 2.1; }
-.enc-dias button:active { transform: scale(.97); }
+/* Abajo: Calendario · Mañana · Hoy. v0.10.15 (Carlos: «como estaba inicialmente», con letra pequeña, icono en cada uno y
+   todo a la derecha): el mismo aspecto que las pestañas del dueño, con los tres botones juntos a la derecha. */
+.enc-dias { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; background: rgba(255, 255, 255, .97); border-top: 1px solid var(--linea);
+  display: flex; justify-content: flex-end; padding: 8px 6px calc(10px + env(safe-area-inset-bottom)); max-width: 560px; margin: 0 auto;
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+.enc-dias button { flex: 0 0 22%; display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 500;
+  color: #6B7280; min-width: 0; white-space: nowrap; }
+.enc-dias i { width: 52px; height: 30px; border-radius: 999px; display: flex; align-items: center; justify-content: center; }
+.enc-dias svg { width: 23px; height: 23px; stroke-width: 1.8; }
+.enc-dias .on { color: var(--marca); font-weight: 700; }
+.enc-dias .on i { background: var(--marca-s); }
+.enc-dias .on svg { stroke-width: 2.2; }
 .enc-dias button span { overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
-body.con-dias .cuerpo { padding-bottom: calc(104px + env(safe-area-inset-bottom)); }
+body.con-dias .cuerpo { padding-bottom: calc(100px + env(safe-area-inset-bottom)); }
 /* La hoja de «Elegir fecha»: los días con turnos, por meses. */
 .enc-fechas { margin-top: 10px; padding-bottom: env(safe-area-inset-bottom); }
 .enc-mes { font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #8A919C; padding: 16px 2px 6px; }
