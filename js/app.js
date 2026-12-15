@@ -6,7 +6,7 @@
 (function () {
   'use strict';
 
-  var VERSION = '0.10.19';
+  var VERSION = '0.10.20';
   var PRODUCTO = 'Turnos';
   var B = window.TurnosBase, CU = window.TurnosCuadrante, M = window.TurnosMarca, U = window.TurnosUI;
   var h = U.h, ic = U.ic;
@@ -506,7 +506,7 @@
   // ENCARGADO_TURNOS = false vuelve lo de antes (la voz primero y «Ver todos los turnos»). La voz sigue a un toque:
   // el micrófono verde de arriba a la derecha; desde la voz, «Ver los turnos» vuelve aquí.
   var ENCARGADO_TURNOS = true;
-  // v0.10.19 (Carlos, 15 dic: «quita el micrófono del encargado por el momento»; «esa es la única pantalla que tiene el
+  // v0.10.20 (Carlos, 15 dic: «quita el micrófono del encargado por el momento»; «esa es la única pantalla que tiene el
   // encargado… entre más básico, mejor»): sin el micrófono de arriba, el encargado solo tiene su pantalla de turnos.
   // En true vuelve el micrófono (la voz no se borra); las pruebas lo encienden con window.TURNOS_VOZ_ENCARGADO.
   var ENCARGADO_VOZ = false;
