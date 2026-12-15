@@ -6,7 +6,7 @@
 (function () {
   'use strict';
 
-  var VERSION = '0.10.17';
+  var VERSION = '0.10.18';
   var PRODUCTO = 'Turnos';
   var B = window.TurnosBase, CU = window.TurnosCuadrante, M = window.TurnosMarca, U = window.TurnosUI;
   var h = U.h, ic = U.ic;
@@ -506,6 +506,11 @@
   // ENCARGADO_TURNOS = false vuelve lo de antes (la voz primero y «Ver todos los turnos»). La voz sigue a un toque:
   // el micrófono verde de arriba a la derecha; desde la voz, «Ver los turnos» vuelve aquí.
   var ENCARGADO_TURNOS = true;
+  // v0.10.18 (Carlos, 15 dic: «quita el micrófono del encargado por el momento»; «esa es la única pantalla que tiene el
+  // encargado… entre más básico, mejor»): sin el micrófono de arriba, el encargado solo tiene su pantalla de turnos.
+  // En true vuelve el micrófono (la voz no se borra); las pruebas lo encienden con window.TURNOS_VOZ_ENCARGADO.
+  var ENCARGADO_VOZ = false;
+  function vozEncargado() { return ENCARGADO_VOZ || !!window.TURNOS_VOZ_ENCARGADO; }
   var DIAS_ENCARGADO = 90;   // de hoy en adelante (la base da 93 días de una vez)
   var cuadranteEnc = null;
   function leerAdelante() {
@@ -525,7 +530,7 @@
     Voz.callar(); Voz.ocultar();
     vista.hidden = false; vista.innerHTML = '';
     vista.appendChild(h('p', { clase: 'cargando', texto: 'Cargando los turnos…' }));
-    $('hablar').hidden = false;
+    $('hablar').hidden = !vozEncargado();
     window.scrollTo(0, 0);
     leerAdelante().then(function (c) {
       if (c === 'fuera' || rol !== 'voz' || preguntarSec.hidden === false) return;
@@ -535,7 +540,7 @@
     });
   }
   $('hablar').addEventListener('click', function () {
-    if (rol !== 'voz') return;
+    if (rol !== 'voz' || (ENCARGADO_TURNOS && !vozEncargado())) return;
     window.TurnosEncargado.ocultar(); $('hablar').hidden = true;
     vista.innerHTML = '';
     Voz.mostrar('¿Qué necesita saber?');

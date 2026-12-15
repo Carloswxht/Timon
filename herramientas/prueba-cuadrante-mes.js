@@ -208,6 +208,9 @@ const subDe = (h) => { try { return JSON.parse(Buffer.from((h || '').replace(/^B
   await d.click('.enc-rej button[aria-label^="Martes 22"]'); await d.waitForTimeout(300);
   res.encDia22 = { titulo: await d.locator('.hoyl-cab h2').innerText(), panel: (await d.locator('.hoyl-turnos').innerText()).replace(/\n+/g, ' | '), boton: await d.locator('#enc-dias button >> nth=0').innerText() };
   await d.screenshot({ path: CAP + '/m15-encargado-dia.png' });
+  // v0.10.18: el encargado ya no tiene micrófono; se enciende solo para seguir probando la voz.
+  res.encSinMicro = !(await d.isVisible('#hablar'));
+  await d.evaluate(() => { window.TURNOS_VOZ_ENCARGADO = true; document.getElementById('hablar').hidden = false; });
   await d.click('#hablar'); await d.waitForTimeout(400);
   await d.fill('#pregunta', 'quién está el martes 22 en Norte').catch(() => {});
   const preguntar = async (t) => { await d.evaluate((x) => { const f = document.getElementById('escribir'); f.hidden = false; document.getElementById('pregunta').value = x; f.requestSubmit(); }, t); await d.waitForTimeout(500); return (await d.locator('.burbuja.turnos >> nth=-1').innerText()).split('\n')[0]; };
