@@ -174,12 +174,24 @@ const subDe = (h) => { try { return JSON.parse(Buffer.from((h || '').replace(/^B
   // v0.10.2: Semana empieza por «Hoy en cada comunidad», sin título, días, cifras ni «Por cubrir».
   { const t = await d.locator('#vista').innerText();
     res.semanaSolaHoy = t.trim().startsWith('Turnos de hoy') && !/Esta semana|Por cubrir|sin cubrir/.test(t) && !(await d.locator('#vista .dias, #vista .kpis').count()); }
-  res.sinPuntoRojo = !(await d.locator('.hoyc .punto-mal').count());
-  res.hoyCerrado = !(await d.locator('.hoyd:visible').count()) && (await d.locator('.hoyc').count()) > 0;
+  // v0.10.9: barra de comunidades a la derecha; los turnos de la elegida a la izquierda.
+  res.hoyBarra = await d.$$eval('.hoyl-barra button', (bs) => bs.map((x) => x.innerText + (x.classList.contains('on') ? '*' : '')).join(','));
+  res.hoyPanel1 = (await d.locator('.hoyl-turnos').innerText()).replace(/\n+/g, ' | ');
   await d.screenshot({ path: CAP + '/m10-semana.png' });
-  await d.locator('.hoyc').first().click(); await d.waitForTimeout(150);
-  res.hoyAbierto = (await d.locator('.hoyd:visible').count()) === 1 ? (await d.locator('.hoyd:visible').innerText()).replace(/\n+/g, ' | ') : 'NO';
+  await d.locator('.hoyl-barra button').nth(1).click(); await d.waitForTimeout(150);
+  res.hoyPanel2 = (await d.locator('.hoyl-turnos').innerText()).replace(/\n+/g, ' | ');
   await d.screenshot({ path: CAP + '/m10b-semana-abierta.png' });
+  // Muchas comunidades: la barra se desliza y la página no.
+  await d.evaluate(async () => { for (const n of ['Los Remedios', 'Nervión Plaza', 'Triana Río', 'Torre Sevilla', 'Parque Alcosa', 'Bellavista', 'Heliópolis', 'Santa Clara', 'Macarena Tres', 'Pino Montano']) await window.TurnosBase.llamar('guardar_comunidad_turnos', { p: { id: null, nombre: n, direccion: null, alias: '', lat: null, lng: null } }); });
+  await pestana(d, 'clientes'); await d.click('text=Añadir un cliente'); await d.waitForTimeout(200);
+  await d.fill('#hoja input[name=nombre]', 'Pino Montano Dos'); await d.click('#hoja button[type=submit]'); await d.waitForTimeout(700);
+  await pestana(d, 'semana');
+  res.barraDesliza = await d.$eval('.hoyl-barra', (b) => b.scrollHeight > b.clientHeight + 20);
+  res.barraN = await d.locator('.hoyl-barra button').count();
+  await d.screenshot({ path: CAP + '/m10c-muchas.png' });
+  await d.$eval('.hoyl-barra', (b) => { b.scrollTop = b.scrollHeight; }); await d.locator('.hoyl-barra button').last().click(); await d.waitForTimeout(150);
+  res.ultima = (await d.locator('.hoyl-turnos h3').innerText());
+  await d.screenshot({ path: CAP + '/m10d-muchas-abajo.png' });
   // Encargado (Ver como): preguntar por voz y «Todos los turnos».
   await d.click('#yo'); await d.waitForTimeout(200); await d.click('#hoja [data-m="vercomo"]'); await d.waitForTimeout(200);
   await d.click('#hoja [data-vista="encargado"]'); await d.waitForTimeout(800);
