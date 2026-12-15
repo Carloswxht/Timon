@@ -6,7 +6,7 @@
 (function () {
   'use strict';
 
-  var VERSION = '0.10.11';
+  var VERSION = '0.10.13';
   var PRODUCTO = 'Turnos';
   var B = window.TurnosBase, CU = window.TurnosCuadrante, M = window.TurnosMarca, U = window.TurnosUI;
   var h = U.h, ic = U.ic;
@@ -50,7 +50,15 @@
     $('quien').textContent = subtitulo || '';
     var a = $('yo');
     a.hidden = !conAvatar;
-    if (conAvatar) { a.textContent = U.iniciales(yo ? yo.nombre : ''); a.setAttribute('aria-label', 'Su cuenta'); }
+    // v0.10.13: pastilla de la cuenta (silueta de persona en un círculo blanco + flecha) sobre la banda del color de la empresa.
+    if (conAvatar) { a.innerHTML = ''; a.classList.remove('solo-ico'); a.appendChild(h('span', { clase: 'ini' }, ic('user', 20))); /* la silueta de siempre del perfil (Carlos, 15 dic), no la inicial */ a.appendChild(ic('abajo', 18)); a.setAttribute('aria-label', 'Su cuenta'); }
+    colorBarra(true);
+  }
+  // La barra del móvil (arriba) del mismo color que la cabecera; en la entrada, el gris claro.
+  function colorBarra(enCabecera) {
+    var m = document.querySelector('meta[name="theme-color"]'); if (!m) return;
+    var c = enCabecera ? getComputedStyle(document.documentElement).getPropertyValue('--azul').trim() : '';
+    m.setAttribute('content', c || '#F3F4F6');
   }
   function limpiarPantalla() {
     $('tabs').hidden = true; $('tabs').innerHTML = ''; $('fab').hidden = true;
@@ -66,7 +74,7 @@
     yo = null; rol = null; vistaComo = null; yoReal = null;
     $('vercomo').hidden = true; document.body.classList.remove('viendo-como');
     limpiarPantalla();
-    $('cab').hidden = true;
+    $('cab').hidden = true; colorBarra(false);
     marcaLista.then(function () {
       var m = marcaEnlace || M.guardada() || { nombre: PRODUCTO, color: M.AZUL };
       if (!marcaEnlace && !M.guardada()) marcaProducto(); else { M.aplicar(m, partesMarca); M.instalable(m); }
@@ -178,7 +186,7 @@
     if (rol === 'voz') {
       cabecera(modo === 'ejemplo' ? 'Demostración' : yo.nombre + ' · ' + (yo.rol || 'Encargado'), modo !== 'ejemplo');
       $('yo').hidden = true;   // el encargado no tiene menús (nada que se pueda romper)
-      if (modo === 'ejemplo') { $('yo').hidden = false; $('yo').textContent = ''; $('yo').appendChild(ic('salir', 20)); $('yo').setAttribute('aria-label', 'Salir de la demostración'); }
+      if (modo === 'ejemplo') { $('yo').hidden = false; $('yo').textContent = ''; $('yo').classList.add('solo-ico'); $('yo').appendChild(ic('salir', 20)); $('yo').setAttribute('aria-label', 'Salir de la demostración'); }
       $('ver-todos').hidden = false;   // el encargado ve todos los turnos de un vistazo
       Voz.mostrar('¿Qué necesita saber?');
       return;
