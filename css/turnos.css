@@ -551,3 +551,28 @@ body.con-dias .cuerpo { padding-bottom: calc(100px + env(safe-area-inset-bottom)
 .enc-cab .enc-fecha b { font-size: 19px; font-weight: 700; letter-spacing: -.01em; color: var(--marca); }
 .enc-cab .enc-fecha span { font-size: 15px; font-weight: 500; color: #6B7280; }
 .enc-cab h2 { font-size: 27px; }
+
+/* v0.10.21 · encargado, más intuitivo (Carlos, 15 dic): comunidades como botones, horas más grandes, «Hoy» evidente
+   y respuesta al tocar. Solo en su pantalla (.enc); el «Hoy» del dueño no cambia. */
+.enc .hoyl-barra { width: 128px; background: #F3F4F6; border-left: 1px solid #E4E6EA; padding: 8px; gap: 8px; }
+.enc .hoyl-barra button { min-height: 62px; padding: 10px 12px; background: #fff; border: 1px solid #E1E4E8; border-radius: 12px;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, .06); margin: 0; transition: transform .12s ease, background-color .15s ease, box-shadow .15s ease; }
+.enc .hoyl-barra button span { font-size: 15.5px; font-weight: 600; color: var(--tinta); }
+.enc .hoyl-barra button.on { background: var(--marca); border-color: var(--marca); padding-left: 12px; margin-left: 0;
+  box-shadow: 0 4px 12px rgba(16, 24, 40, .18); }
+.enc .hoyl-barra button.on span { color: #fff; font-weight: 700; }
+.enc .hoyl-barra button:first-child { margin-top: auto; }
+.enc .hoyl-barra button:active { transform: scale(.96); box-shadow: none; }
+.enc .hoyl-t { gap: 4px; padding: 15px 0; }
+.enc .hoyl-t .hh { font-size: 19.5px; font-weight: 600; color: #2F3542; }
+.enc .hoyl-t strong { font-size: 22px; }
+.enc-dias button { transition: transform .12s ease; }
+.enc-dias button:active { transform: scale(.94); }
+.enc-dias button:active i { background: var(--marca-s); }
+.enc-dias .volver { color: var(--marca); font-weight: 700; }
+.enc-dias .volver i { background: var(--marca); color: #fff; box-shadow: 0 4px 12px rgba(16, 24, 40, .18); animation: enc-latido 1.6s ease-out 2; }
+.enc-dias .volver svg { stroke-width: 2.2; }
+@keyframes enc-latido { 0% { box-shadow: 0 0 0 0 var(--marca-s), 0 4px 12px rgba(16, 24, 40, .18); } 70% { box-shadow: 0 0 0 12px rgba(0, 0, 0, 0), 0 4px 12px rgba(16, 24, 40, .18); } 100% { box-shadow: 0 4px 12px rgba(16, 24, 40, .18); } }
+.enc-rej button { transition: transform .12s ease, background-color .15s ease; }
+.enc-rej button:active { transform: scale(.92); background: var(--marca-s); }
+@media (prefers-reduced-motion: reduce) { .enc-dias .volver i { animation: none; } }
