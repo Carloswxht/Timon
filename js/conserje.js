@@ -126,6 +126,7 @@
     }
     cuerpo.appendChild(h('div', { clase: 'card caja' }, banda('banda', 'Próximos días', fechas), lista));
     cuerpo.appendChild(h('p', { clase: 'aviso-pie', texto: 'Si su encargado cambia algo, lo verá aquí.' }));
+    cuerpo.appendChild(h('p', { clase: 'version', texto: window.TURNOS_FIRMA || '' }));   // v0.10.16: la versión, al final
   }
 
   // Demostración: los turnos de Luis Moreno en el cuadrante de ejemplo.

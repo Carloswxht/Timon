@@ -45,7 +45,10 @@
     dias.appendChild(boton('Mañana', sel === manana, function () { sel = manana; pintar(contenedor, c); }, 'amanecer'));
     dias.appendChild(boton('Hoy', sel === hoy, function () { sel = hoy; pintar(contenedor, c); }, 'sol'));
     var titulo = sel === hoy ? 'Turnos de hoy' : sel === manana ? 'Turnos de mañana' : 'Turnos del ' + U.diaNombre(sel);
-    cu.appendChild(h('div', { clase: 'hoyl-cab' }, h('h2', { texto: titulo }), h('small', { texto: U.mayus(U.fechaLarga(sel)) })));
+    // v0.10.16 (Carlos, 15 dic): arriba «Hoy en <comunidad>» («Mañana en…», «El martes en…»), no «Turnos de hoy».
+    var tituloEl = h('h2', { texto: titulo });
+    var prefijo = sel === hoy ? 'Hoy en ' : sel === manana ? 'Mañana en ' : 'El ' + U.diaNombre(sel) + ' en ';
+    cu.appendChild(h('div', { clase: 'hoyl-cab' }, tituloEl, h('small', { texto: U.mayus(U.fechaLarga(sel)) })));
 
     if (!coms.length) { cu.appendChild(h('div', { clase: 'card vacio', texto: 'No hay comunidades en el cuadrante.' })); }
     else {
@@ -60,7 +63,8 @@
       var pintarPanel = function () {
         var com = porId(coms, comSel), ts = delDia.filter(function (t) { return t.comunidad === com.id; }).sort(porHora);
         panel.innerHTML = '';
-        panel.appendChild(h('div', { clase: 'hoyl-p' }, h('h3', { texto: com.nombre })));
+        tituloEl.textContent = prefijo + com.nombre;
+        panel.appendChild(h('div', { clase: 'hoyl-p sin-nombre' }));
         if (!ts.length) panel.appendChild(h('p', { clase: 'hoyl-n', texto: (sel === hoy ? 'Hoy' : sel === manana ? 'Mañana' : 'Ese día') + ' no hay turnos en esta comunidad.' }));
         ts.forEach(function (t) {
           var p = t.trabajador ? porId(c.trabajadores, t.trabajador) : null;
@@ -99,6 +103,7 @@
         k === hoy ? h('small', { texto: 'Hoy' }) : k === manana ? h('small', { texto: 'Mañana' }) : null,
         ic('der', 20)));
     });
+    caja.appendChild(h('p', { clase: 'version', texto: window.TURNOS_FIRMA || '' }));   // v0.10.16: la versión, al final
     U.abrirHoja('¿Qué día quiere ver?', caja);
   }
 

@@ -193,7 +193,7 @@ const subDe = (h) => { try { return JSON.parse(Buffer.from((h || '').replace(/^B
   await sinAviso();
   await d.screenshot({ path: CAP + '/m10c-muchas.png' });
   await d.$eval('.hoyl-barra', (b) => { b.scrollTop = b.scrollHeight; }); await d.locator('.hoyl-barra button').last().click(); await d.waitForTimeout(150);
-  res.ultima = (await d.locator('.hoyl-turnos h3').innerText());
+  res.ultima = (await d.locator('.hoyl-cab h2').innerText());
   await d.screenshot({ path: CAP + '/m10d-muchas-abajo.png' });
   // Encargado (Ver como): preguntar por voz y «Todos los turnos».
   await d.click('#yo'); await d.waitForTimeout(200); await d.click('#hoja [data-m="vercomo"]'); await d.waitForTimeout(200);
