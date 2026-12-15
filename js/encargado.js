@@ -24,6 +24,7 @@
     var lista = Object.keys(fechas).sort();
     var coms = c.comunidades.filter(function (x) { return x.activo !== false; });
 
+    cerrarCalendario();
     contenedor.innerHTML = '';
     document.body.classList.add('con-dias');
     var cu = h('div', { clase: 'cuerpo enc' });
@@ -41,11 +42,20 @@
     }
     // Carlos, 15 dic: «Hoy es a la derecha, mañana, luego… y luego escoger fecha» (de derecha a izquierda);
     // el de escoger fecha se llama «Calendario».
-    dias.appendChild(boton(otro ? diaCorto(sel).replace(/^(\S{3})\S*/, '$1') : 'Calendario', otro, function () { elegirFecha(lista, hoy, manana, function (k) { sel = k; U.cerrarHoja(); pintar(contenedor, c); }); }, 'cal'));
+    // v0.10.17 (Carlos, 15 dic: «que le dé clic y se vea la barra y se abra arriba un calendario con los números de hoy
+    // hasta el último que está programado»): el calendario se abre encima de la barra, que sigue a la vista.
+    var bCal = boton(otro ? diaCorto(sel).replace(/^(\S{3})\S*/, '$1') : 'Calendario', otro, function () {
+      if (cerrarCalendario()) return;   // tocarlo otra vez lo cierra
+      abrirCalendario(lista, hoy, bCal, function (k) { sel = k; cerrarCalendario(); pintar(contenedor, c); });
+    }, 'cal');
+    dias.appendChild(bCal);
     dias.appendChild(boton('Mañana', sel === manana, function () { sel = manana; pintar(contenedor, c); }, 'amanecer'));
     dias.appendChild(boton('Hoy', sel === hoy, function () { sel = hoy; pintar(contenedor, c); }, 'sol'));
     var titulo = sel === hoy ? 'Turnos de hoy' : sel === manana ? 'Turnos de mañana' : 'Turnos del ' + U.diaNombre(sel);
-    cu.appendChild(h('div', { clase: 'hoyl-cab' }, h('h2', { texto: titulo }), h('small', { texto: U.mayus(U.fechaLarga(sel)) })));
+    // v0.10.16 (Carlos, 15 dic): arriba «Hoy en <comunidad>» («Mañana en…», «El martes en…»), no «Turnos de hoy».
+    var tituloEl = h('h2', { texto: titulo });
+    var prefijo = sel === hoy ? 'Hoy en ' : sel === manana ? 'Mañana en ' : 'El ' + U.diaNombre(sel) + ' en ';
+    cu.appendChild(h('div', { clase: 'hoyl-cab' }, tituloEl, h('small', { texto: U.mayus(U.fechaLarga(sel)) })));
 
     if (!coms.length) { cu.appendChild(h('div', { clase: 'card vacio', texto: 'No hay comunidades en el cuadrante.' })); }
     else {
@@ -60,7 +70,8 @@
       var pintarPanel = function () {
         var com = porId(coms, comSel), ts = delDia.filter(function (t) { return t.comunidad === com.id; }).sort(porHora);
         panel.innerHTML = '';
-        panel.appendChild(h('div', { clase: 'hoyl-p' }, h('h3', { texto: com.nombre })));
+        tituloEl.textContent = prefijo + com.nombre;
+        panel.appendChild(h('div', { clase: 'hoyl-p sin-nombre' }));
         if (!ts.length) panel.appendChild(h('p', { clase: 'hoyl-n', texto: (sel === hoy ? 'Hoy' : sel === manana ? 'Mañana' : 'Ese día') + ' no hay turnos en esta comunidad.' }));
         ts.forEach(function (t) {
           var p = t.trabajador ? porId(c.trabajadores, t.trabajador) : null;
@@ -86,7 +97,58 @@
     window.scrollTo(0, 0);
   }
 
-  // La lista de días con turnos, de hoy en adelante, por meses.
+  // v0.10.17: calendario de hoy hasta el último día programado, un mes debajo de otro (L a D), encima de la barra de abajo.
+  // Los días con turnos se pueden tocar; los que no tienen, en gris. Hoy con un aro y el elegido relleno del color de la empresa.
+  var LETRAS = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
+  function cerrarCalendario() {
+    var v = document.getElementById('enc-cal');
+    if (!v) return false;
+    v.parentNode.removeChild(v);
+    var b = document.querySelector('#enc-dias .abierto'); if (b) b.classList.remove('abierto');
+    return true;
+  }
+  function abrirCalendario(lista, hoy, boton, alElegir) {
+    var hay = {}; lista.forEach(function (k) { hay[k] = true; });
+    var dias = document.getElementById('enc-dias');
+    var velo = h('div', { id: 'enc-cal', clase: 'enc-cal', onclick: function (e) { if (e.target === velo) cerrarCalendario(); } });
+    var caja = h('div', { clase: 'enc-cal-caja', role: 'dialog', 'aria-label': 'Calendario' });
+    velo.appendChild(caja);
+    caja.appendChild(h('div', { clase: 'enc-cal-t' }, h('b', { texto: '¿Qué día quiere ver?' }),
+      h('button', { type: 'button', clase: 'enc-cal-x', 'aria-label': 'Cerrar', onclick: cerrarCalendario }, ic('x', 22))));
+    var meses = h('div', { clase: 'enc-cal-meses' });
+    caja.appendChild(meses);
+    if (!lista.length) meses.appendChild(h('p', { clase: 'nota', texto: 'No hay turnos programados de hoy en adelante.' }));
+    else {
+      var fin = lista[lista.length - 1], d = U.deClave(hoy), ultimo = U.deClave(fin);
+      var mes = null, rejilla = null;
+      while (d <= ultimo) {
+        var k = CU.clave(d);
+        if (k >= hoy) {
+          if (d.getMonth() !== mes) {   // mes nuevo: su título, las letras L a D y los huecos hasta su primer día
+            mes = d.getMonth();
+            meses.appendChild(h('div', { clase: 'enc-mes', texto: U.mayus(MESES[mes]) + ' ' + d.getFullYear() }));
+            rejilla = h('div', { clase: 'enc-rej' });
+            LETRAS.forEach(function (l) { rejilla.appendChild(h('span', { clase: 'enc-sem', texto: l })); });
+            for (var i = 0; i < (d.getDay() + 6) % 7; i++) rejilla.appendChild(h('span', {}));
+            meses.appendChild(rejilla);
+          }
+          var clase = ((hay[k] ? '' : 'sin') + (k === hoy ? ' hoy' : '') + (k === sel ? ' on' : '')).trim();
+          rejilla.appendChild(hay[k]
+            ? h('button', { type: 'button', clase: clase, 'aria-label': U.mayus(U.fechaLarga(k)), onclick: (function (kk) { return function () { alElegir(kk); }; })(k) }, String(d.getDate()))
+            : h('span', { clase: clase, texto: String(d.getDate()) }));
+        }
+        d.setDate(d.getDate() + 1);
+      }
+    }
+    caja.appendChild(h('p', { clase: 'version', texto: window.TURNOS_FIRMA || '' }));   // v0.10.16: la versión, al final
+    velo.style.bottom = (dias && !dias.hidden ? window.innerHeight - dias.getBoundingClientRect().top : 0) + 'px';
+    document.body.appendChild(velo);
+    boton.classList.add('abierto');
+    var elegido = caja.querySelector('.on') || caja.querySelector('.hoy');
+    if (elegido) meses.scrollTop = Math.max(0, elegido.offsetTop - meses.offsetTop - 60);
+  }
+
+  // (v0.10.14, ya no se usa desde la v0.10.17) La lista de días con turnos, de hoy en adelante, por meses.
   function elegirFecha(lista, hoy, manana, alElegir) {
     var caja = h('div', { clase: 'enc-fechas' });
     if (!lista.length) caja.appendChild(h('p', { clase: 'nota', texto: 'No hay turnos programados de hoy en adelante.' }));
@@ -99,10 +161,12 @@
         k === hoy ? h('small', { texto: 'Hoy' }) : k === manana ? h('small', { texto: 'Mañana' }) : null,
         ic('der', 20)));
     });
+    caja.appendChild(h('p', { clase: 'version', texto: window.TURNOS_FIRMA || '' }));   // v0.10.16: la versión, al final
     U.abrirHoja('¿Qué día quiere ver?', caja);
   }
 
   function ocultar() {
+    cerrarCalendario();
     var dias = document.getElementById('enc-dias');
     if (dias) { dias.hidden = true; dias.innerHTML = ''; }
     document.body.classList.remove('con-dias');

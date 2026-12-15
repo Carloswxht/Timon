@@ -180,9 +180,9 @@ const subDe = (h) => { try { return JSON.parse(Buffer.from((h || '').replace(/^B
   await a.click('#enc-dias button >> nth=1'); await a.waitForTimeout(300);
   res.encargadoManana = await a.locator('.hoyl-cab h2').innerText();
   await a.click('#enc-dias button >> nth=0'); await a.waitForTimeout(300);
-  res.encargadoFechas = (await a.locator('.enc-fechas').innerText()).replace(/\n+/g, ' | ').slice(0, 200);
+  res.encargadoFechas = (await a.locator('.enc-cal-caja').innerText()).replace(/\n+/g, ' | ').slice(0, 200);
   await a.screenshot({ path: CAP + '/e0-encargado-fechas.png' });
-  await a.click('.enc-fechas button >> nth=4'); await a.waitForTimeout(300);
+  await a.click('.enc-rej button >> nth=4'); await a.waitForTimeout(300);
   res.encargadoOtro = { titulo: await a.locator('.hoyl-cab h2').innerText(), boton: await a.locator('#enc-dias button >> nth=0').innerText() };
   await a.screenshot({ path: CAP + '/e0-encargado-otro.png' });
   await a.click('#hablar'); await a.waitForTimeout(400);

@@ -6,7 +6,7 @@
 (function () {
   'use strict';
 
-  var VERSION = '0.10.15';
+  var VERSION = '0.10.17';
   var PRODUCTO = 'Turnos';
   var B = window.TurnosBase, CU = window.TurnosCuadrante, M = window.TurnosMarca, U = window.TurnosUI;
   var h = U.h, ic = U.ic;
@@ -19,7 +19,11 @@
   var rol = null;         // 'conserje', 'voz' o 'gestion'
 
   // ---------- aspecto de la empresa ----------
-  var partesMarca = { avatar: $('logo'), titulo: $('empresa') };
+  // v0.10.16 (Carlos, 15 dic: «no pongas el nombre de la empresa, pon el nombre de la aplicación, Turnos, y abajo de
+  // autonomIA Lab»): en el centro de la cabecera, el producto; el logo y el color siguen siendo los de la empresa.
+  // Con CABECERA_PRODUCTO = false vuelve el nombre de la empresa.
+  var CABECERA_PRODUCTO = true;
+  var partesMarca = { avatar: $('logo'), titulo: CABECERA_PRODUCTO ? null : $('empresa') };
   var marcaDeCuenta = false, marcaEnlace = null;
   function ponerMarca(marca, guardarla) {
     if (!marca) return;
@@ -33,7 +37,11 @@
     ? M.delEnlace(B).then(function (m) { if (m) { marcaEnlace = m; M.guardar(m); } if (!marcaDeCuenta) ponerMarca(m || M.guardada(), false); })
     : Promise.resolve(ponerMarca(M.guardada(), false));
 
-  function firma(extra) { $('firma').textContent = (extra || '') + PRODUCTO + ' de autonomIA Lab · v' + VERSION; }
+  // v0.10.16 (Carlos, 15 dic: «arriba quita Turnos de autonomIA Lab… la versión en el perfil»): la firma ya no sale en la
+  // cabecera (FIRMA_ARRIBA = false, no borrada); va en el menú del perfil y, sin menú, al final de la pantalla.
+  var FIRMA_ARRIBA = false;
+  function textoFirma(extra) { return (extra || '') + PRODUCTO + ' de autonomIA Lab · v' + VERSION; }
+  function firma(extra) { $('firma').textContent = textoFirma(extra); $('firma').hidden = !FIRMA_ARRIBA; window.TURNOS_FIRMA = textoFirma(extra); }
 
   // ---------- qué ve cada cuenta ----------
   function puede(p) { return !!yo && (yo.es_dueno || (yo.permisos || []).indexOf(p) >= 0); }
@@ -45,9 +53,12 @@
   }
 
   // ---------- cabecera y pestañas ----------
+  var MOSTRAR_QUIEN = false;   // «Nombre · Rol» debajo del nombre de la empresa (apagado, no borrado)
   function cabecera(subtitulo, conAvatar) {
     $('cab').hidden = false;
-    $('quien').textContent = subtitulo || '';
+    // v0.10.16 (Carlos, 15 dic: «quita el nombre del usuario y coloca Turnos centrado»): solo el nombre de la empresa, centrado.
+    $('quien').textContent = MOSTRAR_QUIEN ? (subtitulo || '') : ''; $('quien').hidden = !MOSTRAR_QUIEN;
+    if (CABECERA_PRODUCTO) { $('empresa').textContent = PRODUCTO; $('quien').textContent = 'de autonomIA Lab'; $('quien').hidden = false; $('cab').classList.add('producto'); }
     var a = $('yo');
     a.hidden = !conAvatar;
     // v0.10.15: pastilla de la cuenta (silueta de persona en un círculo blanco + flecha) sobre la banda del color de la empresa.
