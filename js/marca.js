@@ -45,6 +45,9 @@
       }
     }
     if (partes.titulo && marca.nombre) partes.titulo.textContent = marca.nombre;
+    // v0.10.13: con la cabecera a la vista, la barra del móvil del mismo color que ella.
+    var cab = document.getElementById('cab'), meta = document.querySelector('meta[name="theme-color"]');
+    if (cab && !cab.hidden && meta) meta.setAttribute('content', legible ? color : AZUL);
   }
 
   function guardar(marca) { try { localStorage.setItem(CLAVE, JSON.stringify(marca || null)); } catch (e) { /* sin sitio: no pasa nada */ } }

@@ -38,16 +38,26 @@ svg.ico { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: rou
 .app { min-height: 100vh; min-height: 100dvh; max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; }
 
 /* ---------- cabecera ---------- */
-.cab { display: flex; align-items: center; gap: 12px; padding: calc(16px + env(safe-area-inset-top)) 20px 8px; position: relative; }
-.logo { width: 44px; height: 44px; border-radius: 14px; background: var(--marca); color: #fff; flex: none; overflow: hidden;
+/* v0.10.13 (Carlos, 15 dic: «la barra de arriba… del color empresarial… organízalo bien profesional»): banda del color de la
+   empresa (--marca: su color si se lee con letra blanca; si no, el azul de Turnos), letra blanca y el botón de la cuenta
+   como una pastilla (iniciales + flecha). */
+.cab { display: flex; align-items: center; gap: 12px; padding: calc(22px + env(safe-area-inset-top)) 16px 14px 20px; position: relative;
+  background: var(--marca); color: #fff; margin-bottom: 12px; box-shadow: 0 1px 0 rgba(0, 0, 0, .06); }
+.logo { width: 44px; height: 44px; border-radius: 12px; background: var(--marca); color: #fff; flex: none; overflow: hidden;
   display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 21px; }
 .logo img { width: 100%; height: 100%; object-fit: cover; }
+.cab .logo { background: rgba(255, 255, 255, .14) !important; color: #fff !important; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .22); }
+.cab .logo.con-logo { background: #fff !important; box-shadow: 0 0 0 1px rgba(255, 255, 255, .35); }
 .cab .q { flex: 1; min-width: 0; }
-.cab .q b { display: block; font-size: 19px; font-weight: 700; letter-spacing: -.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.cab .q span { display: block; font-size: 15px; color: var(--gris); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.yo { width: 42px; height: 42px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1px var(--linea); display: flex; align-items: center;
-  justify-content: center; font-weight: 600; font-size: 15px; color: var(--marca); flex: none; }
-.firma { position: absolute; top: calc(3px + env(safe-area-inset-top)); right: 14px; font-size: 10.5px; color: #8D94A0; letter-spacing: 0; }
+.cab .q b { display: block; font-size: 19px; font-weight: 700; letter-spacing: -.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #fff; }
+.cab .q span { display: block; font-size: 14.5px; font-weight: 500; color: rgba(255, 255, 255, .74); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.yo { height: 42px; border-radius: 999px; background: rgba(255, 255, 255, .12); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .22);
+  display: flex; align-items: center; gap: 4px; padding: 0 8px 0 4px; flex: none; color: #fff; }
+.yo .ini { width: 34px; height: 34px; border-radius: 50%; background: #fff; color: var(--marca); overflow: hidden; display: flex; align-items: center;
+  justify-content: center; font-weight: 700; font-size: 13.5px; letter-spacing: .02em; }
+.yo:active { background: rgba(255, 255, 255, .2); }
+.yo.solo-ico { padding: 0 9px; }
+.firma { position: absolute; top: calc(4px + env(safe-area-inset-top)); right: 16px; font-size: 10.5px; color: rgba(255, 255, 255, .62); letter-spacing: 0; }
 
 .tit { padding: 6px 20px 4px; }
 .tit small { display: block; font-size: 15px; font-weight: 500; color: var(--gris); }
@@ -223,8 +233,8 @@ svg.ico { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: rou
    pegados abajo (el pulgar); la elegida en blanco, unida al panel. Si no caben, la barra se desliza.
    v0.10.11 («más profesional, sobrio, elegante, líneas estilizadas»): líneas finas, letra más ligera, horas en columna. */
 .hoyl-cab { padding: 4px 4px 12px; }
-.hoyl-cab small { display: block; text-transform: uppercase; font-size: 12px; font-weight: 600; letter-spacing: .08em; color: #8A919C; }
-.hoyl-cab h2 { font-size: 24px; font-weight: 650; letter-spacing: -.025em; color: var(--tinta); margin-top: 3px; }
+.hoyl-cab small { display: block; text-transform: uppercase; font-size: 12.5px; font-weight: 600; letter-spacing: .08em; color: #8A919C; margin-top: 6px; }
+.hoyl-cab h2 { font-size: 24px; font-weight: 650; letter-spacing: -.025em; color: var(--tinta); }
 .hoyl { display: flex; align-items: stretch; height: 460px; background: #fff; border: 1px solid #E4E6EA; border-radius: 14px; overflow: hidden; box-shadow: 0 1px 2px rgba(16, 24, 40, .04); }
 .hoyl-turnos { flex: 1; min-width: 0; padding: 0 18px 8px; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; background: #fff; }
 .hoyl-p { padding: 18px 0 14px; border-bottom: 1px solid #E9EBEE; }
@@ -348,7 +358,7 @@ svg.ico { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: rou
   background: #15171A; color: #fff; font-size: 14px; font-weight: 600; padding: calc(10px + env(safe-area-inset-top)) 16px 10px; }
 .vercomo span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .vercomo button { flex: none; background: #fff; color: #15171A; border-radius: 999px; padding: 8px 14px; font-size: 14px; font-weight: 700; }
-body.viendo-como .cab { padding-top: 14px; }
+body.viendo-como .cab { padding-top: 22px; }
 
 /* Mañana: la misma tarjeta que hoy, pero blanca con el borde del color (no solo cambia el color) */
 .hero.claro { background: #fff; color: var(--tinta, #15171A); border-radius: 22px; box-shadow: var(--sombra); }
