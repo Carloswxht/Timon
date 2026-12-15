@@ -33,14 +33,16 @@
     var dias = document.getElementById('enc-dias');
     dias.innerHTML = '';
     dias.hidden = false;
+    // v0.10.15 (Carlos, 15 dic: «más profesional… iconos a cada uno… la más premium»): barra oscura flotante,
+    // cada botón con su icono encima del nombre; el elegido, en blanco.
     function boton(txt, on, fn, icono) {
-      return h('button', { type: 'button', clase: on ? 'on' : '', 'aria-pressed': String(on), onclick: fn }, icono ? ic(icono, 22) : null, h('span', { texto: txt }));
+      return h('button', { type: 'button', clase: on ? 'on' : '', 'aria-pressed': String(on), onclick: fn }, ic(icono, 24), h('span', { texto: txt }));
     }
     // Carlos, 15 dic: «Hoy es a la derecha, mañana, luego… y luego escoger fecha» (de derecha a izquierda);
     // el de escoger fecha se llama «Calendario».
-    dias.appendChild(boton(otro ? diaCorto(sel) : 'Calendario', otro, function () { elegirFecha(lista, hoy, manana, function (k) { sel = k; U.cerrarHoja(); pintar(contenedor, c); }); }, 'cal'));
-    dias.appendChild(boton('Mañana', sel === manana, function () { sel = manana; pintar(contenedor, c); }));
-    dias.appendChild(boton('Hoy', sel === hoy, function () { sel = hoy; pintar(contenedor, c); }));
+    dias.appendChild(boton(otro ? diaCorto(sel).replace(/^(\S{3})\S*/, '$1') : 'Calendario', otro, function () { elegirFecha(lista, hoy, manana, function (k) { sel = k; U.cerrarHoja(); pintar(contenedor, c); }); }, 'cal'));
+    dias.appendChild(boton('Mañana', sel === manana, function () { sel = manana; pintar(contenedor, c); }, 'amanecer'));
+    dias.appendChild(boton('Hoy', sel === hoy, function () { sel = hoy; pintar(contenedor, c); }, 'sol'));
     var titulo = sel === hoy ? 'Turnos de hoy' : sel === manana ? 'Turnos de mañana' : 'Turnos del ' + U.diaNombre(sel);
     cu.appendChild(h('div', { clase: 'hoyl-cab' }, h('h2', { texto: titulo }), h('small', { texto: U.mayus(U.fechaLarga(sel)) })));
 

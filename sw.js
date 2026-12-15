@@ -1,7 +1,7 @@
 /* Turnos · funciona aunque falle la conexión (la voz sí necesita internet). */
-var VERSION = 'turnos-v0.10.14';
-var ARCHIVOS = ['./', 'index.html', 'css/turnos.css?v=0.10.14', 'js/vendor/supabase-2.120.0.js', 'js/conexion.js?v=0.10.14', 'js/marca.js?v=0.10.14', 'js/cuadrante.js?v=0.10.14',
-  'js/datos-ejemplo.js?v=0.10.14', 'js/respuestas.js?v=0.10.14', 'js/ui.js?v=0.10.14', 'js/conserje.js?v=0.10.14', 'js/encargado.js?v=0.10.14', 'js/todos.js?v=0.10.14', 'js/gestion.js?v=0.10.14', 'js/app.js?v=0.10.14',
+var VERSION = 'turnos-v0.10.15';
+var ARCHIVOS = ['./', 'index.html', 'css/turnos.css?v=0.10.15', 'js/vendor/supabase-2.120.0.js', 'js/conexion.js?v=0.10.15', 'js/marca.js?v=0.10.15', 'js/cuadrante.js?v=0.10.15',
+  'js/datos-ejemplo.js?v=0.10.15', 'js/respuestas.js?v=0.10.15', 'js/ui.js?v=0.10.15', 'js/conserje.js?v=0.10.15', 'js/encargado.js?v=0.10.15', 'js/todos.js?v=0.10.15', 'js/gestion.js?v=0.10.15', 'js/app.js?v=0.10.15',
   'fuentes/inter.woff2', 'manifest.json', 'icons/icono-192.png'];
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(VERSION).then(function (c) { return c.addAll(ARCHIVOS); }).then(function () { return self.skipWaiting(); }));

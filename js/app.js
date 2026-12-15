@@ -6,7 +6,7 @@
 (function () {
   'use strict';
 
-  var VERSION = '0.10.14';
+  var VERSION = '0.10.15';
   var PRODUCTO = 'Turnos';
   var B = window.TurnosBase, CU = window.TurnosCuadrante, M = window.TurnosMarca, U = window.TurnosUI;
   var h = U.h, ic = U.ic;
@@ -50,7 +50,7 @@
     $('quien').textContent = subtitulo || '';
     var a = $('yo');
     a.hidden = !conAvatar;
-    // v0.10.14: pastilla de la cuenta (silueta de persona en un círculo blanco + flecha) sobre la banda del color de la empresa.
+    // v0.10.15: pastilla de la cuenta (silueta de persona en un círculo blanco + flecha) sobre la banda del color de la empresa.
     if (conAvatar) { a.innerHTML = ''; a.classList.remove('solo-ico'); a.appendChild(h('span', { clase: 'ini' }, ic('user', 20))); /* la silueta de siempre del perfil (Carlos, 15 dic), no la inicial */ a.appendChild(ic('abajo', 18)); a.setAttribute('aria-label', 'Su cuenta'); }
     colorBarra(true);
   }
@@ -490,7 +490,7 @@
     return { mostrar: mostrar, ocultar: ocultar, callar: callar, parar: parar, leerCuadrante: leerCuadrante };
   })();
 
-  // ---------- primera pantalla del encargado (v0.10.14) ----------
+  // ---------- primera pantalla del encargado (v0.10.15) ----------
   // Carlos, 15 dic: «Esta va a ser la primera pantalla del encargado… hoy…, mañana y escoger fecha». Con
   // ENCARGADO_TURNOS = false vuelve lo de antes (la voz primero y «Ver todos los turnos»). La voz sigue a un toque:
   // el micrófono verde de arriba a la derecha; desde la voz, «Ver los turnos» vuelve aquí.
