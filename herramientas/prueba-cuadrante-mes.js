@@ -174,7 +174,7 @@ const subDe = (h) => { try { return JSON.parse(Buffer.from((h || '').replace(/^B
   // v0.10.2: Semana empieza por «Hoy en cada comunidad», sin título, días, cifras ni «Por cubrir».
   { const t = await d.locator('#vista').innerText();
     res.semanaSolaHoy = t.trim().startsWith('Turnos de hoy') && !/Esta semana|Por cubrir|sin cubrir/.test(t) && !(await d.locator('#vista .dias, #vista .kpis').count()); }
-  res.puntoRojo = await d.locator('.hoyc .punto-mal').count();
+  res.sinPuntoRojo = !(await d.locator('.hoyc .punto-mal').count());
   res.hoyCerrado = !(await d.locator('.hoyd:visible').count()) && (await d.locator('.hoyc').count()) > 0;
   await d.screenshot({ path: CAP + '/m10-semana.png' });
   await d.locator('.hoyc').first().click(); await d.waitForTimeout(150);

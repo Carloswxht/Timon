@@ -136,6 +136,7 @@
   // =====================================================================
   // v0.10.2 (Carlos, 14 dic: «quita todo lo que hay arriba de hoy en cada comunidad»): la pestaña Semana abre
   // directamente con hoy en cada comunidad. Lo de antes (título, flechas, días, cifras y «Por cubrir») queda apagado.
+  var PUNTO_ROJO_HOY = false; // v0.10.8 (Carlos, 15 dic: «quítale el punto rojo»): apagado, no borrado
   var abiertasHoy = {}; // comunidades desplegadas en «Turnos de hoy» (se recuerdan mientras la app está abierta)
   var SEMANA_COMPLETA = !!window.TURNOS_SEMANA_COMPLETA; // apagado; las pruebas lo encienden para probar lo de antes
   function pintarSemana() {
@@ -208,7 +209,7 @@
         var fila = h('button', { type: 'button', clase: 'f hoyc' + (abierta ? ' abierta' : ''), 'aria-expanded': String(abierta), onclick: function () {
           abierta = !abierta; abiertasHoy[com.id] = abierta;
           det.hidden = !abierta; fila.classList.toggle('abierta', abierta); fila.setAttribute('aria-expanded', String(abierta));
-        } }, h('div', { clase: 't' }, h('b', {}, com.nombre, ts.some(function (t) { return !t.trabajador; }) ? h('i', { clase: 'punto-mal', title: 'Hay turnos sin cubrir', 'aria-label': 'Hay turnos sin cubrir' }) : null)), h('span', { clase: 'flecha', 'aria-hidden': 'true' }, ic('der', 20)));
+        } }, h('div', { clase: 't' }, h('b', {}, com.nombre, PUNTO_ROJO_HOY && ts.some(function (t) { return !t.trabajador; }) ? h('i', { clase: 'punto-mal', title: 'Hay turnos sin cubrir', 'aria-label': 'Hay turnos sin cubrir' }) : null)), h('span', { clase: 'flecha', 'aria-hidden': 'true' }, ic('der', 20)));
         lst.appendChild(h('div', { clase: 'hoyg' }, fila, det));
         return;
       }
