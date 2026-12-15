@@ -13,6 +13,9 @@
 
   // v0.10.21 (Carlos, 15 dic: «al tocar algo, que se note»): una vibración muy corta donde el móvil la tenga (Android).
   var VIBRAR = true;
+  // v0.10.24 (Carlos, 15 dic: «Hoy con ese apoyo para diferenciarlo me confunde… hazlos todos igual»): en false, «Hoy»
+  // ya no se rellena al mirar otro día (en true vuelve lo de la v0.10.21).
+  var HOY_RESALTADO = false;
   function toque() { if (VIBRAR && navigator.vibrate) { try { navigator.vibrate(8); } catch (e) { /* nada */ } } }
 
   function porId(lista, id) { for (var i = 0; i < lista.length; i++) if (lista[i].id === id) return lista[i]; return null; }
@@ -57,7 +60,8 @@
     dias.appendChild(boton('Mañana', sel === manana, function () { sel = manana; pintar(contenedor, c); }, 'amanecer'));
     var bHoy = boton('Hoy', sel === hoy, function () { sel = hoy; pintar(contenedor, c); }, 'sol');
     // v0.10.21 (Carlos: «el botón Hoy más evidente»): si está mirando otro día, «Hoy» resalta en el color de la empresa.
-    if (sel !== hoy) bHoy.classList.add('volver');
+    // v0.10.24 (Carlos: «hazlos todos igual»): apagado; los tres botones se ven iguales y solo resalta el elegido.
+    if (HOY_RESALTADO && sel !== hoy) bHoy.classList.add('volver');
     dias.appendChild(bHoy);
     var titulo = sel === hoy ? 'Turnos de hoy' : sel === manana ? 'Turnos de mañana' : 'Turnos del ' + U.diaNombre(sel);
     // v0.10.16 (Carlos, 15 dic): arriba «Hoy en <comunidad>» («Mañana en…», «El martes en…»), no «Turnos de hoy».
@@ -120,6 +124,8 @@
     if (!v) return false;
     v.parentNode.removeChild(v);
     var b = document.querySelector('#enc-dias .abierto'); if (b) b.classList.remove('abierto');
+    // v0.10.24: los que estaban elegidos vuelven a resaltar al cerrar el calendario.
+    Array.prototype.forEach.call(document.querySelectorAll('#enc-dias .era-on'), function (x) { x.classList.remove('era-on'); x.classList.add('on'); });
     return true;
   }
   function abrirCalendario(lista, hoy, boton, alElegir) {
@@ -158,6 +164,8 @@
     caja.appendChild(h('p', { clase: 'version', texto: window.TURNOS_FIRMA || '' }));   // v0.10.16: la versión, al final
     velo.style.bottom = (dias && !dias.hidden ? window.innerHeight - dias.getBoundingClientRect().top : 0) + 'px';
     document.body.appendChild(velo);
+    // v0.10.24: con el calendario abierto, solo resalta «Calendario» (no dos botones a la vez).
+    Array.prototype.forEach.call(document.querySelectorAll('#enc-dias .on'), function (x) { if (x !== boton) { x.classList.remove('on'); x.classList.add('era-on'); } });
     boton.classList.add('abierto');
     var elegido = caja.querySelector('.on') || caja.querySelector('.hoy');
     if (elegido) meses.scrollTop = Math.max(0, elegido.offsetTop - meses.offsetTop - 60);

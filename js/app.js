@@ -6,7 +6,7 @@
 (function () {
   'use strict';
 
-  var VERSION = '0.10.23';
+  var VERSION = '0.10.24';
   var PRODUCTO = 'Turnos';
   var B = window.TurnosBase, CU = window.TurnosCuadrante, M = window.TurnosMarca, U = window.TurnosUI;
   var h = U.h, ic = U.ic;
@@ -198,7 +198,7 @@
     if (rol === 'voz') {
       cabecera(modo === 'ejemplo' ? 'Demostración' : yo.nombre + ' · ' + (yo.rol || 'Encargado'), modo !== 'ejemplo');
       $('yo').hidden = true;   // el encargado no tiene menús (nada que se pueda romper)
-      // v0.10.23 (Carlos, 15 dic: «dónde está el botón de cerrar… que pregunte antes de salir»): el encargado tiene arriba a la
+      // v0.10.22 (Carlos, 15 dic: «dónde está el botón de cerrar… que pregunte antes de salir»): el encargado tiene arriba a la
       // derecha el botón de salir (antes solo en la demostración), y siempre pregunta antes.
       if (modo === 'ejemplo' || (ENCARGADO_SALIR && !vistaComo)) { $('yo').hidden = false; $('yo').textContent = ''; $('yo').classList.add('solo-ico'); $('yo').appendChild(ic('salir', 20)); $('yo').setAttribute('aria-label', modo === 'ejemplo' ? 'Salir de la demostración' : 'Salir'); }
       $('ver-todos').hidden = false;   // el encargado ve todos los turnos de un vistazo
@@ -251,7 +251,7 @@
     });
   }
 
-  // v0.10.23: antes de salir, una hoja con la pregunta y dos botones grandes («No, seguir aquí» primero).
+  // v0.10.22: antes de salir, una hoja con la pregunta y dos botones grandes («No, seguir aquí» primero).
   var ENCARGADO_SALIR = false;   // Carlos, 15 dic: «no lo añadas al encargado» (en true, el encargado tendría el botón de salir)
   function preguntarSalir(alSalir, demo) {
     var caja = h('div', { clase: 'salir-preg' },

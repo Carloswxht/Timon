@@ -583,3 +583,18 @@ body.con-dias .cuerpo { padding-bottom: calc(100px + env(safe-area-inset-bottom)
 
 /* v0.10.23 (Carlos, 15 dic: «un poquito más oscura la línea que separa… el horario de cada conserje»). */
 .enc .hoyl-t { border-top-color: #DCDFE4; }
+
+/* v0.10.24 (Carlos, 15 dic: «oscurécela otro poquito más»; «Hoy, Mañana y Calendario… todos igual… más grandes y cuando
+   lo toque, que se vea que lo tocó»): línea entre turnos más marcada; los tres botones de abajo iguales y más grandes;
+   el elegido (o el calendario abierto) relleno del color de la empresa; al tocar, se hunde y se tiñe. */
+.enc .hoyl-t { border-top-color: #C9CDD3; }
+.enc-dias { padding-top: 10px; }
+.enc-dias button { flex: 0 0 28%; gap: 6px; font-size: 16px; font-weight: 600; color: #4B5260; }
+.enc-dias i { width: 68px; height: 42px; background: #F3F4F6; border: 1px solid #E1E4E8; transition: background-color .15s ease, transform .12s ease; }
+.enc-dias svg { width: 28px; height: 28px; stroke-width: 2; }
+.enc-dias .on, .enc-dias .abierto { color: var(--marca); font-weight: 700; }
+.enc-dias .on i, .enc-dias .abierto i { background: var(--marca); border-color: var(--marca); color: #fff; box-shadow: 0 4px 12px rgba(16, 24, 40, .18); }
+.enc-dias .on svg, .enc-dias .abierto svg { stroke-width: 2.3; }
+.enc-dias button:active { transform: scale(.9); }
+.enc-dias button:active i { background: var(--marca-s); border-color: var(--marca); color: var(--marca); box-shadow: none; }
+body.con-dias .cuerpo { padding-bottom: calc(116px + env(safe-area-inset-bottom)); }
