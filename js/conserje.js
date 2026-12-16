@@ -5,6 +5,13 @@
   'use strict';
   var U = raiz.TurnosUI, CU = raiz.TurnosCuadrante;
   var h = U.h, ic = U.ic;
+  // v0.10.28 (Carlos, 16 dic: «hoy, mañana y pasado mañana. Y abajo, próximos turnos, pero que esté oculto. Y si lo
+  // toca, se despliega»): una tercera tarjeta «Pasado mañana» y la lista de los días siguientes tras un botón grande,
+  // cerrada cada vez que se vuelve a la app. En false, lo de antes (Hoy, Mañana y «Próximos días» siempre a la vista).
+  var PASADO_MANANA = true;
+  var PROXIMOS_PLEGADO = true;
+  var proxAbierto = false;
+  if (typeof document !== 'undefined') document.addEventListener('visibilitychange', function () { if (document.hidden) proxAbierto = false; });
   var MOTIVO = { vacaciones: 'Vacaciones', permiso: 'Permiso', ausencia: 'Ausencia' };
 
   function hora(F, franja, cual) { return (F[franja] || {})[cual] || ''; }
@@ -95,9 +102,10 @@
     }
     cuerpo.appendChild(tarjetaDia('Hoy', hoy, hoyTs, false));
     cuerpo.appendChild(tarjetaDia('Mañana', manana, delDia(datos, manana), true));
+    if (PASADO_MANANA) cuerpo.appendChild(tarjetaDia('Pasado mañana', CU.sumar(hoy, 2), delDia(datos, CU.sumar(hoy, 2)), true));
 
     // ---- PRÓXIMOS DÍAS: todos los que hay en el cuadrante, desde pasado mañana hasta el último día con algo suyo ----
-    var desde = CU.sumar(hoy, 2), hasta = desde;
+    var desde = CU.sumar(hoy, PASADO_MANANA ? 3 : 2), hasta = desde;
     (datos.turnos || []).forEach(function (t) { if (t.fecha > hasta) hasta = t.fecha; });
     (datos.ausencias || []).forEach(function (a) { var fin = a.hasta > CU.sumar(hoy, 30) ? CU.sumar(hoy, 30) : a.hasta; if (fin > hasta) hasta = fin; });
     if (hasta < CU.sumar(hoy, 8)) hasta = CU.sumar(hoy, 8);
@@ -124,7 +132,23 @@
           h('div', { clase: 'h' }, h('span', { clase: 'pill ' + (a ? 'av' : 'ok'), texto: a ? MOTIVO[a.motivo] || 'Ausencia' : 'Día libre' }))));
       }
     }
-    cuerpo.appendChild(h('div', { clase: 'card caja' }, banda('banda', 'Próximos días', fechas), lista));
+    var caja = h('div', { clase: 'card caja', id: 'cons-proximos' }, banda('banda', 'Próximos días', fechas), lista);
+    if (!PROXIMOS_PLEGADO) cuerpo.appendChild(caja);
+    else {
+      var txt = h('b'), sub = h('small', { texto: 'Hasta el ' + U.fechaLarga(hasta).replace(/^[^ ]+ /, '') });
+      var btn = h('button', { type: 'button', clase: 'cons-ver', id: 'cons-ver' }, h('span', {}, txt, sub), h('i', { 'aria-hidden': 'true' }, ic('der', 24)));
+      var poner = function () {
+        caja.hidden = !proxAbierto;
+        btn.classList.toggle('abierto', proxAbierto);
+        btn.setAttribute('aria-expanded', proxAbierto ? 'true' : 'false');
+        txt.textContent = proxAbierto ? 'Ocultar mis próximos turnos' : 'Ver mis próximos turnos';
+        sub.hidden = proxAbierto;
+      };
+      btn.onclick = function () { proxAbierto = !proxAbierto; poner(); if (proxAbierto && caja.scrollIntoView) caja.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+      poner();
+      cuerpo.appendChild(btn);
+      cuerpo.appendChild(caja);
+    }
     cuerpo.appendChild(h('p', { clase: 'aviso-pie', texto: 'Si su encargado cambia algo, lo verá aquí.' }));
     cuerpo.appendChild(h('p', { clase: 'version', texto: window.TURNOS_FIRMA || '' }));   // v0.10.16: la versión, al final
   }

@@ -616,3 +616,16 @@ body.con-dias .cuerpo { padding-bottom: calc(116px + env(safe-area-inset-bottom)
 #logo { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; transition: transform .8s ease; }
 #logo img { pointer-events: none; -webkit-user-drag: none; }
 #logo.pulsando { transform: scale(.86); }
+
+/* v0.10.28 · conserje: «Ver mis próximos turnos», un botón grande de todo el ancho que abre la lista. */
+.cons-ver { width: 100%; display: flex; align-items: center; gap: 12px; min-height: 76px; padding: 14px 20px; background: #fff;
+  border: 1.5px solid var(--marca); border-radius: 22px; color: var(--marca); text-align: left; box-shadow: var(--sombra);
+  transition: transform .12s ease, background-color .15s ease; }
+.cons-ver span { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.cons-ver b { font-size: 21px; font-weight: 700; letter-spacing: -.02em; }
+.cons-ver small { font-size: 16px; font-weight: 500; color: #4B5260; }
+.cons-ver i { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 50%;
+  background: var(--marca); color: #fff; flex: none; }
+.cons-ver i svg { transform: rotate(90deg); transition: transform .2s ease; }
+.cons-ver.abierto i svg { transform: rotate(-90deg); }
+.cons-ver:active { transform: scale(.97); background: var(--marca-s); }
