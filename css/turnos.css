@@ -652,3 +652,12 @@ body.con-dias .cuerpo { padding-bottom: calc(116px + env(safe-area-inset-bottom)
 .ctab-u .dir .ir-mini { display: inline-flex; color: var(--marca); }
 .cons-ver.recto { border-radius: 6px; box-shadow: none; border: 1px solid #C9CDD3; min-height: 68px; }
 .ctab-prox { background: #fff; border: 1px solid #C9CDD3; border-radius: 6px; }
+/* v0.10.29b · una columna: banda gris con el día y la fecha; debajo la hora y la comunidad. */
+.ctab-b { display: flex; align-items: baseline; gap: 8px; padding: 9px 16px; background: #E9EBEF; color: #4B5260; font-size: 16px; font-weight: 500; }
+.ctab-b b { font-size: 17px; font-weight: 700; color: #2B3340; letter-spacing: -.01em; }
+.ctab > .ctab-b:not(:first-child) { border-top: 1px solid #C9CDD3; }
+.ctab-t.una { border-top: 1px solid #C9CDD3; }
+.ctab-t.una .ctab-u { padding: 12px 16px 14px; }
+.ctab-t.una .hh { margin-top: 0; }
+.ctab-t.una .c { margin-top: 2px; }
+.ctab-b b, .ctab-b span { white-space: nowrap; }

@@ -17,6 +17,9 @@
   // mientras su turno de hoy no haya terminado; cuando termina, empieza por mañana. La dirección, solo en la primera
   // fila. En false, las tarjetas de la v0.10.28.
   var CONSERJE_TABLA = true;
+  // v0.10.29b (Carlos, 16 dic: «una columna… hoy y la fecha en una banda gris y abajo el turno y la comunidad»):
+  // cada día es una banda gris con el día y la fecha, y debajo la hora y la comunidad. En false, dos columnas.
+  var CONSERJE_BANDAS = !(typeof window !== 'undefined' && window.TURNOS_CONSERJE_BANDAS === false);
   var MOTIVO = { vacaciones: 'Vacaciones', permiso: 'Permiso', ausencia: 'Ausencia' };
 
   function hora(F, franja, cual) { return (F[franja] || {})[cual] || ''; }
@@ -122,14 +125,20 @@
           h('span', { texto: (nombre === U.mayus(U.diaNombre(k)) ? '' : U.diaCorto(k) + ' ') + U.deClave(k).getDate() + ' ' + U.diaMesC(k).replace(/^\d+ /, '') }));
         var der = h('div', { clase: 'ctab-t' });
         if (ts.length) ts.forEach(function (t) {
-          der.appendChild(h('div', { clase: 'ctab-u' }, h('div', { clase: 'c', texto: t.comunidad }),
-            h('div', { clase: 'hh', texto: t.desde + ' – ' + t.hasta }), n === 0 ? lineaDireccion(t) : null));
+          var cc = h('div', { clase: 'c', texto: t.comunidad }), hh = h('div', { clase: 'hh', texto: t.desde + ' – ' + t.hasta });
+          der.appendChild(h('div', { clase: 'ctab-u' }, CONSERJE_BANDAS ? hh : cc, CONSERJE_BANDAS ? cc : hh, n === 0 ? lineaDireccion(t) : null));
         });
         else {
           var aus = ausenciaDe(datos, k);
           der.appendChild(h('div', { clase: 'ctab-u' }, h('div', { clase: 'est ' + (aus ? 'av' : 'ok'), texto: aus ? MOTIVO[aus.motivo] || 'Ausencia' : 'Día libre' })));
         }
-        tabla.appendChild(h('div', { clase: 'ctab-f' }, izq, der));
+        if (CONSERJE_BANDAS) {
+          var semana = nombre === U.mayus(U.diaNombre(k));
+          tabla.appendChild(semana ? h('div', { clase: 'ctab-b' }, h('b', { texto: U.mayus(U.fechaBanda(k)) }))
+            : h('div', { clase: 'ctab-b' }, h('b', { texto: nombre }), h('span', { texto: '·' }), h('span', { texto: U.mayus(U.fechaBanda(k)) })));
+          der.classList.add('una');
+          tabla.appendChild(der);
+        } else tabla.appendChild(h('div', { clase: 'ctab-f' }, izq, der));
       }
       cuerpo.appendChild(tabla);
       desdeProx = CU.sumar(inicio, 3);
