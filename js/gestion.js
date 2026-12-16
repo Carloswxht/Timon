@@ -139,6 +139,7 @@
   var PUNTO_ROJO_HOY = false; // v0.10.8 (Carlos, 15 dic: «quítale el punto rojo»): apagado, no borrado
   // v0.10.13 (Carlos, 15 dic: «quita… el número de turnos… y el número de turnos sin cubrir»): sin cifras en «Hoy» (apagado, no borrado).
   var HOY_CIFRAS = false;
+  var HOY_FECHA_ARRIBA = true;   // v0.10.27 (Carlos, 16 dic): «Hoy · fecha» arriba y la comunidad debajo, como el encargado (en false, «Hoy en X»)
   var HOY_EN_COMUNIDAD = true;   // v0.10.16: «Hoy en <comunidad>» arriba en lugar de «Turnos de hoy»
   var HOY_LATERAL = true, hoySel = null; // v0.10.9: barra de comunidades a la derecha (v0.10.10: gris, cuadrada, abajo)
   var abiertasHoy = {}; // comunidades desplegadas en «Turnos de hoy» (se recuerdan mientras la app está abierta)
@@ -198,7 +199,10 @@
     // v0.10.16 (Carlos, 15 dic: «quita Turnos de hoy… coloca Hoy en y el nombre de la comunidad que el usuario ha
     // seleccionado»): el título cambia al tocar otra comunidad; el nombre ya no se repite en el panel.
     var tituloHoy = h('h2', { texto: 'Turnos de hoy' });
-    if (!SEMANA_COMPLETA && HOY_LATERAL) c.appendChild(h('div', { clase: 'hoyl-cab' }, tituloHoy, h('small', { texto: U.mayus(U.fechaLarga(hoy)) })));
+    // v0.10.27 (Carlos, 16 dic: «coloca también como en la del encargado hoy, fecha y abajo la comunidad»).
+    if (!SEMANA_COMPLETA && HOY_LATERAL && HOY_FECHA_ARRIBA) c.appendChild(h('div', { clase: 'hoyl-cab enc-cab' },
+      h('div', { clase: 'enc-fecha' }, h('b', { texto: 'Hoy' }), h('span', { texto: U.mayus(U.fechaLarga(hoy)) })), tituloHoy));
+    else if (!SEMANA_COMPLETA && HOY_LATERAL) c.appendChild(h('div', { clase: 'hoyl-cab' }, tituloHoy, h('small', { texto: U.mayus(U.fechaLarga(hoy)) })));
     else c.appendChild(h('div', { clase: 'sec' }, h('h2', { texto: !SEMANA_COMPLETA ? 'Turnos de hoy' : (diaSel === hoy ? 'Hoy' : U.mayus(U.diaNombre(diaSel))) + ' en cada comunidad' }),
       SEMANA_COMPLETA ? h('div', { clase: 'ley', 'aria-hidden': 'true' }, h('i', { texto: 'M' }), h('i', { texto: 'T' }), h('i', { texto: 'N' })) : null));
     var ORD = { manana: 0, tarde: 1, noche: 2 };
@@ -216,7 +220,7 @@
           .sort(function (x, y) { return (ORD[x.franja] - ORD[y.franja]) || CU.ordenHora(x.desde) - CU.ordenHora(y.desde); });
         panel.innerHTML = '';
         var sin = ts.filter(function (t) { return !t.trabajador; }).length;
-        if (HOY_EN_COMUNIDAD) tituloHoy.textContent = 'Hoy en ' + com.nombre;
+        if (HOY_EN_COMUNIDAD) tituloHoy.textContent = (HOY_FECHA_ARRIBA ? '' : 'Hoy en ') + com.nombre;
         panel.appendChild(h('div', { clase: 'hoyl-p' + (HOY_EN_COMUNIDAD ? ' sin-nombre' : '') }, HOY_EN_COMUNIDAD ? null : h('h3', { texto: com.nombre }),
           HOY_CIFRAS && ts.length ? h('p', {}, ts.length === 1 ? '1 turno' : ts.length + ' turnos', sin ? h('span', { clase: 'x', texto: ' · ' + sin + ' sin cubrir' }) : null) : null));
         if (!ts.length) panel.appendChild(h('p', { clase: 'hoyl-n', texto: 'Hoy no hay turnos en esta comunidad.' }));
