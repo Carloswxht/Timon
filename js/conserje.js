@@ -19,6 +19,7 @@
   var CONSERJE_TABLA = true;
   // v0.10.29b (Carlos, 16 dic: «una columna… hoy y la fecha en una banda gris y abajo el turno y la comunidad»):
   // cada día es una banda gris con el día y la fecha, y debajo la hora y la comunidad. En false, dos columnas.
+  // La dirección en los tres días, con «Mapa» en letras al final (Carlos: «cámbialo de la ubicación»).
   var CONSERJE_BANDAS = !(typeof window !== 'undefined' && window.TURNOS_CONSERJE_BANDAS === false);
   var MOTIVO = { vacaciones: 'Vacaciones', permiso: 'Permiso', ausencia: 'Ausencia' };
 
@@ -42,13 +43,13 @@
     return h('a', { clase: 'mapa', href: url, target: '_blank', rel: 'noopener', 'aria-label': 'Cómo llegar a ' + t.comunidad }, ic('nav', 22), h('small', {}, 'Cómo', h('br'), 'llegar'));
   }
   // La dirección es el enlace al mapa: chincheta, la calle y una flecha discreta al final (sin botón grande).
-  function lineaDireccion(t) {
+  function lineaDireccion(t, conTexto) {
     var url = U.mapa(t);
     if (!t.direccion && !url) return null;
     var texto = h('span', { clase: 'txt', texto: t.direccion || 'Ver en el mapa' });
     if (!url) return h('div', { clase: 'dir' }, ic('pin', 18), texto);
     return h('a', { clase: 'dir enlace-mapa', href: url, target: '_blank', rel: 'noopener', 'aria-label': 'Cómo llegar a ' + (t.comunidad || '') + (t.direccion ? ', ' + t.direccion : '') },
-      ic('pin', 18), texto, h('span', { clase: 'ir-mini', 'aria-hidden': 'true' }, ic('nav', 16)));
+      ic('pin', 18), texto, conTexto ? h('span', { clase: 'ir-txt', 'aria-hidden': 'true', texto: 'Mapa' }) : h('span', { clase: 'ir-mini', 'aria-hidden': 'true' }, ic('nav', 16)));
   }
   function banda(clase, titulo, fecha) { return h('div', { clase: clase }, titulo, h('i', { clase: 'sep' }), fecha); }
 
@@ -126,7 +127,7 @@
         var der = h('div', { clase: 'ctab-t' });
         if (ts.length) ts.forEach(function (t) {
           var cc = h('div', { clase: 'c', texto: t.comunidad }), hh = h('div', { clase: 'hh', texto: t.desde + ' – ' + t.hasta });
-          der.appendChild(h('div', { clase: 'ctab-u' }, CONSERJE_BANDAS ? hh : cc, CONSERJE_BANDAS ? cc : hh, n === 0 ? lineaDireccion(t) : null));
+          der.appendChild(h('div', { clase: 'ctab-u' }, CONSERJE_BANDAS ? hh : cc, CONSERJE_BANDAS ? cc : hh, (CONSERJE_BANDAS || n === 0) ? lineaDireccion(t, CONSERJE_BANDAS) : null));
         });
         else {
           var aus = ausenciaDe(datos, k);
