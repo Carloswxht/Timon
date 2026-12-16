@@ -177,7 +177,7 @@ Las bases comunes están en `PLATAFORMA.md` (copia tal cual de la maestra de `Ca
 - Primer producto que usa la API de Claude con datos personales: la regla común podría ser «la clave de la API de IA solo como secreto de Supabase; a la IA, los datos mínimos del negocio que pregunta».
 
 ## Dónde lo dejamos (16 dic 2026)
-- **v0.10.29** (conserje en bandas) en la rama, PR abierto, esperando su «fusiona».
+- **Publicado y comprobado en la web: v0.10.29** (PR #41 fusionado; `index.html` con v0.10.29 y `js/conserje.js` con `CONSERJE_BANDAS`, status 200).
 - **Publicado y comprobado en la web: v0.10.28** (PR #40 fusionado; `index.html` con v0.10.28, `js/conserje.js` con `PROXIMOS_PLEGADO = true` y `js/gestion.js` con `HOY_FECHA_ARRIBA = true`, status 200). Precio decidido (apartado «Precio»). Entrar con Google: en Colaboramos, Google le metió con su Gmail de MultiBar (no con el del dueño); los correos con «+» entran con «Otro método de ingreso». Pendiente: logo de autonomIA Lab para la verificación de Google (prompt dado a Carlos).
 - **Publicado y comprobado en la web: v0.10.26** (PR #39 fusionado; `index.html` con v0.10.26 y `js/app.js` con `ENCARGADO_SALIR_LOGO = true`, status 200): el encargado sale manteniendo el dedo en el logo.
 - Antes: **v0.10.25** (PR #38 fusionado; `index.html` con v0.10.25, `js/app.js` con «Acceder con Google» y `js/conexion.js` con `hayGoogle`, status 200). Google conectado en Supabase y app de Google en producción. Falta que Carlos pruebe entrar con su Gmail.
