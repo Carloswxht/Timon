@@ -6,7 +6,7 @@
 (function () {
   'use strict';
 
-  var VERSION = '0.10.29';
+  var VERSION = '0.10.30';
   var PRODUCTO = 'Turnos';
   var B = window.TurnosBase, CU = window.TurnosCuadrante, M = window.TurnosMarca, U = window.TurnosUI;
   var h = U.h, ic = U.ic;
@@ -332,6 +332,8 @@
   var relojConserje = null;
   function conserje() {
     cabecera(modo === 'ejemplo' ? 'Demostración' : 'Conserje', false);
+    // v0.10.30 (Carlos, 16 dic: «a la vista del conserje… quita de autonomIA Lab»): arriba solo «Turnos».
+    if (CONSERJE_SIN_FIRMA) $('quien').hidden = true;
     vista.innerHTML = '';
     if (modo === 'ejemplo') { window.TurnosConserje.pintar(vista, window.TurnosConserje.ejemplo(new Date())); return; }
     if (vistaComo) {
@@ -584,6 +586,7 @@
   // En true vuelve el micrófono (la voz no se borra); las pruebas lo encienden con window.TURNOS_VOZ_ENCARGADO.
   var ENCARGADO_VOZ = false;
   var ENCARGADO_SIN_FIRMA = true;
+  var CONSERJE_SIN_FIRMA = true;
   function vozEncargado() { return ENCARGADO_VOZ || !!window.TURNOS_VOZ_ENCARGADO; }
   var DIAS_ENCARGADO = 90;   // de hoy en adelante (la base da 93 días de una vez)
   var cuadranteEnc = null;
