@@ -629,3 +629,26 @@ body.con-dias .cuerpo { padding-bottom: calc(116px + env(safe-area-inset-bottom)
 .cons-ver i svg { transform: rotate(90deg); transition: transform .2s ease; }
 .cons-ver.abierto i svg { transform: rotate(-90deg); }
 .cons-ver:active { transform: scale(.97); background: var(--marca-s); }
+
+/* v0.10.29 · conserje en tabla recta: tres filas iguales pegadas, como celdas; debajo «Ver mis próximos turnos». */
+.ctab { background: #fff; border: 1px solid #C9CDD3; border-radius: 6px; overflow: hidden; }
+.ctab-f { display: flex; align-items: stretch; }
+.ctab-f + .ctab-f { border-top: 1px solid #C9CDD3; }
+.ctab-d { width: 112px; flex: none; padding: 14px 12px; border-right: 1px solid #C9CDD3; background: #F7F8FA;
+  display: flex; flex-direction: column; justify-content: center; gap: 2px; }
+.ctab-d b { font-size: 19px; font-weight: 700; letter-spacing: -.02em; color: var(--marca); line-height: 1.15; }
+.ctab-d span { font-size: 15px; font-weight: 500; color: #4B5260; }
+.ctab-t { flex: 1; min-width: 0; }
+.ctab-u { padding: 12px 14px; }
+.ctab-u + .ctab-u { border-top: 1px solid #E5E7EB; }
+.ctab-u .c { font-size: 20px; font-weight: 600; letter-spacing: -.02em; line-height: 1.2; color: var(--tinta); }
+.ctab-u .hh { font-size: 24px; font-weight: 700; letter-spacing: -.03em; line-height: 1.2; color: var(--tinta); margin-top: 2px; }
+.ctab-u .est { font-size: 21px; font-weight: 700; letter-spacing: -.02em; padding: 8px 0; }
+.ctab-u .est.ok { color: #0F6B4B; }
+.ctab-u .est.av { color: #9A5B00; }
+.ctab-u .dir { display: flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 15.5px; color: #4B5260; text-decoration: none; }
+.ctab-u .dir svg { flex: none; color: var(--marca); }
+.ctab-u .dir .txt { flex: 1; min-width: 0; }
+.ctab-u .dir .ir-mini { display: inline-flex; color: var(--marca); }
+.cons-ver.recto { border-radius: 6px; box-shadow: none; border: 1px solid #C9CDD3; min-height: 68px; }
+.ctab-prox { background: #fff; border: 1px solid #C9CDD3; border-radius: 6px; }
