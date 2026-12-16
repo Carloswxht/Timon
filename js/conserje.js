@@ -43,13 +43,20 @@
     return h('a', { clase: 'mapa', href: url, target: '_blank', rel: 'noopener', 'aria-label': 'Cómo llegar a ' + t.comunidad }, ic('nav', 22), h('small', {}, 'Cómo', h('br'), 'llegar'));
   }
   // La dirección es el enlace al mapa: chincheta, la calle y una flecha discreta al final (sin botón grande).
+  // v0.10.30 (Carlos: «la dirección abajo pequeña, una barra y Mapa, con el iconito de Google Maps»): una chincheta
+  // con los colores de los mapas (dibujo propio, no el logo de Google).
+  function pinMapas() {
+    var s = document.createElement('span'); s.className = 'pin-g';
+    s.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7z" fill="#EA4335"/><path d="M12 2a7 7 0 0 0-5 2.1l5 5V2z" fill="#4285F4"/><path d="M5 9c0 1.4.4 2.9 1.1 4.3L12 9 7 4.1A7 7 0 0 0 5 9z" fill="#FBBC04"/><path d="M6.1 13.3C8 17 12 22 12 22s7-8 7-13c0-.7-.1-1.3-.3-1.9L6.1 13.3z" fill="#34A853"/><circle cx="12" cy="9" r="2.6" fill="#fff"/></svg>';
+    return s;
+  }
   function lineaDireccion(t, conTexto) {
     var url = U.mapa(t);
     if (!t.direccion && !url) return null;
     var texto = h('span', { clase: 'txt', texto: t.direccion || 'Ver en el mapa' });
     if (!url) return h('div', { clase: 'dir' }, ic('pin', 18), texto);
     return h('a', { clase: 'dir enlace-mapa', href: url, target: '_blank', rel: 'noopener', 'aria-label': 'Cómo llegar a ' + (t.comunidad || '') + (t.direccion ? ', ' + t.direccion : '') },
-      ic('pin', 18), texto, conTexto ? h('span', { clase: 'ir-txt', 'aria-hidden': 'true', texto: 'Mapa' }) : h('span', { clase: 'ir-mini', 'aria-hidden': 'true' }, ic('nav', 16)));
+      ic('pin', 18), texto, conTexto ? h('span', { clase: 'ir-txt', 'aria-hidden': 'true' }, h('i', { clase: 'sep' }), pinMapas(), 'Mapa') : h('span', { clase: 'ir-mini', 'aria-hidden': 'true' }, ic('nav', 16)));
   }
   function banda(clase, titulo, fecha) { return h('div', { clase: clase }, titulo, h('i', { clase: 'sep' }), fecha); }
 
