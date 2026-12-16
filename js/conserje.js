@@ -12,6 +12,15 @@
   var PROXIMOS_PLEGADO = true;
   var proxAbierto = false;
   if (typeof document !== 'undefined') document.addEventListener('visibilitychange', function () { if (document.hidden) proxAbierto = false; });
+  // v0.10.29 (Carlos, 16 dic: «algo recto, como celdas de Excel, todas pegadas, cuadradas… que no haya diferencia
+  // entre ellas»; «el turno de hoy lo vio ayer… ¿cuál ve primero?»): una tabla de tres filas iguales. Empieza por hoy
+  // mientras su turno de hoy no haya terminado; cuando termina, empieza por mañana. La dirección, solo en la primera
+  // fila. En false, las tarjetas de la v0.10.28.
+  var CONSERJE_TABLA = true;
+  // v0.10.29b (Carlos, 16 dic: «una columna… hoy y la fecha en una banda gris y abajo el turno y la comunidad»):
+  // cada día es una banda gris con el día y la fecha, y debajo la hora y la comunidad. En false, dos columnas.
+  // La dirección en los tres días, con «Mapa» en letras al final (Carlos: «cámbialo de la ubicación»).
+  var CONSERJE_BANDAS = !(typeof window !== 'undefined' && window.TURNOS_CONSERJE_BANDAS === false);
   var MOTIVO = { vacaciones: 'Vacaciones', permiso: 'Permiso', ausencia: 'Ausencia' };
 
   function hora(F, franja, cual) { return (F[franja] || {})[cual] || ''; }
@@ -34,13 +43,13 @@
     return h('a', { clase: 'mapa', href: url, target: '_blank', rel: 'noopener', 'aria-label': 'Cómo llegar a ' + t.comunidad }, ic('nav', 22), h('small', {}, 'Cómo', h('br'), 'llegar'));
   }
   // La dirección es el enlace al mapa: chincheta, la calle y una flecha discreta al final (sin botón grande).
-  function lineaDireccion(t) {
+  function lineaDireccion(t, conTexto) {
     var url = U.mapa(t);
     if (!t.direccion && !url) return null;
     var texto = h('span', { clase: 'txt', texto: t.direccion || 'Ver en el mapa' });
     if (!url) return h('div', { clase: 'dir' }, ic('pin', 18), texto);
     return h('a', { clase: 'dir enlace-mapa', href: url, target: '_blank', rel: 'noopener', 'aria-label': 'Cómo llegar a ' + (t.comunidad || '') + (t.direccion ? ', ' + t.direccion : '') },
-      ic('pin', 18), texto, h('span', { clase: 'ir-mini', 'aria-hidden': 'true' }, ic('nav', 16)));
+      ic('pin', 18), texto, conTexto ? h('span', { clase: 'ir-txt', 'aria-hidden': 'true', texto: 'Mapa' }) : h('span', { clase: 'ir-mini', 'aria-hidden': 'true' }, ic('nav', 16)));
   }
   function banda(clase, titulo, fecha) { return h('div', { clase: clase }, titulo, h('i', { clase: 'sep' }), fecha); }
 
@@ -100,12 +109,48 @@
         h('div', { clase: 'cu' }, h('div', { clase: 'gran' }, ic('check', 28), 'Día libre'),
           clara ? null : h('p', { texto: 'Descanse.' + (sig ? ' ' + sig : '') })));
     }
+    var desdeProx = null;
+    if (CONSERJE_TABLA) {
+      var ya = ahora.getHours() * 60 + ahora.getMinutes();
+      var hoyAcabado = hoyTs.length > 0 && hoyTs.every(function (t) {
+        if (t.fecha !== hoy) return false;                                  // el de noche de ayer, aún en curso
+        var ini = minutos(t.desde), fin = minutos(t.hasta);
+        return fin > ini && ya >= fin;                                      // el que pasa de medianoche no ha acabado
+      });
+      var inicio = hoyAcabado ? manana : hoy;
+      var tabla = h('div', { clase: 'ctab', id: 'cons-tabla' });
+      for (var n = 0; n < 3; n++) {
+        var k = CU.sumar(inicio, n), ts = k === hoy ? hoyTs : delDia(datos, k);
+        var nombre = k === hoy ? 'Hoy' : k === manana ? 'Mañana' : k === CU.sumar(hoy, 2) ? 'Pasado mañana' : U.mayus(U.diaNombre(k));
+        var izq = h('div', { clase: 'ctab-d' }, h('b', { texto: nombre }),
+          h('span', { texto: (nombre === U.mayus(U.diaNombre(k)) ? '' : U.diaCorto(k) + ' ') + U.deClave(k).getDate() + ' ' + U.diaMesC(k).replace(/^\d+ /, '') }));
+        var der = h('div', { clase: 'ctab-t' });
+        if (ts.length) ts.forEach(function (t) {
+          var cc = h('div', { clase: 'c', texto: t.comunidad }), hh = h('div', { clase: 'hh', texto: t.desde + ' – ' + t.hasta });
+          der.appendChild(h('div', { clase: 'ctab-u' }, CONSERJE_BANDAS ? hh : cc, CONSERJE_BANDAS ? cc : hh, (CONSERJE_BANDAS || n === 0) ? lineaDireccion(t, CONSERJE_BANDAS) : null));
+        });
+        else {
+          var aus = ausenciaDe(datos, k);
+          der.appendChild(h('div', { clase: 'ctab-u' }, h('div', { clase: 'est ' + (aus ? 'av' : 'ok'), texto: aus ? MOTIVO[aus.motivo] || 'Ausencia' : 'Día libre' })));
+        }
+        if (CONSERJE_BANDAS) {
+          var semana = nombre === U.mayus(U.diaNombre(k));
+          tabla.appendChild(semana ? h('div', { clase: 'ctab-b' }, h('b', { texto: U.mayus(U.fechaBanda(k)) }))
+            : h('div', { clase: 'ctab-b' }, h('b', { texto: nombre }), h('span', { texto: '·' }), h('span', { texto: U.mayus(U.fechaBanda(k)) })));
+          der.classList.add('una');
+          tabla.appendChild(der);
+        } else tabla.appendChild(h('div', { clase: 'ctab-f' }, izq, der));
+      }
+      cuerpo.appendChild(tabla);
+      desdeProx = CU.sumar(inicio, 3);
+    } else {
     cuerpo.appendChild(tarjetaDia('Hoy', hoy, hoyTs, false));
     cuerpo.appendChild(tarjetaDia('Mañana', manana, delDia(datos, manana), true));
     if (PASADO_MANANA) cuerpo.appendChild(tarjetaDia('Pasado mañana', CU.sumar(hoy, 2), delDia(datos, CU.sumar(hoy, 2)), true));
+    }
 
     // ---- PRÓXIMOS DÍAS: todos los que hay en el cuadrante, desde pasado mañana hasta el último día con algo suyo ----
-    var desde = CU.sumar(hoy, PASADO_MANANA ? 3 : 2), hasta = desde;
+    var desde = desdeProx || CU.sumar(hoy, PASADO_MANANA ? 3 : 2), hasta = desde;
     (datos.turnos || []).forEach(function (t) { if (t.fecha > hasta) hasta = t.fecha; });
     (datos.ausencias || []).forEach(function (a) { var fin = a.hasta > CU.sumar(hoy, 30) ? CU.sumar(hoy, 30) : a.hasta; if (fin > hasta) hasta = fin; });
     if (hasta < CU.sumar(hoy, 8)) hasta = CU.sumar(hoy, 8);
@@ -132,11 +177,11 @@
           h('div', { clase: 'h' }, h('span', { clase: 'pill ' + (a ? 'av' : 'ok'), texto: a ? MOTIVO[a.motivo] || 'Ausencia' : 'Día libre' }))));
       }
     }
-    var caja = h('div', { clase: 'card caja', id: 'cons-proximos' }, banda('banda', 'Próximos días', fechas), lista);
+    var caja = h('div', { clase: (CONSERJE_TABLA ? 'ctab-prox' : 'card') + ' caja', id: 'cons-proximos' }, banda('banda', 'Próximos días', fechas), lista);
     if (!PROXIMOS_PLEGADO) cuerpo.appendChild(caja);
     else {
       var txt = h('b'), sub = h('small', { texto: 'Hasta el ' + U.fechaLarga(hasta).replace(/^[^ ]+ /, '') });
-      var btn = h('button', { type: 'button', clase: 'cons-ver', id: 'cons-ver' }, h('span', {}, txt, sub), h('i', { 'aria-hidden': 'true' }, ic('der', 24)));
+      var btn = h('button', { type: 'button', clase: 'cons-ver' + (CONSERJE_TABLA ? ' recto' : ''), id: 'cons-ver' }, h('span', {}, txt, sub), h('i', { 'aria-hidden': 'true' }, ic('der', 24)));
       var poner = function () {
         caja.hidden = !proxAbierto;
         btn.classList.toggle('abierto', proxAbierto);
