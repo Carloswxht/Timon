@@ -61,7 +61,7 @@
 
   function pintarTabs() {
     var t = [];
-    if (puede('preguntar')) t.push(['preguntar', 'Preguntar', 'mic']);
+    if (PESTANA_PREGUNTAR && puede('preguntar')) t.push(['preguntar', 'Preguntar', 'mic']);
     if (veCuadrante()) t.push(['semana', SEMANA_COMPLETA ? 'Semana' : 'Hoy', 'cal'], ['cuadrante', 'Cuadrante', 'grid'], ['cambios', 'Cambios', 'camb'], ['clientes', 'Clientes', 'edif']);
     var nav = $('tabs'); nav.innerHTML = '';
     if (t.length < 2) { nav.hidden = true; document.body.classList.remove('con-tabs'); return; }
@@ -139,6 +139,7 @@
   var PUNTO_ROJO_HOY = false; // v0.10.8 (Carlos, 15 dic: «quítale el punto rojo»): apagado, no borrado
   // v0.10.13 (Carlos, 15 dic: «quita… el número de turnos… y el número de turnos sin cubrir»): sin cifras en «Hoy» (apagado, no borrado).
   var HOY_CIFRAS = false;
+  var PESTANA_PREGUNTAR = !!window.TURNOS_PESTANA_PREGUNTAR; // v0.10.31 (Carlos, 17 dic): «Quita la pestaña de preguntar… a todo el mundo» (las pruebas la encienden)
   var HOY_FECHA_ARRIBA = true;   // v0.10.27 (Carlos, 16 dic): «Hoy · fecha» arriba y la comunidad debajo, como el encargado (en false, «Hoy en X»)
   var HOY_EN_COMUNIDAD = true;   // v0.10.16: «Hoy en <comunidad>» arriba en lugar de «Turnos de hoy»
   var HOY_LATERAL = true, hoySel = null; // v0.10.9: barra de comunidades a la derecha (v0.10.10: gris, cuadrada, abajo)
