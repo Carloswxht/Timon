@@ -177,7 +177,8 @@ Las bases comunes están en `PLATAFORMA.md` (copia tal cual de la maestra de `Ca
 - Ficha para la web (cuando funcione): **Turnos** · para empresas con cuadrantes de turnos (conserjería, limpieza, seguridad) · «Pregunte en voz alta quién está en cada sitio y qué huecos hay: Turnos se lo dice y se lo lee.» · `turnos.autonomialab.es` · precio: desde 89 €/mes (ver «Precio»).
 - Primer producto que usa la API de Claude con datos personales: la regla común podría ser «la clave de la API de IA solo como secreto de Supabase; a la IA, los datos mínimos del negocio que pregunta».
 
-## Dónde lo dejamos (16 dic 2026)
+## Dónde lo dejamos (17 dic 2026)
+- Direcciones de las 3 comunidades del primer cliente (negocio 25) puestas directamente en la base el 17 dic (buscadas en internet; Carlos: «están bien las tres»). Sin ubicación exacta: el mapa busca por la dirección. No van al repositorio.
 - **Publicado y comprobado en la web: v0.10.30** (PR #42 fusionado; `index.html` con v0.10.30 y `js/app.js` con `CONSERJE_SIN_FIRMA = true`, status 200).
 - **Publicado y comprobado en la web: v0.10.29** (PR #41 fusionado; `index.html` con v0.10.29 y `js/conserje.js` con `CONSERJE_BANDAS`, status 200).
 - **Publicado y comprobado en la web: v0.10.28** (PR #40 fusionado; `index.html` con v0.10.28, `js/conserje.js` con `PROXIMOS_PLEGADO = true` y `js/gestion.js` con `HOY_FECHA_ARRIBA = true`, status 200). Precio decidido (apartado «Precio»). Entrar con Google: en Colaboramos, Google le metió con su Gmail de MultiBar (no con el del dueño); los correos con «+» entran con «Otro método de ingreso». Pendiente: logo de autonomIA Lab para la verificación de Google (prompt dado a Carlos).
