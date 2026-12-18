@@ -674,3 +674,8 @@ body.con-dias .cuerpo { padding-bottom: calc(116px + env(safe-area-inset-bottom)
 .ctab-u .dir .ir-txt .sep { width: 1px; height: 18px; background: #C9CDD3; margin-right: 6px; }
 .ctab-u .dir .txt { flex: 0 1 auto; }
 .pin-g { display: inline-flex; }
+/* v0.10.33 (Carlos, 18 dic: «quítale el fondo a la tarjeta, que sea sobre el fondo y cuando se abra, sí sea una tarjeta lo de abajo»):
+   «Ver mis próximos turnos» sin fondo ni borde, sobre el gris de la pantalla; la lista que se abre sí va en tarjeta. */
+.cons-ver.recto { background: transparent; border: none; box-shadow: none; padding: 12px 4px; min-height: 64px; }
+.cons-ver.recto:active { background: color-mix(in srgb, var(--marca) 8%, transparent); border-radius: 10px; }
+.ctab-prox { border-color: color-mix(in srgb, var(--marca) 28%, #fff); }
