@@ -61,7 +61,7 @@
 
   function pintarTabs() {
     var t = [];
-    if (puede('preguntar')) t.push(['preguntar', 'Preguntar', 'mic']);
+    if (PESTANA_PREGUNTAR && puede('preguntar')) t.push(['preguntar', 'Preguntar', 'mic']);
     if (veCuadrante()) t.push(['semana', SEMANA_COMPLETA ? 'Semana' : 'Hoy', 'cal'], ['cuadrante', 'Cuadrante', 'grid'], ['cambios', 'Cambios', 'camb'], ['clientes', 'Clientes', 'edif']);
     var nav = $('tabs'); nav.innerHTML = '';
     if (t.length < 2) { nav.hidden = true; document.body.classList.remove('con-tabs'); return; }
@@ -139,6 +139,8 @@
   var PUNTO_ROJO_HOY = false; // v0.10.8 (Carlos, 15 dic: «quítale el punto rojo»): apagado, no borrado
   // v0.10.13 (Carlos, 15 dic: «quita… el número de turnos… y el número de turnos sin cubrir»): sin cifras en «Hoy» (apagado, no borrado).
   var HOY_CIFRAS = false;
+  var CLIENTES_SIN_DIRECCION = true; // v0.10.32 (Carlos, 18 dic: «el resto quítale la dirección… no se desplazan»): la lista de Clientes sin dirección ni «Mapa» (la ficha la conserva para el conserje)
+  var PESTANA_PREGUNTAR = !!window.TURNOS_PESTANA_PREGUNTAR; // v0.10.31 (Carlos, 17 dic): «Quita la pestaña de preguntar… a todo el mundo» (las pruebas la encienden)
   var HOY_FECHA_ARRIBA = true;   // v0.10.27 (Carlos, 16 dic): «Hoy · fecha» arriba y la comunidad debajo, como el encargado (en false, «Hoy en X»)
   var HOY_EN_COMUNIDAD = true;   // v0.10.16: «Hoy en <comunidad>» arriba en lugar de «Turnos de hoy»
   var HOY_LATERAL = true, hoySel = null; // v0.10.9: barra de comunidades a la derecha (v0.10.10: gris, cuadrada, abajo)
@@ -877,9 +879,9 @@
       return h('div', { clase: 'f cl' + (com.activo ? '' : ' apagada') },
         h('button', { type: 'button', clase: 't', style: 'text-align:left', onclick: function () { if (editar) formCliente(com); else if (url) window.open(url, '_blank', 'noopener'); } },
           h('b', { texto: com.nombre }),
-          h('span', {}, ic('pin', 15), com.direccion || 'Sin dirección'),
+          CLIENTES_SIN_DIRECCION ? null : h('span', {}, ic('pin', 15), com.direccion || 'Sin dirección'),
           com.activo ? h('i', { texto: resumenCliente(com) }) : h('i', { texto: 'Archivado' })),
-        url ? h('a', { clase: 'mapa', href: url, target: '_blank', rel: 'noopener', 'aria-label': 'Ver ' + com.nombre + ' en el mapa' }, ic('nav', 20), h('small', { texto: 'Mapa' })) : null);
+        url && !CLIENTES_SIN_DIRECCION ? h('a', { clase: 'mapa', href: url, target: '_blank', rel: 'noopener', 'aria-label': 'Ver ' + com.nombre + ' en el mapa' }, ic('nav', 20), h('small', { texto: 'Mapa' })) : null);
     }
     c.appendChild(h('div', { clase: 'card lst' }, act.length ? act.map(fila) : h('div', { clase: 'f' }, h('span', { clase: 'nota', texto: 'Aún no hay clientes.' }))));
     if (arch.length) { c.appendChild(h('div', { clase: 'sec' }, h('h2', { texto: 'Archivados' }))); c.appendChild(h('div', { clase: 'card lst' }, arch.map(fila))); }
