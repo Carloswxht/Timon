@@ -179,7 +179,8 @@ Las bases comunes están en `PLATAFORMA.md` (copia tal cual de la maestra de `Ca
 - Ficha para la web (cuando funcione): **Turnos** · para empresas con cuadrantes de turnos (conserjería, limpieza, seguridad) · «Pregunte en voz alta quién está en cada sitio y qué huecos hay: Turnos se lo dice y se lo lee.» · `turnos.autonomialab.es` · precio: desde 89 €/mes (ver «Precio»).
 - Primer producto que usa la API de Claude con datos personales: la regla común podría ser «la clave de la API de IA solo como secreto de Supabase; a la IA, los datos mínimos del negocio que pregunta».
 
-## Dónde lo dejamos (17 dic 2026)
+## Dónde lo dejamos (18 dic 2026)
+- **Publicado y comprobado en la web: v0.10.32** (PR #43 fusionado; `index.html` con v0.10.32, `js/conserje.js` con `SIN_CODIGO_POSTAL = true` y `js/gestion.js` con `CLIENTES_SIN_DIRECCION = true` y `PESTANA_PREGUNTAR`, status 200). Propuesta a Carlos para Administración, sin respuesta: la misma pantalla que el encargado (Hoy · Mañana · Calendario y comunidades) pero tocando un turno se cambia (otra persona, sin cubrir, vacaciones; «¿solo este día o todos los jueves?»), aviso rojo «Faltan N turnos por cubrir», aviso «Preparar enero», y abajo solo Turnos, Personas y Comunidades (Carlos no quiere tabla tipo Excel: en el móvil se ve pequeña).
 - Direcciones de las 3 comunidades del primer cliente (negocio 25) puestas directamente en la base el 17 dic (buscadas en internet; Carlos: «están bien las tres»). Sin ubicación exacta: el mapa busca por la dirección. No van al repositorio.
 - **Publicado y comprobado en la web: v0.10.30** (PR #42 fusionado; `index.html` con v0.10.30 y `js/app.js` con `CONSERJE_SIN_FIRMA = true`, status 200).
 - **Publicado y comprobado en la web: v0.10.29** (PR #41 fusionado; `index.html` con v0.10.29 y `js/conserje.js` con `CONSERJE_BANDAS`, status 200).
