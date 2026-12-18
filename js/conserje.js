@@ -53,6 +53,8 @@
   // v0.10.32 (Carlos, 18 dic: «quita solo el código postal de la pantalla del conserje»): en pantalla, la dirección
   // sin el código postal; el mapa sigue usando la dirección completa guardada.
   var SIN_CODIGO_POSTAL = true;
+  // v0.10.34 (Carlos, 18 dic: «quita la fecha hasta el 8 de enero… no es necesaria»): «Ver mis próximos turnos» sin «Hasta el…».
+  var PROX_HASTA = false;
   function verDireccion(d) {
     if (!d || !SIN_CODIGO_POSTAL) return d;
     return d.replace(/\b\d{5}\b\s*/g, '').replace(/\s*,\s*,/g, ',').replace(/[\s,]+$/, '').trim() || d;
@@ -201,7 +203,7 @@
         btn.classList.toggle('abierto', proxAbierto);
         btn.setAttribute('aria-expanded', proxAbierto ? 'true' : 'false');
         txt.textContent = proxAbierto ? 'Ocultar mis próximos turnos' : 'Ver mis próximos turnos';
-        sub.hidden = proxAbierto;
+        sub.hidden = proxAbierto || !PROX_HASTA;
       };
       btn.onclick = function () { proxAbierto = !proxAbierto; poner(); if (proxAbierto && caja.scrollIntoView) caja.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
       poner();

@@ -139,7 +139,9 @@ const subDe = (h) => { try { return JSON.parse(Buffer.from((h || '').replace(/^B
   await d.screenshot({ path: CAP + '/g8-ficha-cliente.png' });
   await d.click('#hoja button[type=submit]'); await d.waitForTimeout(700);
   res.cliente = (await db.query(`select direccion, lat::text, lng::text from turnos.comunidades_turnos where nombre = 'Los Remedios'`)).rows[0];
-  res.mapaCliente = await d.getAttribute('#vista .cl:has-text("Los Remedios") a.mapa', 'href');
+  // v0.10.32: la lista de Clientes ya no lleva dirección ni «Mapa» (la ficha sí guarda la dirección).
+  res.clientesSinMapa = (await d.locator('#vista .cl a.mapa').count()) === 0;
+  res.clientesSinDireccion = !(await d.locator('#vista .cl:has-text("Los Remedios")').innerText()).includes('Asunción');
 
   // Equipo (desde el círculo de arriba): encargado, administración y un conserje.
   await d.click('#yo'); await d.waitForTimeout(200);
