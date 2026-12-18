@@ -167,6 +167,10 @@
   // una novedad deja sus turnos sin cubrir; al usar el horario habitual, la app avisa de los que quedan sin cubrir.
   // En false, como la v0.11.1 (vacaciones y ausencias dentro de Personas).
   var NOVEDADES = true;
+  // v0.12.1 (Carlos, 18 dic: «quita hoy, quita enviado, quita turnos de»): el mes sin «Turnos de» encima, sin el botón
+  // «Hoy» (el mes de hoy abre ya en el día de hoy) y sin la tarjeta «Enviado» (si faltan turnos, solo ese aviso).
+  // En true, como la v0.12.
+  var MES_TITULO_LARGO = false, MES_BOTON_HOY = false, MES_TARJETA_ENVIADO = false;
   var CLIENTES_SIN_DIRECCION = true; // v0.10.32 (Carlos, 18 dic: «el resto quítale la dirección… no se desplazan»): la lista de Clientes sin dirección ni «Mapa» (la ficha la conserva para el conserje)
   var PESTANA_PREGUNTAR = !!window.TURNOS_PESTANA_PREGUNTAR; // v0.10.31 (Carlos, 17 dic): «Quita la pestaña de preguntar… a todo el mundo» (las pruebas la encienden)
   var HOY_FECHA_ARRIBA = true;   // v0.10.27 (Carlos, 16 dic): «Hoy · fecha» arriba y la comunidad debajo, como el encargado (en false, «Hoy en X»)
@@ -377,9 +381,9 @@
     if (mesSel < datos.desde || fin > datos.hasta) { pedir = { desde: CU.sumar(mesSel, -7), hasta: CU.sumar(mesSel, 86) }; recargar(); return; }
     var editar = puede('editar_cuadrante');
     vista.appendChild(h('div', { clase: 'tit tit-fila' },
-      h('div', {}, h('small', { texto: TRES_PESTANAS ? 'Turnos de' : 'Cuadrante' }), h('h1', { texto: nombreMes(mesSel) })),
+      h('div', {}, (!TRES_PESTANAS || MES_TITULO_LARGO) ? h('small', { texto: TRES_PESTANAS ? 'Turnos de' : 'Cuadrante' }) : null, h('h1', { texto: nombreMes(mesSel) })),
       h('div', { clase: 'flechas' },
-        TRES_PESTANAS ? h('button', { type: 'button', clase: 'ir-hoy', id: 'ir-hoy', texto: 'Hoy', onclick: function () {
+        TRES_PESTANAS && MES_BOTON_HOY ? h('button', { type: 'button', clase: 'ir-hoy', id: 'ir-hoy', texto: 'Hoy', onclick: function () {
           var mesHoy = hoy.slice(0, 8) + '01';
           if (mesSel !== mesHoy) { mesSel = mesHoy; irAHoy = true; pintar(); return; }
           var d = $('dia-' + hoy); if (!d) return; var pn = d.closest('.mesl');
@@ -495,6 +499,8 @@
       })(k);
       Array.prototype.forEach.call(barra.children, function (b) { var on = b.dataset.id === String(comSel); b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); });
       if (irAHoy) { irAHoy = false; var dh = $('dia-' + hoy); if (dh) panel.scrollTop = dh.offsetTop - 8; }
+      // Sin el botón «Hoy», el mes de hoy abre ya en el día de hoy.
+      else if (!MES_BOTON_HOY && mesSel === hoy.slice(0, 8) + '01') setTimeout(function () { var d = $('dia-' + hoy); if (d && d.closest('.mesl') === panel) panel.scrollTop = d.offsetTop - 8; }, 0);
     }
     coms.forEach(function (com) {
       barra.appendChild(h('button', { type: 'button', role: 'tab', 'data-id': String(com.id), onclick: function () { comSel = com.id; pintarPanel(); } }, h('span', { texto: com.nombre })));
@@ -522,6 +528,10 @@
     var sin = cu.turnos.filter(function (t) { return t.id && !t.trabajador; }).length;
     var enviado = (datos.meses || []).some(function (m) { return m.mes === mesSel; });
     var faltan = sin ? h('p', { clase: 'em-falta' }, ic('alerta', 17), sin === 1 ? 'Falta 1 turno por cubrir.' : 'Faltan ' + sin + ' turnos por cubrir.') : null;
+    if (enviado && !MES_TARJETA_ENVIADO) {
+      if (faltan) c.appendChild(h('div', { clase: 'card estado-mes ok solo-falta', id: 'estado-mes' }, faltan));
+      return;
+    }
     if (enviado) {
       c.appendChild(h('div', { clase: 'card estado-mes ok', id: 'estado-mes' },
         h('p', { clase: 'em-t' }, ic('check', 18), h('b', { texto: 'Enviado' }), h('span', { clase: 'em-s', texto: 'Los conserjes ya lo ven en su móvil.' })), faltan));

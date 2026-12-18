@@ -212,7 +212,7 @@ const subDe = (h) => { try { return JSON.parse(Buffer.from((h || '').replace(/^B
   res.estadoDespues = (await d.locator('#estado-mes').innerText()).replace(/\n+/g, ' | ');
   await d.evaluate(() => { const a = document.getElementById('aviso'); if (a) a.hidden = true; });
   await d.screenshot({ path: CAP + '/m18-enviado.png' });
-  await d.click('#ir-hoy'); await d.waitForTimeout(500);
+  if (await d.locator('#ir-hoy').count()) await d.click('#ir-hoy'); await d.waitForTimeout(500);
   await d.screenshot({ path: CAP + '/m22-hoy.png' });
   res.hoyVisible = await d.$eval('#dia-' + new Date().toISOString().slice(0, 10), (e) => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }).catch(() => 'sin turnos hoy');
   // v0.12: preparar enero revisa las novedades: Dani (de baja) queda fuera y avisa.
