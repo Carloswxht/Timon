@@ -18,6 +18,7 @@
     FALTAN_DATOS: 'Faltan datos: revise el formulario.',
     DATOS_NO_VALIDOS: 'Algún dato no es válido: revise el formulario.',
     MES_VACIO: 'Este mes aún no tiene turnos: prepárelo antes de enviarlo.',
+    NOVEDAD_SOLAPADA: 'Esta persona ya tiene una novedad en esas fechas. Cambie esa en lugar de apuntar otra.',
     EMAIL_NO_VALIDO: 'El correo no es válido.',
     EMAIL_EN_USO: 'Ese correo ya tiene una cuenta en autonomIA Lab. Use otro.',
     PASSWORD_CORTA: 'La contraseña debe tener al menos 8 caracteres.',
