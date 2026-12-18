@@ -132,7 +132,7 @@ const subDe = (h) => { try { return JSON.parse(Buffer.from((h || '').replace(/^B
   await d.click('#preparar-mes'); await d.waitForTimeout(900);
   res.aviso = await d.locator('#aviso').innerText();
   await d.screenshot({ path: CAP + '/m5-mes.png' });
-  res.kpis = (await d.locator('.kpis').innerText()).replace(/\n+/g, ' ');
+  res.kpis = await d.locator('.kpis').count();
   res.dia8 = (await d.locator('#dia-2026-12-08').innerText()).replace(/\n+/g, ' | ');
   // Cambiar quién hace un turno: el jueves 17 de 19 a 23, y todos los jueves, a Eloy.
   await d.click('#dia-2026-12-17 .cm-p >> nth=0'); await d.waitForTimeout(200);
@@ -151,7 +151,7 @@ const subDe = (h) => { try { return JSON.parse(Buffer.from((h || '').replace(/^B
   await d.click('#dia-2026-12-16 .cm-p >> nth=0'); await d.waitForTimeout(200);
   await d.click('#hoja button:has-text("Quitar este turno")'); await d.waitForTimeout(800);
   res.dia15y16 = (await d.locator('#dia-2026-12-15').innerText()).replace(/\n+/g, ' | ') + ' // ' + (await d.locator('#dia-2026-12-16').innerText()).replace(/\n+/g, ' | ');
-  res.kpis2 = (await d.locator('.kpis').innerText()).replace(/\n+/g, ' ');
+  res.kpis2 = await d.locator('.kpis').count(); res.barraMes = await d.$$eval('.mesl-bloque .hoyl-barra button', (bs) => bs.map((x) => x.innerText + (x.classList.contains('on') ? '*' : '')).join(','));
   await d.screenshot({ path: CAP + '/m7-mes-cambiado.png', fullPage: true });
   // Vacaciones de Ciro el 18: su turno queda sin cubrir.
   // v0.11: las vacaciones, desde Personas → «Vacaciones y ausencias».
@@ -197,6 +197,7 @@ const subDe = (h) => { try { return JSON.parse(Buffer.from((h || '').replace(/^B
   await d.evaluate(() => { const a = document.getElementById('aviso'); if (a) a.hidden = true; });
   await d.screenshot({ path: CAP + '/m18-enviado.png' });
   await d.click('#ir-hoy'); await d.waitForTimeout(500);
+  await d.screenshot({ path: CAP + '/m22-hoy.png' });
   res.hoyVisible = await d.$eval('#dia-' + new Date().toISOString().slice(0, 10), (e) => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }).catch(() => 'sin turnos hoy');
   // La vista «Hoy» de antes (pestañas viejas), en otra página.
   const d2 = await pagina('/?e=prueba', true, true);

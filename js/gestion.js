@@ -149,6 +149,10 @@
   // v0.11 (Carlos, 18 dic: «le toques y aparezcan disponibles los conserjes que en ese momento están disponibles
   // para ese horario»): al tocar un turno, primero quién está libre a esa hora; los ocupados, plegados, con el motivo.
   var SOLO_DISPONIBLES = true;
+  // v0.11.1 (Carlos, 18 dic: «esas 3 tarjeticas… quítalas… a un lado las comunidades y un panel al lado izquierdo para
+  // la información… como estaba la vista de administración»): el mes en el mismo bloque que el «Hoy» de antes:
+  // comunidades en la barra gris de la derecha y los días en el panel blanco de la izquierda. Sin las cifras.
+  var MES_LATERAL = true;
   var CLIENTES_SIN_DIRECCION = true; // v0.10.32 (Carlos, 18 dic: «el resto quítale la dirección… no se desplazan»): la lista de Clientes sin dirección ni «Mapa» (la ficha la conserva para el conserje)
   var PESTANA_PREGUNTAR = !!window.TURNOS_PESTANA_PREGUNTAR; // v0.10.31 (Carlos, 17 dic): «Quita la pestaña de preguntar… a todo el mundo» (las pruebas la encienden)
   var HOY_FECHA_ARRIBA = true;   // v0.10.27 (Carlos, 16 dic): «Hoy · fecha» arriba y la comunidad debajo, como el encargado (en false, «Hoy en X»)
@@ -364,7 +368,8 @@
         TRES_PESTANAS ? h('button', { type: 'button', clase: 'ir-hoy', id: 'ir-hoy', texto: 'Hoy', onclick: function () {
           var mesHoy = hoy.slice(0, 8) + '01';
           if (mesSel !== mesHoy) { mesSel = mesHoy; irAHoy = true; pintar(); return; }
-          var d = $('dia-' + hoy); if (d) d.scrollIntoView({ behavior: 'smooth', block: 'center' }); } }) : null,
+          var d = $('dia-' + hoy); if (!d) return; var pn = d.closest('.mesl');
+          if (pn) pn.scrollTo({ top: d.offsetTop - 8, behavior: 'smooth' }); else d.scrollIntoView({ behavior: 'smooth', block: 'center' }); } }) : null,
         h('button', { type: 'button', 'aria-label': 'Mes anterior', onclick: function () { mesSel = otroMes(mesSel, -1); pintar(); } }, ic('izq', 20)),
         h('button', { type: 'button', 'aria-label': 'Mes siguiente', onclick: function () { mesSel = otroMes(mesSel, 1); pintar(); } }, ic('der', 20)))));
     var c = cuerpo();
@@ -377,6 +382,7 @@
         onclick: function () { comSel = com.id; pintar(); } }));
     });
     if (BORRADOR && TRES_PESTANAS) estadoMes(c);
+    if (MES_LATERAL && TRES_PESTANAS) { mesLateral(c, coms, editar, hoy, fin); return; }
     c.appendChild(chips);
     if (!comSel) { c.appendChild(h('div', { clase: 'card vacio', texto: 'No hay clientes activos.' })); return; }
     var com = porId(coms, comSel), ps = puestosDe(comSel);
@@ -432,6 +438,63 @@
     })(k);
     if (hayFijos) c.appendChild(h('button', { type: 'button', clase: 'btn sec', texto: 'Ver el horario semanal', onclick: function () { ir('horario'); } }));
     if (irAHoy) { irAHoy = false; var dh = $('dia-' + hoy); if (dh) setTimeout(function () { dh.scrollIntoView({ block: 'center' }); }, 0); }
+  }
+
+  function mesLateral(c, coms, editar, hoy, fin) {
+    if (!coms.length) { c.appendChild(h('div', { clase: 'card vacio', texto: 'No hay comunidades activas.' })); return; }
+    var panel = h('div', { clase: 'hoyl-turnos mesl' }), barra = h('div', { clase: 'hoyl-barra', role: 'tablist', 'aria-label': 'Comunidades' });
+    var cu = CU.construir(datos, mesSel, fin);
+    function pintarPanel() {
+      panel.innerHTML = ''; panel.scrollTop = 0;
+      var com = porId(coms, comSel), ps = puestosDe(comSel), cid = 'c' + comSel;
+      var hayFijos = datos.fijos.some(function (f) { return String(f.comunidad_id) === String(comSel); });
+      var delMes = cu.turnos.filter(function (t) { return t.comunidad === cid && t.id; });
+      var acc = h('div', { clase: 'mesl-acc' });
+      if (ps.length && editar) acc.appendChild(h('button', { type: 'button', clase: 'mesl-b prim', id: 'usar-habitual', onclick: function () { formPreparar(com); } }, ic('cal', 17), 'Usar el horario habitual'));
+      if (ps.length) acc.appendChild(h('button', { type: 'button', clase: 'mesl-b', onclick: function () { hojaPuestos(com); } }, ic('grid', 17), 'Turnos de siempre'));
+      if (delMes.length) acc.appendChild(h('button', { type: 'button', clase: 'mesl-b', id: 'ver-tradicional', onclick: function () { cuadranteTradicional(com, cu, delMes); } }, ic('grid', 17), 'Ver el cuadrante completo'));
+      if (hayFijos) acc.appendChild(h('button', { type: 'button', clase: 'mesl-b', onclick: function () { ir('horario'); } }, ic('grid', 17), 'Horario semanal'));
+      panel.appendChild(h('div', { clase: 'hoyl-p' }, h('h3', { texto: com.nombre }), acc));
+      if (!ps.length) {
+        panel.appendChild(h('p', { clase: 'hoyl-n', texto: 'Apunte una vez los turnos de esta comunidad: a qué hora se entra y se sale, qué días y quién los hace normalmente. Después, cada mes, un botón rellena el cuadrante.' }));
+        if (editar) panel.appendChild(h('button', { type: 'button', clase: 'btn', onclick: function () { formPuesto(null, com); } }, ic('mas', 20), 'Añadir un turno'));
+      } else if (!delMes.length) {
+        panel.appendChild(h('p', { clase: 'hoyl-n', texto: editar ? nombreMes(mesSel) + ' aún está vacío. Pulse «Usar el horario habitual» y se rellena con los turnos de siempre.' : 'Todavía no se ha preparado este mes.' }));
+      }
+      var porDia = {}; delMes.forEach(function (t) { (porDia[t.fecha] = porDia[t.fecha] || []).push(t); });
+      for (var k = mesSel; k <= fin; k = CU.sumar(k, 1)) (function (k) {
+        var ts = porDia[k]; if (!ts) return;
+        var fest = nombreFestivo(k), w = CU.diaSemana(k);
+        var dia = h('div', { clase: 'mesl-dia' + (k === hoy ? ' hoy' : ''), id: 'dia-' + k },
+          h('div', { clase: 'mesl-f' }, h('b', { texto: (k === hoy ? 'Hoy · ' : '') + U.mayus(U.diaCorto(k)) + ' ' + U.deClave(k).getDate() }),
+            fest ? h('span', { clase: 'pill av', texto: fest }) : w >= 6 ? h('span', { clase: 'pill g', texto: w === 6 ? 'Sábado' : 'Domingo' }) : null));
+        ts.forEach(function (t) {
+          var p = t.trabajador ? porId(cu.trabajadores, t.trabajador) : null, antes = t.sustituye_a ? porId(cu.trabajadores, t.sustituye_a) : null;
+          dia.appendChild(h(editar ? 'button' : 'div', { type: editar ? 'button' : null, clase: 'hoyl-t mesl-t cm-p' + (p ? '' : ' x'),
+            onclick: editar ? function () { elegirPersonaTurno(t, com); } : null },
+            h('span', { clase: 'hh', texto: horasT(t).replace(' – ', ' a ') + (t.nombre ? ' · ' + t.nombre : '') }),
+            h('strong', { texto: p ? p.nombre : 'Sin cubrir' }),
+            antes ? h('small', { texto: 'Le tocaba a ' + antes.nombre }) : null,
+            editar ? h('i', { clase: 'ed', 'aria-hidden': 'true' }, ic('pincel', 15)) : null));
+        });
+        panel.appendChild(dia);
+      })(k);
+      Array.prototype.forEach.call(barra.children, function (b) { var on = b.dataset.id === String(comSel); b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); });
+      if (irAHoy) { irAHoy = false; var dh = $('dia-' + hoy); if (dh) panel.scrollTop = dh.offsetTop - 8; }
+    }
+    coms.forEach(function (com) {
+      barra.appendChild(h('button', { type: 'button', role: 'tab', 'data-id': String(com.id), onclick: function () { comSel = com.id; pintarPanel(); } }, h('span', { texto: com.nombre })));
+    });
+    var bloque = h('div', { clase: 'hoyl mesl-bloque' }, panel, barra);
+    c.appendChild(bloque);
+    pintarPanel();
+    function ajustarAlto() {
+      if (!bloque.isConnected) { window.removeEventListener('resize', ajustarAlto); return; }
+      var tabs = document.querySelector('.tabs'), abajo = tabs ? tabs.getBoundingClientRect().top : window.innerHeight;
+      bloque.style.height = Math.max(340, Math.floor(abajo - bloque.getBoundingClientRect().top - 12)) + 'px';
+    }
+    ajustarAlto(); window.addEventListener('resize', ajustarAlto);
+    var elegido = barra.querySelector('.on'); if (elegido) barra.scrollTop = Math.max(0, elegido.offsetTop - barra.clientHeight + elegido.offsetHeight);
   }
 
   // v0.11 · El estado del mes (todas las comunidades): borrador o enviado, y cuántos turnos faltan por cubrir.

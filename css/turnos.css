@@ -693,3 +693,31 @@ body.con-dias .cuerpo { padding-bottom: calc(116px + env(safe-area-inset-bottom)
 .estado-mes .em-falta { margin: 10px 0 0; font-size: 16px; font-weight: 600; color: #B42318; display: flex; align-items: center; gap: 6px; }
 .estado-mes .btn { margin-top: 14px; width: 100%; }
 .estado-mes .em-s { flex-basis: 100%; }
+
+/* v0.11.1 · El mes como el «Hoy» de antes: comunidades a la derecha y los días en el panel; sin cifras */
+.mesl { position: relative; }
+.mesl .hoyl-p { padding: 16px 0 12px; }
+.mesl-acc { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+.mesl-b { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 8px 10px; border-radius: 10px; background: #F3F4F6; color: var(--azul); font-size: 14.5px; font-weight: 600; text-align: left; line-height: 1.2; }
+.mesl-b .ico { flex: none; }
+.mesl-b.prim { background: var(--azul); color: #fff; }
+.mesl-b:active { transform: scale(.98); }
+.mesl-dia { border-top: 1px solid #E4E6EA; }
+.mesl-f { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 10px 0 6px; background: #fff; }
+.mesl-f b { font-size: 15px; font-weight: 700; color: var(--tinta); letter-spacing: -.01em; }
+.mesl-f .pill { font-size: 11.5px; padding: 2px 8px; }
+.mesl-dia.hoy .mesl-f b { color: var(--azul); }
+.mesl-t { position: relative; width: 100%; text-align: left; padding: 10px 26px 10px 0; border-top: 1px solid #F0F1F3; background: none; display: flex; flex-direction: column; gap: 2px; }
+.mesl-f + .mesl-t { border-top: 0; }
+.mesl-t .hh { font-size: 15px; font-weight: 600; color: #4B5260; }
+.mesl-t strong { font-size: 18.5px; }
+.mesl-t small { font-size: 13px; color: var(--gris); }
+.mesl-t .ed { position: absolute; right: 0; top: 50%; transform: translateY(-50%); color: var(--azul); opacity: .7; }
+.mesl-t:active { background: #F6F7F9; }
+.estado-mes { padding: 12px 16px; }
+.estado-mes .em-t { font-size: 15.5px; }
+.estado-mes .em-t b { font-size: 16.5px; }
+.estado-mes .em-falta { margin-top: 6px; font-size: 15px; }
+.estado-mes .btn { margin-top: 10px; min-height: 48px; }
+.mesl-t.cm-p { align-items: flex-start; gap: 2px; padding: 10px 40px 10px 0; }
+.mesl-t .ed { display: flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 8px; background: #F3F4F6; opacity: 1; }
