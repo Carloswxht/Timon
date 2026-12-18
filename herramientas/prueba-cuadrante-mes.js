@@ -27,7 +27,7 @@ const subDe = (h) => { try { return JSON.parse(Buffer.from((h || '').replace(/^B
 (async () => {
   execSync('dropdb --if-exists turnos_cmes && createdb turnos_cmes');
   for (const f of ['pruebas/base-simulada.sql', 'datos/cambios/2026-12-12-turnos-base.sql', 'datos/cambios/2026-12-13-turnos-plataforma.sql',
-    'datos/cambios/2026-12-13-turnos-enlaces.sql', 'datos/cambios/2026-12-13-turnos-roles.sql', 'datos/cambios/2026-12-13-turnos-cuatro-roles.sql', 'datos/cambios/2026-12-14-turnos-cuadrante-mes.sql']) execSync(`psql -q -X -v ON_ERROR_STOP=1 -d turnos_cmes -f ${f}`, { cwd: RAIZ, env: Object.assign({}, process.env, { PGOPTIONS: '-c client_min_messages=warning' }) });
+    'datos/cambios/2026-12-13-turnos-enlaces.sql', 'datos/cambios/2026-12-13-turnos-roles.sql', 'datos/cambios/2026-12-13-turnos-cuatro-roles.sql', 'datos/cambios/2026-12-14-turnos-cuadrante-mes.sql', 'datos/cambios/2026-12-18-turnos-borrador.sql']) execSync(`psql -q -X -v ON_ERROR_STOP=1 -d turnos_cmes -f ${f}`, { cwd: RAIZ, env: Object.assign({}, process.env, { PGOPTIONS: '-c client_min_messages=warning' }) });
   const db = new Client({ database: 'turnos_cmes' }); await db.connect();
   await db.query(`select privado.alta_empresa_turnos('Conserjería Prueba', 'prueba', 'dueno@prueba.es', 'Carlos')`);
   const clave = (email, c) => db.query(`update comun.usuarios set password_hash = crypt($2, gen_salt('bf', 4)) where email = $1`, [email, c]);
@@ -69,12 +69,13 @@ const subDe = (h) => { try { return JSON.parse(Buffer.from((h || '').replace(/^B
 
   const b = await chromium.launch();
   const errores = [];
-  async function pagina(url, conVoz) {
+  async function pagina(url, conVoz, viejas) {
     const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'es-ES', timezoneId: 'Europe/Madrid',
       geolocation: { latitude: 37.37601, longitude: -5.99852 }, permissions: ['geolocation'] });
     await ctx.route('https://dorunbacwnkwdatfscri.supabase.co/**', supabaseFalso);
     await ctx.addInitScript(() => { window.open = (u) => { window.__abierto = u; }; });
     if (conVoz) await ctx.addInitScript(VOZ_SIMULADA);
+    if (viejas) await ctx.addInitScript(() => { window.TURNOS_PESTANAS_VIEJAS = true; });
     const p = await ctx.newPage();
     p.on('pageerror', (e) => errores.push(url + ': ' + e.message));
     p.on('console', (m) => m.type() === 'error' && !/400|404/.test(m.text()) && errores.push(url + ': ' + m.text()));
@@ -135,7 +136,7 @@ const subDe = (h) => { try { return JSON.parse(Buffer.from((h || '').replace(/^B
   res.dia8 = (await d.locator('#dia-2026-12-08').innerText()).replace(/\n+/g, ' | ');
   // Cambiar quién hace un turno: el jueves 17 de 19 a 23, y todos los jueves, a Eloy.
   await d.click('#dia-2026-12-17 .cm-p >> nth=0'); await d.waitForTimeout(200);
-  await d.click('#hoja .op:has-text("Otra persona")'); await d.waitForTimeout(100);
+  if (await d.locator('#hoja .op:has-text("Otra persona")').count()) await d.click('#hoja .op:has-text("Otra persona")'); await d.waitForTimeout(100);
   await d.click('#hoja .op:has-text("Eloy Cinco")');
   await d.click('#hoja .seg button >> nth=1');
   await d.screenshot({ path: CAP + '/m6-cambiar.png' });
@@ -153,12 +154,22 @@ const subDe = (h) => { try { return JSON.parse(Buffer.from((h || '').replace(/^B
   res.kpis2 = (await d.locator('.kpis').innerText()).replace(/\n+/g, ' ');
   await d.screenshot({ path: CAP + '/m7-mes-cambiado.png', fullPage: true });
   // Vacaciones de Ciro el 18: su turno queda sin cubrir.
-  await pestana(d, 'cambios'); await d.click('#fab'); await d.waitForTimeout(200);
+  // v0.11: las vacaciones, desde Personas → «Vacaciones y ausencias».
+  await pestana(d, 'personas'); await d.screenshot({ path: CAP + '/m16-personas.png' });
+  await d.click('#ir-ausencias'); await d.waitForTimeout(400); await d.click('#fab'); await d.waitForTimeout(200);
   await d.selectOption('#hoja select[name=persona]', { label: 'Ciro Tres' });
   await d.fill('#hoja input[name=desde]', '2026-12-18');
   await d.click('#hoja button[type=submit]'); await d.waitForTimeout(700);
   await pestana(d, 'cuadrante'); await d.waitForSelector('#dia-2026-12-18');
   res.dia18 = (await d.locator('#dia-2026-12-18').innerText()).replace(/\n+/g, ' | ');
+  // v0.11: al tocar el turno sin cubrir, primero los libres a esa hora; los ocupados, plegados y con el motivo.
+  await d.click('#dia-2026-12-18 .cm-p.x'); await d.waitForTimeout(300);
+  res.libres = await d.$$eval('#hoja .opciones .op', (bs) => bs.map((x) => x.innerText.replace(/\n/g, ' · ')).join(' | '));
+  await d.evaluate(() => { const a = document.getElementById('aviso'); if (a) a.hidden = true; }); await d.screenshot({ path: CAP + '/m19-libres.png' });
+  await d.click('#ver-ocupados'); await d.waitForTimeout(150);
+  res.ocupados = await d.$$eval('#hoja .op[data-id]', (bs) => bs.filter((x) => x.closest('[hidden]') === null && !x.closest('.opciones')).map((x) => x.innerText.replace(/\n/g, ' · ')).join(' | '));
+  await d.screenshot({ path: CAP + '/m20-ocupados.png' });
+  await d.click('#velo', { position: { x: 10, y: 10 } }); await d.waitForTimeout(200);
   // v0.10.5: el cuadrante tradicional (tabla por semanas).
   await d.click('#ver-tradicional'); await d.waitForSelector('.ct');
   res.tradicional = { semanas: await d.locator('.ct .ct-tabla').count(), filas: await d.locator('.ct .ct-tabla').first().locator('tbody tr').count(),
@@ -169,32 +180,53 @@ const subDe = (h) => { try { return JSON.parse(Buffer.from((h || '').replace(/^B
   await d.screenshot({ path: CAP + '/m12-tradicional-girado.png' });
   await d.setViewportSize({ width: 390, height: 844 });
   await d.click('.ct-cerrar'); res.tradicionalCerrado = !(await d.locator('.ct').count());
+  // v0.11 · Borrador: diciembre se preparó después del cambio, así que los conserjes aún no lo ven.
+  await pestana(d, 'cuadrante'); await d.waitForSelector('#estado-mes');
+  res.estadoAntes = (await d.locator('#estado-mes').innerText()).replace(/\n+/g, ' | ');
+  await d.evaluate(() => { const a = document.getElementById('aviso'); if (a) a.hidden = true; }); await d.screenshot({ path: CAP + '/m17-borrador.png' });
+  await d.click('#yo'); await d.waitForTimeout(200); await d.click('#hoja [data-m="vercomo"]'); await d.waitForTimeout(200);
+  await d.click('#hoja [data-vista="conserje"]'); await d.waitForTimeout(300); await d.click('#hoja [data-persona]:has-text("Ciro Tres")'); await d.waitForTimeout(900);
+  if (/Ver mis/.test(await d.locator('#cons-ver').innerText())) await d.click('#cons-ver'); await d.waitForTimeout(300);
+  res.conserjeBorradorNoches = ((await d.locator('#vista').innerText()).match(/23:00/g) || []).length;
+  await d.click('#vercomo-volver'); await d.waitForTimeout(800);
+  await d.waitForSelector('#enviar-mes');
+  res.pestanaInicial = await d.$eval('#tabs .on', (x) => x.innerText.trim());
+  await d.click('#enviar-mes'); await d.waitForTimeout(900);
+  res.avisoEnviar = await d.locator('#aviso').innerText();
+  res.estadoDespues = (await d.locator('#estado-mes').innerText()).replace(/\n+/g, ' | ');
+  await d.evaluate(() => { const a = document.getElementById('aviso'); if (a) a.hidden = true; });
+  await d.screenshot({ path: CAP + '/m18-enviado.png' });
+  await d.click('#ir-hoy'); await d.waitForTimeout(500);
+  res.hoyVisible = await d.$eval('#dia-' + new Date().toISOString().slice(0, 10), (e) => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }).catch(() => 'sin turnos hoy');
+  // La vista «Hoy» de antes (pestañas viejas), en otra página.
+  const d2 = await pagina('/?e=prueba', true, true);
+  await entrar(d2, 'dueno@prueba.es', 'clave-dueno-1');
   // Semana: «Por cubrir» con la hora.
-  await pestana(d, 'semana');
+  await pestana(d2, 'semana');
   // v0.10.2: Semana empieza por «Hoy en cada comunidad», sin título, días, cifras ni «Por cubrir».
-  { const t = await d.locator('#vista').innerText();
-    res.semanaSolaHoy = /^[A-ZÁÉÍÓÚ ]+\d+ DE [A-Z]+\s+Turnos de hoy/.test(t.trim()) && !/Esta semana|Por cubrir/.test(t) && !(await d.locator('#vista .dias, #vista .kpis').count()); }
+  { const t = await d2.locator('#vista').innerText();
+    res.semanaSolaHoy = /^Hoy/.test(t.trim()) && !/Esta semana|Por cubrir/.test(t) && !(await d2.locator('#vista .dias, #vista .kpis').count()); }
   // v0.10.9: barra de comunidades a la derecha; los turnos de la elegida a la izquierda.
-  const sinAviso = () => d.evaluate(() => { const a = document.getElementById('aviso'); if (a) a.hidden = true; });
+  const sinAviso = () => d2.evaluate(() => { const a = document.getElementById('aviso'); if (a) a.hidden = true; });
   await sinAviso();
-  res.hoyBarra = await d.$$eval('.hoyl-barra button', (bs) => bs.map((x) => x.innerText + (x.classList.contains('on') ? '*' : '')).join(','));
-  res.hoyPanel1 = (await d.locator('.hoyl-turnos').innerText()).replace(/\n+/g, ' | ');
-  await d.screenshot({ path: CAP + '/m10-semana.png' });
-  await d.locator('.hoyl-barra button').nth(1).click(); await d.waitForTimeout(150);
-  res.hoyPanel2 = (await d.locator('.hoyl-turnos').innerText()).replace(/\n+/g, ' | ');
-  await d.screenshot({ path: CAP + '/m10b-semana-abierta.png' });
+  res.hoyBarra = await d2.$$eval('.hoyl-barra button', (bs) => bs.map((x) => x.innerText + (x.classList.contains('on') ? '*' : '')).join(','));
+  res.hoyPanel1 = (await d2.locator('.hoyl-turnos').innerText()).replace(/\n+/g, ' | ');
+  await d2.screenshot({ path: CAP + '/m10-semana.png' });
+  await d2.locator('.hoyl-barra button').nth(1).click(); await d2.waitForTimeout(150);
+  res.hoyPanel2 = (await d2.locator('.hoyl-turnos').innerText()).replace(/\n+/g, ' | ');
+  await d2.screenshot({ path: CAP + '/m10b-semana-abierta.png' });
   // Muchas comunidades: la barra se desliza y la página no.
-  await d.evaluate(async () => { for (const n of ['Los Remedios', 'Nervión Plaza', 'Triana Río', 'Torre Sevilla', 'Parque Alcosa', 'Bellavista', 'Heliópolis', 'Santa Clara', 'Macarena Tres', 'Pino Montano']) await window.TurnosBase.llamar('guardar_comunidad_turnos', { p: { id: null, nombre: n, direccion: null, alias: '', lat: null, lng: null } }); });
-  await pestana(d, 'clientes'); await d.click('text=Añadir un cliente'); await d.waitForTimeout(200);
-  await d.fill('#hoja input[name=nombre]', 'Pino Montano Dos'); await d.click('#hoja button[type=submit]'); await d.waitForTimeout(700);
-  await pestana(d, 'semana');
-  res.barraDesliza = await d.$eval('.hoyl-barra', (b) => b.scrollHeight > b.clientHeight + 20);
-  res.barraN = await d.locator('.hoyl-barra button').count();
+  await d2.evaluate(async () => { for (const n of ['Los Remedios', 'Nervión Plaza', 'Triana Río', 'Torre Sevilla', 'Parque Alcosa', 'Bellavista', 'Heliópolis', 'Santa Clara', 'Macarena Tres', 'Pino Montano']) await window.TurnosBase.llamar('guardar_comunidad_turnos', { p: { id: null, nombre: n, direccion: null, alias: '', lat: null, lng: null } }); });
+  await pestana(d2, 'clientes'); await d2.click('text=Añadir un cliente'); await d2.waitForTimeout(200);
+  await d2.fill('#hoja input[name=nombre]', 'Pino Montano Dos'); await d2.click('#hoja button[type=submit]'); await d2.waitForTimeout(700);
+  await pestana(d2, 'semana');
+  res.barraDesliza = await d2.$eval('.hoyl-barra', (b) => b.scrollHeight > b.clientHeight + 20);
+  res.barraN = await d2.locator('.hoyl-barra button').count();
   await sinAviso();
-  await d.screenshot({ path: CAP + '/m10c-muchas.png' });
-  await d.$eval('.hoyl-barra', (b) => { b.scrollTop = b.scrollHeight; }); await d.locator('.hoyl-barra button').last().click(); await d.waitForTimeout(150);
-  res.ultima = (await d.locator('.hoyl-cab h2').innerText());
-  await d.screenshot({ path: CAP + '/m10d-muchas-abajo.png' });
+  await d2.screenshot({ path: CAP + '/m10c-muchas.png' });
+  await d2.$eval('.hoyl-barra', (b) => { b.scrollTop = b.scrollHeight; }); await d2.locator('.hoyl-barra button').last().click(); await d2.waitForTimeout(150);
+  res.ultima = (await d2.locator('.hoyl-cab h2').innerText());
+  await d2.screenshot({ path: CAP + '/m10d-muchas-abajo.png' });
   // Encargado (Ver como): preguntar por voz y «Todos los turnos».
   await d.click('#yo'); await d.waitForTimeout(200); await d.click('#hoja [data-m="vercomo"]'); await d.waitForTimeout(200);
   await d.click('#hoja [data-vista="encargado"]'); await d.waitForTimeout(800);
@@ -227,6 +259,10 @@ const subDe = (h) => { try { return JSON.parse(Buffer.from((h || '').replace(/^B
   await d.click('#yo'); await d.waitForTimeout(200); await d.click('#hoja [data-m="vercomo"]'); await d.waitForTimeout(200);
   await d.click('#hoja [data-vista="conserje"]'); await d.waitForTimeout(300); await d.click('#hoja [data-persona]:has-text("Ciro Tres")'); await d.waitForTimeout(900);
   res.conserje = (await d.locator('#vista').innerText()).replace(/\n+/g, ' | ').slice(0, 260);
+  if (/Ver mis/.test(await d.locator('#cons-ver').innerText())) await d.click('#cons-ver'); await d.waitForTimeout(300);
+  res.conserjeEnviadoNoches = ((await d.locator('#vista').innerText()).match(/23:00/g) || []).length;
+  res.conserjeProx = (await d.locator('#vista').innerText()).replace(/\n+/g, ' | ').slice(200, 600);
+  await d.screenshot({ path: CAP + '/m21-conserje-prox.png', fullPage: true });
   await d.screenshot({ path: CAP + '/m9-conserje.png' });
   res.corta = await corta(d);
   res.errores = errores;

@@ -679,3 +679,17 @@ body.con-dias .cuerpo { padding-bottom: calc(116px + env(safe-area-inset-bottom)
 .cons-ver.recto { background: transparent; border: none; box-shadow: none; padding: 12px 4px; min-height: 64px; }
 .cons-ver.recto:active { background: color-mix(in srgb, var(--marca) 8%, transparent); border-radius: 10px; }
 .ctab-prox { border-color: color-mix(in srgb, var(--marca) 28%, #fff); }
+
+/* v0.11 · Turnos del mes: estado del mes (borrador o enviado), «Enviar <mes> a los conserjes» y el botón «Hoy» */
+.flechas .ir-hoy { width: auto; padding: 0 14px; font-weight: 600; font-size: 15px; color: var(--azul); }
+.estado-mes { padding: 16px 18px; margin-bottom: 14px; }
+.estado-mes .em-t { margin: 0; font-size: 17px; line-height: 1.35; color: var(--tinta2); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.estado-mes .em-t b { color: var(--tinta); font-size: 18px; }
+.estado-mes.borr { box-shadow: 0 0 0 1.5px #E3B341 inset; background: #FFFBEB; }
+.estado-mes.borr .em-t b { color: #8A5A00; }
+.estado-mes.ok { box-shadow: 0 0 0 1px var(--linea) inset; }
+.estado-mes.ok .em-t .ico { color: #1E7B4F; }
+.estado-mes.ok .em-t b { color: #1E7B4F; }
+.estado-mes .em-falta { margin: 10px 0 0; font-size: 16px; font-weight: 600; color: #B42318; display: flex; align-items: center; gap: 6px; }
+.estado-mes .btn { margin-top: 14px; width: 100%; }
+.estado-mes .em-s { flex-basis: 100%; }

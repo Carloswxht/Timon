@@ -53,7 +53,7 @@
   function iniciar(c) {
     ctx = c; yo = c.yo;
     lunes = lunesDe(U.hoy()); diaSel = U.hoy();
-    pestana = veCuadrante() ? 'semana' : (puede('gestionar_equipo') ? 'equipo' : 'preguntar');
+    pestana = veCuadrante() ? (TRES_PESTANAS ? 'cuadrante' : 'semana') : (puede('gestionar_equipo') ? 'equipo' : 'preguntar');
     pintarTabs();
     if (pestana === 'equipo') { datos = { comunidades: [], trabajadores: [], fijos: [], cambios: [] }; ir('equipo'); return; }
     recargar();
@@ -62,7 +62,8 @@
   function pintarTabs() {
     var t = [];
     if (PESTANA_PREGUNTAR && puede('preguntar')) t.push(['preguntar', 'Preguntar', 'mic']);
-    if (veCuadrante()) t.push(['semana', SEMANA_COMPLETA ? 'Semana' : 'Hoy', 'cal'], ['cuadrante', 'Cuadrante', 'grid'], ['cambios', 'Cambios', 'camb'], ['clientes', 'Clientes', 'edif']);
+    if (veCuadrante() && TRES_PESTANAS) t.push(['cuadrante', 'Turnos', 'cal'], ['personas', 'Personas', 'user'], ['clientes', 'Comunidades', 'edif']);
+    else if (veCuadrante()) t.push(['semana', SEMANA_COMPLETA ? 'Semana' : 'Hoy', 'cal'], ['cuadrante', 'Cuadrante', 'grid'], ['cambios', 'Cambios', 'camb'], ['clientes', 'Clientes', 'edif']);
     var nav = $('tabs'); nav.innerHTML = '';
     if (t.length < 2) { nav.hidden = true; document.body.classList.remove('con-tabs'); return; }
     t.forEach(function (x) {
@@ -75,7 +76,7 @@
 
   function ir(p) {
     pestana = p;
-    Array.prototype.forEach.call($('tabs').children, function (b) { b.classList.toggle('on', b.dataset.p === p || (p === 'horario' && b.dataset.p === 'cuadrante')); });
+    Array.prototype.forEach.call($('tabs').children, function (b) { b.classList.toggle('on', b.dataset.p === p || (p === 'horario' && b.dataset.p === 'cuadrante') || (TRES_PESTANAS && p === 'cambios' && b.dataset.p === 'personas')); });
     $('fab').hidden = true;
     if (p === 'preguntar') { ctx.voz.mostrar('Preguntar'); return; }
     ctx.voz.ocultar();
@@ -115,14 +116,15 @@
 
   function cuerpo() { var c = h('div', { clase: 'cuerpo' }); vista.appendChild(c); return c; }
   function volver(texto) {
-    return h('small', {}, h('button', { type: 'button', clase: 'volver', onclick: function () { ir(veCuadrante() ? 'semana' : 'equipo'); } }, ic('izq', 15), 'Volver'),
+    return h('small', {}, h('button', { type: 'button', clase: 'volver', onclick: function () { ir(veCuadrante() ? (TRES_PESTANAS ? 'cuadrante' : 'semana') : 'equipo'); } }, ic('izq', 15), 'Volver'),
       texto ? ' · ' + texto : null);
   }
 
   function sinDatos(c) {
     if (datos.comunidades.length) return false;
     var caja = h('div', { clase: 'card vacio' }, h('h2', { texto: 'Empiece por aquí' }),
-      'Añada sus clientes en «Clientes» y las personas desde el círculo de arriba. Después, su horario fijo.');
+      TRES_PESTANAS ? 'Añada sus comunidades en «Comunidades» y las personas en «Personas». Después, los turnos de cada comunidad.'
+        : 'Añada sus clientes en «Clientes» y las personas desde el círculo de arriba. Después, su horario fijo.');
     if (yo.es_dueno) caja.appendChild(h('button', { clase: 'btn suave', style: 'margin-top:14px', texto: 'Cargar el cuadrante de ejemplo', onclick: async function () {
       if (!confirmar('Se cargarán 5 comunidades, 10 personas y sus turnos de ejemplo. Podrá cambiarlos o archivarlos después. ¿Seguir?')) return;
       try { await B.llamar('cargar_ejemplo_turnos'); U.avisar('Ejemplo cargado.'); await recargar(); } catch (e) { alert(B.mensaje(e)); }
@@ -139,6 +141,14 @@
   var PUNTO_ROJO_HOY = false; // v0.10.8 (Carlos, 15 dic: «quítale el punto rojo»): apagado, no borrado
   // v0.10.13 (Carlos, 15 dic: «quita… el número de turnos… y el número de turnos sin cubrir»): sin cifras en «Hoy» (apagado, no borrado).
   var HOY_CIFRAS = false;
+  // v0.11 (Carlos, 18 dic: «procede con las pestañas… y programa lo del borrador»): Dueño y Administración, igual:
+  // abajo Turnos (el mes), Personas y Comunidades; el mes en borrador hasta «Enviar <mes> a los conserjes».
+  // TURNOS_PESTANAS_VIEJAS (pruebas) vuelve a Hoy, Cuadrante, Cambios y Clientes.
+  var TRES_PESTANAS = !window.TURNOS_PESTANAS_VIEJAS;
+  var BORRADOR = true;
+  // v0.11 (Carlos, 18 dic: «le toques y aparezcan disponibles los conserjes que en ese momento están disponibles
+  // para ese horario»): al tocar un turno, primero quién está libre a esa hora; los ocupados, plegados, con el motivo.
+  var SOLO_DISPONIBLES = true;
   var CLIENTES_SIN_DIRECCION = true; // v0.10.32 (Carlos, 18 dic: «el resto quítale la dirección… no se desplazan»): la lista de Clientes sin dirección ni «Mapa» (la ficha la conserva para el conserje)
   var PESTANA_PREGUNTAR = !!window.TURNOS_PESTANA_PREGUNTAR; // v0.10.31 (Carlos, 17 dic): «Quita la pestaña de preguntar… a todo el mundo» (las pruebas la encienden)
   var HOY_FECHA_ARRIBA = true;   // v0.10.27 (Carlos, 16 dic): «Hoy · fecha» arriba y la comunidad debajo, como el encargado (en false, «Hoy en X»)
@@ -349,8 +359,12 @@
     if (mesSel < datos.desde || fin > datos.hasta) { pedir = { desde: CU.sumar(mesSel, -7), hasta: CU.sumar(mesSel, 86) }; recargar(); return; }
     var editar = puede('editar_cuadrante');
     vista.appendChild(h('div', { clase: 'tit tit-fila' },
-      h('div', {}, h('small', { texto: 'Cuadrante' }), h('h1', { texto: nombreMes(mesSel) })),
+      h('div', {}, h('small', { texto: TRES_PESTANAS ? 'Turnos de' : 'Cuadrante' }), h('h1', { texto: nombreMes(mesSel) })),
       h('div', { clase: 'flechas' },
+        TRES_PESTANAS ? h('button', { type: 'button', clase: 'ir-hoy', id: 'ir-hoy', texto: 'Hoy', onclick: function () {
+          var mesHoy = hoy.slice(0, 8) + '01';
+          if (mesSel !== mesHoy) { mesSel = mesHoy; irAHoy = true; pintar(); return; }
+          var d = $('dia-' + hoy); if (d) d.scrollIntoView({ behavior: 'smooth', block: 'center' }); } }) : null,
         h('button', { type: 'button', 'aria-label': 'Mes anterior', onclick: function () { mesSel = otroMes(mesSel, -1); pintar(); } }, ic('izq', 20)),
         h('button', { type: 'button', 'aria-label': 'Mes siguiente', onclick: function () { mesSel = otroMes(mesSel, 1); pintar(); } }, ic('der', 20)))));
     var c = cuerpo();
@@ -362,6 +376,7 @@
       chips.appendChild(h('button', { type: 'button', clase: String(com.id) === String(comSel) ? 'on' : '', role: 'tab', texto: com.nombre,
         onclick: function () { comSel = com.id; pintar(); } }));
     });
+    if (BORRADOR && TRES_PESTANAS) estadoMes(c);
     c.appendChild(chips);
     if (!comSel) { c.appendChild(h('div', { clase: 'card vacio', texto: 'No hay clientes activos.' })); return; }
     var com = porId(coms, comSel), ps = puestosDe(comSel);
@@ -416,6 +431,38 @@
       c.appendChild(tarjeta);
     })(k);
     if (hayFijos) c.appendChild(h('button', { type: 'button', clase: 'btn sec', texto: 'Ver el horario semanal', onclick: function () { ir('horario'); } }));
+    if (irAHoy) { irAHoy = false; var dh = $('dia-' + hoy); if (dh) setTimeout(function () { dh.scrollIntoView({ block: 'center' }); }, 0); }
+  }
+
+  // v0.11 · El estado del mes (todas las comunidades): borrador o enviado, y cuántos turnos faltan por cubrir.
+  // En borrador, el botón «Enviar <mes> a los conserjes»: hasta entonces solo lo ven el dueño y Administración.
+  var irAHoy = false;
+  function estadoMes(c) {
+    var fin = finMes(mesSel), mes = nombreMes(mesSel).toLowerCase();
+    var hay = (datos.dia || []).some(function (d) { return d.fecha >= mesSel && d.fecha <= fin; });
+    if (!hay) return;
+    var cu = CU.construir(datos, mesSel, fin);
+    var sin = cu.turnos.filter(function (t) { return t.id && !t.trabajador; }).length;
+    var enviado = (datos.meses || []).some(function (m) { return m.mes === mesSel; });
+    var faltan = sin ? h('p', { clase: 'em-falta' }, ic('alerta', 17), sin === 1 ? 'Falta 1 turno por cubrir.' : 'Faltan ' + sin + ' turnos por cubrir.') : null;
+    if (enviado) {
+      c.appendChild(h('div', { clase: 'card estado-mes ok', id: 'estado-mes' },
+        h('p', { clase: 'em-t' }, ic('check', 18), h('b', { texto: 'Enviado' }), h('span', { clase: 'em-s', texto: 'Los conserjes ya lo ven en su móvil.' })), faltan));
+      return;
+    }
+    var editar = puede('editar_cuadrante');
+    c.appendChild(h('div', { clase: 'card estado-mes borr', id: 'estado-mes' },
+      h('p', { clase: 'em-t' }, h('b', { texto: 'Borrador' }), h('span', { clase: 'em-s', texto: 'Los conserjes aún no ven ' + mes + '.' })),
+      faltan,
+      editar ? h('button', { type: 'button', clase: 'btn', id: 'enviar-mes', onclick: async function (ev) {
+        var b = ev.currentTarget;
+        var txt = (sin ? (sin === 1 ? 'Queda 1 turno sin cubrir. ' : 'Quedan ' + sin + ' turnos sin cubrir. ') : '') +
+          '¿Enviar ' + mes + ' a los conserjes? Desde ahora lo verán en su móvil, y lo que cambie después también.';
+        if (!confirmar(txt)) return;
+        b.disabled = true;
+        try { await B.llamar('enviar_mes_turnos', { p_mes: mesSel }); await hecho(U.mayus(mes) + ' enviado a los conserjes.'); }
+        catch (e) { alert(B.mensaje(e)); b.disabled = false; }
+      } }, ic('nav', 20), 'Enviar ' + mes + ' a los conserjes') : null));
   }
 
   // Cuadrante tradicional (v0.10.5): como las hojas de siempre. Una tabla por semana: filas = horas de cada turno,
@@ -476,6 +523,24 @@
   }
 
   // Quién hace un turno: ese día, todos los mismos días de la semana del mes o hasta una fecha.
+  // v0.11 · Quién NO puede hacer un turno: { idPersona: {desde, hasta, com} si trabaja a esa hora (también la noche
+  // de la víspera que pasa de medianoche), o {aus: 'vacaciones'…} si está fuera ese día }. El resto está libre.
+  function disponibilidad(t) {
+    function min(hhmm) { var p = String(hhmm || '0:0').split(':'); return Number(p[0]) * 60 + Number(p[1] || 0); }
+    function tramo(x, base) { var a = base + min(x.desde), b = base + min(x.hasta); if (b <= a) b += 1440; return [a, b]; }
+    var ayer = CU.sumar(t.fecha, -1), man = CU.sumar(t.fecha, 1);
+    var cu = CU.construir(datos, ayer, man), yo = tramo(t, 1440), ocup = {};
+    cu.turnos.forEach(function (x) {
+      if (!x.trabajador || (t.id && x.id === t.id) || !x.desde) return;
+      var base = x.fecha === ayer ? 0 : x.fecha === t.fecha ? 1440 : 2880, r = tramo(x, base);
+      if (r[0] < yo[1] && yo[0] < r[1]) ocup[x.trabajador.slice(1)] = { desde: x.desde, hasta: x.hasta, com: x.comunidad };
+    });
+    cu.ausencias.forEach(function (a) {
+      if (a.desde <= t.fecha && (!a.hasta || a.hasta >= t.fecha)) ocup[a.trabajador.slice(1)] = { aus: a.tipo === 'ausencia' ? 'ausente ese día' : a.tipo };
+    });
+    return ocup;
+  }
+
   function elegirPersonaTurno(t, com) {
     var cid = String(com.id).replace(/^c/, '');
     var deAqui = {};
@@ -492,10 +557,24 @@
       b.addEventListener('click', function () { elegido = String(id); Array.prototype.forEach.call(hoja.querySelectorAll('.op[data-id]'), function (x) { x.classList.toggle('on', x.dataset.id === elegido); x.setAttribute('aria-checked', String(x.dataset.id === elegido)); }); });
       return b;
     }
-    primeros.forEach(function (x) { lista.appendChild(opcion(x.id, x.nombre)); });
+    var libres = SOLO_DISPONIBLES ? disponibilidad(t) : null;
+    if (libres) {
+      var nomCom = {}; datos.comunidades.forEach(function (x) { nomCom['c' + x.id] = x.nombre; });
+      var si = activos.filter(function (x) { return !libres[x.id]; }), no = activos.filter(function (x) { return libres[x.id]; });
+      si.sort(function (a, b) { return (deAqui[b.id] ? 1 : 0) - (deAqui[a.id] ? 1 : 0); });
+      primeros = si; otros = no;
+      si.forEach(function (x) { lista.appendChild(opcion(x.id, x.nombre, deAqui[x.id] ? 'Libre · suele trabajar aquí' : 'Libre ese día a esa hora')); });
+      if (!si.length) lista.appendChild(h('p', { clase: 'nota', texto: 'Nadie está libre a esa hora.' }));
+    } else primeros.forEach(function (x) { lista.appendChild(opcion(x.id, x.nombre)); });
+    var motivo = function (x) { var m = libres && libres[x.id]; return !m ? null : m.aus ? U.mayus(m.aus) : 'Trabaja de ' + m.desde + ' a ' + m.hasta + (nomCom[m.com] ? ' en ' + nomCom[m.com] : ''); };
+    if (libres) {
+      var mas = otros.length ? h('div', { hidden: true }, h('p', { clase: 'etq', texto: 'Ocupados a esa hora' }), otros.map(function (x) { return opcion(x.id, x.nombre, motivo(x)); })) : null;
+      var verMas = otros.length ? h('button', { type: 'button', clase: 'op', id: 'ver-ocupados', onclick: function () { mas.hidden = false; verMas.remove(); } }, h('i', { clase: 'mas' }), h('span', {}, 'Ver los ocupados (' + otros.length + ')', h('small', { texto: 'Trabajan a esa hora o están de vacaciones' }))) : null;
+    } else {
     var mas = otros.length ? h('div', { hidden: primeros.length ? true : null }, primeros.length ? h('p', { clase: 'etq', texto: 'De otras comunidades' }) : null,
       otros.map(function (x) { return opcion(x.id, x.nombre); })) : null;
     var verMas = otros.length && primeros.length ? h('button', { type: 'button', clase: 'op', onclick: function () { mas.hidden = false; verMas.remove(); } }, h('i', { clase: 'mas' }), h('span', {}, 'Otra persona…', h('small', { texto: 'De otra comunidad' }))) : null;
+    }
     var nadie = opcion('', 'Sin cubrir', 'Nadie hace este turno ese día');
     // Qué días
     var w = CU.diaSemana(t.fecha), fin = finMes(t.fecha.slice(0, 8) + '01');
@@ -534,7 +613,7 @@
     var hoja = h('div', { clase: 'cm-hoja' },
       h('p', { clase: 'nota', style: 'padding:2px 0 0', texto: com.nombre + ' · ' + U.fechaLarga(t.fecha) + ' · ' + t.desde + ' – ' + t.hasta + (t.nombre ? ' · ' + t.nombre : '') }),
       t.sustituye_a ? h('p', { clase: 'nota', style: 'padding:6px 0 0', texto: 'Le tocaba a ' + nombreTra(t.sustituye_a.slice(1)) + ', que ese día no trabaja (vacaciones o permiso).' }) : null,
-      err, primeros.length ? h('p', { clase: 'etq', texto: 'De ' + com.nombre }) : null, lista, verMas, mas, nadie,
+      err, libres ? h('p', { clase: 'etq', texto: 'Libres a esa hora' }) : primeros.length ? h('p', { clase: 'etq', texto: 'De ' + com.nombre }) : null, lista, verMas, mas, nadie,
       h('p', { clase: 'etq', texto: '¿Qué días?' }), seg, hasta, guardar, quitar);
     U.abrirHoja('¿Quién hace este turno?', hoja);
   }
@@ -784,7 +863,8 @@
     return { b: nombreCom(c.comunidad_id), s: cuando + ' · ' + (fr ? 'por la ' + fr : 'todo el día'), pill: 'Día sin turno', cl: 'g', ic: 'sol' };
   }
   function pintarCambios() {
-    vista.appendChild(pestanaSec('Cambios', 'Ausencias, sustituciones y extras'));
+    vista.appendChild(TRES_PESTANAS ? h('div', { clase: 'tit' }, h('small', {}, h('button', { type: 'button', clase: 'volver', onclick: function () { ir('personas'); } }, ic('izq', 15), 'Personas')), h('h1', { texto: 'Vacaciones y ausencias' }))
+      : pestanaSec('Cambios', 'Ausencias, sustituciones y extras'));
     var c = cuerpo();
     if (sinDatos(c)) return;
     var editar = puede('editar_cuadrante'), hoy = U.hoy();
@@ -870,9 +950,9 @@
       ' · ' + ng + (ng === 1 ? ' persona' : ' personas');
   }
   function pintarClientes() {
-    vista.appendChild(pestanaSec('Clientes', 'Donde trabaja su gente'));
+    vista.appendChild(pestanaSec(TRES_PESTANAS ? 'Comunidades' : 'Clientes', 'Donde trabaja su gente'));
     var c = cuerpo(), editar = puede('editar_cuadrante');
-    if (editar) c.appendChild(h('button', { type: 'button', clase: 'btn', onclick: function () { formCliente(null); } }, ic('mas', 20), 'Añadir un cliente'));
+    if (editar) c.appendChild(h('button', { type: 'button', clase: 'btn', onclick: function () { formCliente(null); } }, ic('mas', 20), TRES_PESTANAS ? 'Añadir una comunidad' : 'Añadir un cliente'));
     var act = datos.comunidades.filter(function (x) { return x.activo; }), arch = datos.comunidades.filter(function (x) { return !x.activo; });
     function fila(com) {
       var url = U.mapa(com);
@@ -932,9 +1012,11 @@
   // Personas (quién hace los turnos)
   // =====================================================================
   function pintarPersonas() {
-    vista.appendChild(h('div', { clase: 'tit' }, volver(), h('h1', { texto: 'Personas' })));
+    vista.appendChild(TRES_PESTANAS ? pestanaSec('Personas', 'Quién hace los turnos') : h('div', { clase: 'tit' }, volver(), h('h1', { texto: 'Personas' })));
     var c = cuerpo(), editar = puede('editar_cuadrante');
-    c.appendChild(h('p', { clase: 'nota', texto: 'Quién hace los turnos. Solo el nombre: la app no necesita más datos.' }));
+    if (!TRES_PESTANAS) c.appendChild(h('p', { clase: 'nota', texto: 'Quién hace los turnos. Solo el nombre: la app no necesita más datos.' }));
+    // v0.11: las vacaciones y ausencias (la pestaña Cambios de antes) se apuntan desde aquí.
+    if (TRES_PESTANAS) c.appendChild(h('button', { type: 'button', clase: 'btn sec', id: 'ir-ausencias', onclick: function () { ir('cambios'); } }, ic('camb', 20), 'Vacaciones y ausencias'));
     if (editar) c.appendChild(h('button', { type: 'button', clase: 'btn', onclick: function () { formPersona(null); } }, ic('mas', 20), 'Añadir una persona'));
     var act = datos.trabajadores.filter(function (x) { return x.activo; }), arch = datos.trabajadores.filter(function (x) { return !x.activo; });
     function fila(t) {
@@ -1152,7 +1234,7 @@
   function menu() {
     var op = [];
     if (puede('gestionar_equipo')) op.push(['equipo', 'Equipo', 'Quién entra y qué puede hacer', 'users']);
-    if (veCuadrante()) op.push(['personas', 'Personas', 'Quién hace los turnos', 'user']);
+    if (veCuadrante() && !TRES_PESTANAS) op.push(['personas', 'Personas', 'Quién hace los turnos', 'user']);
     if (yo.es_dueno) op.push(['aspecto', 'Aspecto', 'Nombre, color y logo de la app', 'pincel']);
     if (ctx.verComo) op.push(['vercomo', 'Ver como…', 'Mirar la app como Dueño, Administración, Encargado o Conserje', 'ojo']);
     var lista = h('div', { clase: 'lst menu', style: 'padding:0' }, op.map(function (o) {
