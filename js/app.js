@@ -6,7 +6,7 @@
 (function () {
   'use strict';
 
-  var VERSION = '0.10.34';
+  var VERSION = '0.11';
   var PRODUCTO = 'Turnos';
   var B = window.TurnosBase, CU = window.TurnosCuadrante, M = window.TurnosMarca, U = window.TurnosUI;
   var h = U.h, ic = U.ic;
@@ -275,10 +275,16 @@
     window.scrollTo(0, 0);
   }
   $('vercomo-volver').addEventListener('click', function () { verComo(null); });
+  // v0.11: el dueño, «viendo como» otro rol, no ve los meses en borrador (ellos aún no los ven).
+  function sinBorrador(d) {
+    if (vistaComo && d && d.dia) d.dia = d.dia.filter(function (x) { return !x.borrador; });
+    return d;
+  }
   // Los turnos de una persona, como los vería ella (se calculan con el cuadrante del dueño).
   function turnosDePersona(persona) {
     var hoy = U.hoy(), desde = CU.sumar(hoy, -1), hasta = CU.sumar(hoy, DIAS_ADELANTE);
     return B.llamar('datos_turnos', { p_desde: desde, p_hasta: hasta }).then(function (d) {
+      d = sinBorrador(d);
       var c = CU.construir(d, desde, hasta), tid = 't' + persona.id, com = {};
       (d.comunidades || []).forEach(function (x) { com['c' + x.id] = x; });
       return {
@@ -417,7 +423,7 @@
       if (modo === 'ejemplo') { cuadrante = window.TurnosDatos.crearCuadranteEjemplo(hoy); return Promise.resolve(true); }
       var desde = CU.sumar(CU.clave(hoy), -7), hasta = CU.sumar(CU.clave(hoy), 21);
       return conPlazo(B.llamar('datos_turnos', { p_desde: desde, p_hasta: hasta }), 8000).then(function (d) {
-        cuadrante = CU.construir(d, desde, hasta);
+        cuadrante = CU.construir(sinBorrador(d), desde, hasta);
         if (d.marca) ponerMarca(d.marca, true);
         return true;
       }).catch(function (e) {
@@ -596,7 +602,7 @@
     return Promise.race([B.llamar('datos_turnos', { p_desde: hoy, p_hasta: hasta }),
       new Promise(function (_, mal) { setTimeout(function () { mal(new Error('Failed: plazo')); }, 8000); })]).then(function (d) {
       if (d.marca) ponerMarca(d.marca, true);
-      cuadranteEnc = CU.construir(d, hoy, hasta);
+      cuadranteEnc = CU.construir(sinBorrador(d), hoy, hasta);
       return cuadranteEnc;
     }, function (e) {
       if (/SESION_CADUCADA|CUENTA_DESACTIVADA|SIN_ROL|SIN_PERMISO/.test(e.message || '')) { pantallaEntrar(B.mensaje(e)); return 'fuera'; }

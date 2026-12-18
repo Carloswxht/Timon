@@ -26,7 +26,7 @@ const subDe = (h) => { try { return JSON.parse(Buffer.from((h || '').replace(/^B
 (async () => {
   execSync('dropdb --if-exists turnos_app && createdb turnos_app');
   for (const f of ['pruebas/base-simulada.sql', 'datos/cambios/2026-12-12-turnos-base.sql', 'datos/cambios/2026-12-13-turnos-plataforma.sql',
-    'datos/cambios/2026-12-13-turnos-enlaces.sql', 'datos/cambios/2026-12-13-turnos-roles.sql', 'datos/cambios/2026-12-13-turnos-cuatro-roles.sql', 'datos/cambios/2026-12-14-turnos-cuadrante-mes.sql']) execSync(`psql -q -X -v ON_ERROR_STOP=1 -d turnos_app -f ${f}`, { cwd: RAIZ, env: Object.assign({}, process.env, { PGOPTIONS: '-c client_min_messages=warning' }) });
+    'datos/cambios/2026-12-13-turnos-enlaces.sql', 'datos/cambios/2026-12-13-turnos-roles.sql', 'datos/cambios/2026-12-13-turnos-cuatro-roles.sql', 'datos/cambios/2026-12-14-turnos-cuadrante-mes.sql', 'datos/cambios/2026-12-18-turnos-borrador.sql']) execSync(`psql -q -X -v ON_ERROR_STOP=1 -d turnos_app -f ${f}`, { cwd: RAIZ, env: Object.assign({}, process.env, { PGOPTIONS: '-c client_min_messages=warning' }) });
   const db = new Client({ database: 'turnos_app' }); await db.connect();
   await db.query(`select privado.alta_empresa_turnos('Conserjería Prueba', 'prueba', 'dueno@prueba.es', 'Carlos')`);
   const clave = (email, c) => db.query(`update comun.usuarios set password_hash = crypt($2, gen_salt('bf', 4)) where email = $1`, [email, c]);
@@ -72,7 +72,7 @@ const subDe = (h) => { try { return JSON.parse(Buffer.from((h || '').replace(/^B
     const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'es-ES', timezoneId: 'Europe/Madrid',
       geolocation: { latitude: 37.37601, longitude: -5.99852 }, permissions: ['geolocation'] });
     await ctx.route('https://dorunbacwnkwdatfscri.supabase.co/**', supabaseFalso);
-    await ctx.addInitScript(() => { window.open = (u) => { window.__abierto = u; }; window.TURNOS_SEMANA_COMPLETA = true; window.TURNOS_VOZ_ENCARGADO = true; window.TURNOS_PESTANA_PREGUNTAR = true; });
+    await ctx.addInitScript(() => { window.open = (u) => { window.__abierto = u; }; window.TURNOS_SEMANA_COMPLETA = true; window.TURNOS_VOZ_ENCARGADO = true; window.TURNOS_PESTANA_PREGUNTAR = true; window.TURNOS_PESTANAS_VIEJAS = true; });
     if (conVoz) await ctx.addInitScript(VOZ_SIMULADA);
     const p = await ctx.newPage();
     p.on('pageerror', (e) => errores.push(url + ': ' + e.message));

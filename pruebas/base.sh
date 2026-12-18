@@ -42,6 +42,13 @@ for f in pruebas/base-simulada.sql datos/cambios/2026-12-12-turnos-base.sql dato
 done
 psql -q -X -tA -v ON_ERROR_STOP=1 -d turnos_mes -f pruebas/cuadrante-mes.test.sql | tail -1
 
+# v0.11: el mes en borrador hasta que se envía (diciembre existe antes del cambio; enero, después).
+dropdb --if-exists turnos_borrador && createdb turnos_borrador
+for f in pruebas/base-simulada.sql datos/cambios/2026-12-12-turnos-base.sql datos/cambios/2026-12-13-turnos-plataforma.sql datos/cambios/2026-12-13-turnos-enlaces.sql datos/cambios/2026-12-13-turnos-roles.sql datos/cambios/2026-12-13-turnos-cuatro-roles.sql datos/cambios/2026-12-14-turnos-cuadrante-mes.sql; do
+  psql -q -X -v ON_ERROR_STOP=1 -d turnos_borrador -f $f
+done
+psql -q -X -tA -v ON_ERROR_STOP=1 -d turnos_borrador -f pruebas/borrador.test.sql | tail -1
+
 # La empresa de prueba pasa a ser Timón (como en Supabase), y repetirlo no cambia nada.
 dropdb --if-exists turnos_timon && createdb turnos_timon
 psql -q -X -v ON_ERROR_STOP=1 -d turnos_timon -f pruebas/base-simulada.sql
