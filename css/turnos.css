@@ -721,3 +721,25 @@ body.con-dias .cuerpo { padding-bottom: calc(116px + env(safe-area-inset-bottom)
 .estado-mes .btn { margin-top: 10px; min-height: 48px; }
 .mesl-t.cm-p { align-items: flex-start; gap: 2px; padding: 10px 40px 10px 0; }
 .mesl-t .ed { display: flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 8px; background: #F3F4F6; opacity: 1; }
+
+/* v0.12 · Novedades: con quién cuenta hoy, la lista y los avisos. */
+.nov-hoy { padding: 16px 18px; margin-bottom: 12px; }
+.nov-hoy .nh-t { font-size: 13px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--gris); }
+.nov-hoy .nh-n { font-size: 19px; color: var(--tinta2); margin: 2px 0 6px; }
+.nov-hoy .nh-n b { font-size: 34px; font-weight: 800; color: var(--tinta); letter-spacing: -.02em; margin-right: 2px; }
+.nov-hoy .nh-s { font-size: 15px; color: var(--gris); margin-top: 6px; padding-top: 10px; border-top: 1px solid var(--linea2); }
+.nov-hoy .nh-f { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; padding: 8px 0; border-bottom: 1px solid var(--linea2); }
+.nov-hoy .nh-f:last-child { border-bottom: 0; padding-bottom: 0; }
+.nov-hoy .nh-f b { font-size: 18px; font-weight: 700; color: var(--tinta); }
+.nov-hoy .nh-f small { flex-basis: 100%; font-size: 14.5px; color: var(--gris); }
+.card.cam.nov .t b { font-size: 18.5px; }
+.nov-pills { display: flex; gap: 6px; flex-wrap: wrap; }
+.nov-pills .pill { margin: 0; }
+.nov-deja { display: block; font-style: normal; font-size: 14.5px; font-weight: 600; color: var(--mal); margin-top: 4px; }
+.nov-aviso { display: flex; gap: 10px; align-items: flex-start; background: var(--av-s); color: var(--av); border: 1px solid #F1D39C;
+  border-radius: 14px; padding: 12px 14px; font-size: 16px; font-weight: 600; line-height: 1.35; margin: 4px 0 10px; }
+.nov-aviso svg { flex: none; margin-top: 2px; }
+.nov-turnos { margin: 6px 0 8px; }
+.nov-turnos .f { width: 100%; text-align: left; }
+.nov-turnos .f .t b { font-size: 16.5px; }
+.nov-tipos .opcion { padding: 10px 14px; }

@@ -27,7 +27,7 @@ const subDe = (h) => { try { return JSON.parse(Buffer.from((h || '').replace(/^B
 (async () => {
   execSync('dropdb --if-exists turnos_cmes && createdb turnos_cmes');
   for (const f of ['pruebas/base-simulada.sql', 'datos/cambios/2026-12-12-turnos-base.sql', 'datos/cambios/2026-12-13-turnos-plataforma.sql',
-    'datos/cambios/2026-12-13-turnos-enlaces.sql', 'datos/cambios/2026-12-13-turnos-roles.sql', 'datos/cambios/2026-12-13-turnos-cuatro-roles.sql', 'datos/cambios/2026-12-14-turnos-cuadrante-mes.sql', 'datos/cambios/2026-12-18-turnos-borrador.sql']) execSync(`psql -q -X -v ON_ERROR_STOP=1 -d turnos_cmes -f ${f}`, { cwd: RAIZ, env: Object.assign({}, process.env, { PGOPTIONS: '-c client_min_messages=warning' }) });
+    'datos/cambios/2026-12-13-turnos-enlaces.sql', 'datos/cambios/2026-12-13-turnos-roles.sql', 'datos/cambios/2026-12-13-turnos-cuatro-roles.sql', 'datos/cambios/2026-12-14-turnos-cuadrante-mes.sql', 'datos/cambios/2026-12-18-turnos-borrador.sql', 'datos/cambios/2026-12-18-turnos-novedades.sql']) execSync(`psql -q -X -v ON_ERROR_STOP=1 -d turnos_cmes -f ${f}`, { cwd: RAIZ, env: Object.assign({}, process.env, { PGOPTIONS: '-c client_min_messages=warning' }) });
   const db = new Client({ database: 'turnos_cmes' }); await db.connect();
   await db.query(`select privado.alta_empresa_turnos('Conserjería Prueba', 'prueba', 'dueno@prueba.es', 'Carlos')`);
   const clave = (email, c) => db.query(`update comun.usuarios set password_hash = crypt($2, gen_salt('bf', 4)) where email = $1`, [email, c]);
@@ -156,10 +156,26 @@ const subDe = (h) => { try { return JSON.parse(Buffer.from((h || '').replace(/^B
   // Vacaciones de Ciro el 18: su turno queda sin cubrir.
   // v0.11: las vacaciones, desde Personas → «Vacaciones y ausencias».
   await pestana(d, 'personas'); await d.screenshot({ path: CAP + '/m16-personas.png' });
-  await d.click('#ir-ausencias'); await d.waitForTimeout(400); await d.click('#fab'); await d.waitForTimeout(200);
+  // v0.12: las vacaciones, en la pestaña Novedades; avisa de los turnos que deja sin cubrir.
+  await d.click('#ir-ausencias'); await d.waitForTimeout(500);
+  res.pestanaNovedades = await d.$eval('#tabs .on', (x) => x.innerText.trim());
+  await d.click('#nueva-novedad'); await d.waitForTimeout(200);
   await d.selectOption('#hoja select[name=persona]', { label: 'Ciro Tres' });
   await d.fill('#hoja input[name=desde]', '2026-12-18');
-  await d.click('#hoja button[type=submit]'); await d.waitForTimeout(700);
+  await d.screenshot({ path: CAP + '/m23-nueva-novedad.png' });
+  await d.click('#hoja button[type=submit]'); await d.waitForTimeout(900);
+  res.avisoNovedad = (await d.locator('#hoja').innerText()).replace(/\n+/g, ' | ');
+  await d.evaluate(() => { const a = document.getElementById('aviso'); if (a) a.hidden = true; }); await d.screenshot({ path: CAP + '/m24-novedad-aviso.png' });
+  await d.click('#velo', { position: { x: 10, y: 10 } }); await d.waitForTimeout(200);
+  // Baja de Dani sin fecha de vuelta, desde el 2 de enero.
+  await d.click('#nueva-novedad'); await d.waitForTimeout(200);
+  await d.selectOption('#hoja select[name=persona]', { label: 'Dani Cuatro' });
+  await d.click('#hoja [data-t="baja"]'); await d.fill('#hoja input[name=desde]', '2027-01-02'); await d.check('#hoja input[name=sin_fin]');
+  await d.screenshot({ path: CAP + '/m25-baja.png' });
+  await d.click('#hoja button[type=submit]'); await d.waitForTimeout(900);
+  res.avisoBaja = await d.locator('#aviso').innerText();
+  res.novedades = (await d.locator('#vista').innerText()).replace(/\n+/g, ' | ');
+  await d.evaluate(() => { const a = document.getElementById('aviso'); if (a) a.hidden = true; }); await d.screenshot({ path: CAP + '/m26-novedades.png' });
   await pestana(d, 'cuadrante'); await d.waitForSelector('#dia-2026-12-18');
   res.dia18 = (await d.locator('#dia-2026-12-18').innerText()).replace(/\n+/g, ' | ');
   // v0.11: al tocar el turno sin cubrir, primero los libres a esa hora; los ocupados, plegados y con el motivo.
@@ -199,6 +215,16 @@ const subDe = (h) => { try { return JSON.parse(Buffer.from((h || '').replace(/^B
   await d.click('#ir-hoy'); await d.waitForTimeout(500);
   await d.screenshot({ path: CAP + '/m22-hoy.png' });
   res.hoyVisible = await d.$eval('#dia-' + new Date().toISOString().slice(0, 10), (e) => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }).catch(() => 'sin turnos hoy');
+  // v0.12: preparar enero revisa las novedades: Dani (de baja) queda fuera y avisa.
+  await d.click('#vista button[aria-label="Mes siguiente"]'); await d.waitForTimeout(900);
+  await d.click('#usar-habitual'); await d.waitForTimeout(200);
+  await d.click('#preparar-mes'); await d.waitForTimeout(1200);
+  res.avisoPreparar = await d.locator('#aviso-novedades').innerText().catch(() => 'SIN AVISO');
+  await d.evaluate(() => { const a = document.getElementById('aviso'); if (a) a.hidden = true; }); await d.screenshot({ path: CAP + '/m27-aviso-preparar.png' });
+  await d.click('#aviso-novedades button:has-text("Entendido")'); await d.waitForTimeout(300);
+  res.enero2 = (await d.locator('#dia-2027-01-02').innerText()).replace(/\n+/g, ' | ');
+  await d.evaluate(() => document.getElementById('dia-2027-01-02').scrollIntoView({ block: 'start' })); await d.waitForTimeout(200);
+  await d.screenshot({ path: CAP + '/m28-enero.png' });
   // La vista «Hoy» de antes (pestañas viejas), en otra página.
   const d2 = await pagina('/?e=prueba', true, true);
   await entrar(d2, 'dueno@prueba.es', 'clave-dueno-1');
