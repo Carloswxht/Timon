@@ -121,7 +121,7 @@
     if (!datos) return;
     vista.innerHTML = ''; vista.className = 'vista'; $('fab').hidden = true;
     ({ semana: pintarSemana, cuadrante: pintarCuadrante, horario: pintarHorario, cambios: pintarCambios, novedades: pintarNovedades, clientes: pintarClientes,
-      personas: pintarPersonas, equipo: pintarEquipo, aspecto: pintarAspecto })[pestana]();
+      personas: pintarPersonas, equipo: pintarEquipo, aspecto: pintarAspecto, menu: pintarMenu })[pestana]();
   }
 
   function cuerpo() { var c = h('div', { clase: 'cuerpo' }); vista.appendChild(c); return c; }
@@ -1464,7 +1464,62 @@
   }
 
   // ---------- menú del círculo de arriba ----------
+  // v0.13 (Carlos, 19 dic: «como el panel de Suelos La Giralda… le das clic y se va para el menú y que el menú lo muestre
+  // en cuadros»): el círculo de arriba abre una pantalla «Menú» con cuadros (dos por fila); tocarlo otra vez vuelve.
+  // En false, la hoja con la lista de antes.
+  var MENU_CUADROS = true;
+  var antesDelMenu = null;
   function menu() {
+    if (MENU_CUADROS) {
+      if (pestana === 'menu') { ir(antesDelMenu || (veCuadrante() ? (TRES_PESTANAS ? 'cuadrante' : 'semana') : 'equipo')); return; }
+      antesDelMenu = pestana; ir('menu'); return;
+    }
+    menuLista();
+  }
+
+  function pintarMenu() {
+    vista.appendChild(h('div', { clase: 'tit' }, h('small', { texto: (yo.nombre || '') + (yo.rol ? ' · ' + yo.rol : '') }), h('h1', { texto: 'Menú' })));
+    var c = cuerpo();
+    var hoy = U.hoy(), cuadros = [];
+    function cuadro(id, nombre, icono, sub, rojo, ancho) {
+      return h('button', { type: 'button', clase: 'mc' + (rojo ? ' rojo' : '') + (ancho ? ' ancho' : ''), 'data-m': id, onclick: function () {
+          if (id === 'vercomo') return elegirVista();
+          if (id === 'salir') { if (confirmar('¿Salir de su cuenta en este móvil?')) ctx.salir(); return; }
+          ir(id); } },
+        h('span', { clase: 'mc-ico' }, ic(icono, 26)), h('span', { clase: 'mc-txt' }, h('b', { texto: nombre }), h('small', { texto: sub || '' })));
+    }
+    if (veCuadrante()) {
+      var sin = 0;
+      try {
+        var cu = CU.construir(datos, hoy, finMes(hoy.slice(0, 8) + '01'));
+        sin = cu.turnos.filter(function (t) { return t.id && !t.trabajador; }).length;
+      } catch (e) { sin = 0; }
+      var act = (datos.trabajadores || []).filter(function (x) { return x.activo; });
+      var fuera = {};
+      if (NOVEDADES) novedades().forEach(function (x) { if (x.desde <= hoy && hoy <= x.hasta) fuera[x.trabajador_id] = true; });
+      var nFuera = Object.keys(fuera).length;
+      var nCom = activas().length;
+      if (TRES_PESTANAS) {
+        cuadros.push(cuadro('cuadrante', 'Turnos', 'cal', sin ? (sin === 1 ? 'Falta 1 por cubrir' : 'Faltan ' + sin + ' por cubrir') : 'Todo cubierto', !!sin));
+        if (NOVEDADES) cuadros.push(cuadro('novedades', 'Novedades', 'alerta', nFuera ? (nFuera === 1 ? 'Hoy falta 1 persona' : 'Hoy faltan ' + nFuera + ' personas') : 'Hoy están todos'));
+        cuadros.push(cuadro('personas', 'Personas', 'user', act.length === 1 ? '1 persona' : act.length + ' personas'));
+        cuadros.push(cuadro('clientes', 'Comunidades', 'edif', nCom === 1 ? '1 comunidad' : nCom + ' comunidades'));
+      } else {
+        cuadros.push(cuadro('semana', SEMANA_COMPLETA ? 'Semana' : 'Hoy', 'cal', ''), cuadro('cuadrante', 'Cuadrante', 'grid', sin ? 'Faltan ' + sin + ' por cubrir' : '', !!sin),
+          cuadro('cambios', 'Cambios', 'camb', ''), cuadro('clientes', 'Clientes', 'edif', nCom + ' comunidades'), cuadro('personas', 'Personas', 'user', act.length + ' personas'));
+      }
+    }
+    if (puede('gestionar_equipo')) cuadros.push(cuadro('equipo', 'Equipo', 'users', 'Quién entra en la app'));
+    if (yo.es_dueno) cuadros.push(cuadro('aspecto', 'Aspecto', 'pincel', 'Nombre, color y logo'));
+    if (ctx.verComo) cuadros.push(cuadro('vercomo', 'Ver como…', 'ojo', 'La app de cada rol'));
+    var rejilla = h('div', { clase: 'menu-cuadros', id: 'menu-cuadros' }, cuadros);
+    if (cuadros.length % 2) rejilla.lastChild.classList.add('ancho');
+    rejilla.appendChild(cuadro('salir', 'Salir', 'salir', yo.email || '', false, true));
+    c.appendChild(rejilla);
+    c.appendChild(h('p', { clase: 'version', texto: window.TURNOS_FIRMA || '' }));
+  }
+
+  function menuLista() {
     var op = [];
     if (puede('gestionar_equipo')) op.push(['equipo', 'Equipo', 'Quién entra y qué puede hacer', 'users']);
     if (veCuadrante() && !TRES_PESTANAS) op.push(['personas', 'Personas', 'Quién hace los turnos', 'user']);
