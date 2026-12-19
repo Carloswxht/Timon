@@ -201,7 +201,7 @@ Las bases comunes están en `PLATAFORMA.md` (copia tal cual de la maestra de `Ca
 - Primer producto que usa la API de Claude con datos personales: la regla común podría ser «la clave de la API de IA solo como secreto de Supabase; a la IA, los datos mínimos del negocio que pregunta».
 
 ## Dónde lo dejamos (19 dic 2026)
-- **v0.19 (tarjeta del mes con bandas por día; botones al panel «Comunidad») en la rama, esperando el «fusiona» de Carlos.**
+- **Publicado y comprobado en la web: v0.19 (tarjeta del mes con bandas por día; botones al panel «Comunidad»)** (PR #57 fusionado con el «Fusiona» de Carlos; `index.html` con v=0.19 y `js/gestion.js` con `MES_TARJETA_LIMPIA = true`, status 200).
 - **v0.18 (subir el icono en Ajustes y la «T» de Turnos): base y Edge Function aplicadas en Supabase; fusionada con el «fusiona» de Carlos (PR #56) y comprobada en la web** (`index.html` con v=0.18, `js/gestion.js` con `ICONO_SUBIR = true`, `manifest.json` con `#1F4E99` y el icono nuevo, status 200). Falta que Carlos suba un icono desde su móvil (Ajustes → Icono de la app) y lo vea al instalar.
 - **Publicado y comprobado en la web: v0.17** (PR #55; `index.html` con v=0.17 y `js/marca.js` con `MANIFIESTO_BASE = true`, status 200).
 - **Publicado y comprobado en la web: v0.15.1 (la misma barra en Novedades, Personas y Comunidades)** (PR #52 fusionado con el «Fusiona» de Carlos; `index.html` con v=0.15.1 y `js/gestion.js` con `BARRA_TODAS = true`, status 200). 
