@@ -59,5 +59,5 @@
     return googleListo;
   }
 
-  raiz.TurnosBase = { cliente: cliente, llamar: llamar, mensaje: mensaje, limpiarCorreo: limpiarCorreo, hayGoogle: hayGoogle };
+  raiz.TurnosBase = { url: URL_BASE, clave: CLAVE_PUBLICABLE, cliente: cliente, llamar: llamar, mensaje: mensaje, limpiarCorreo: limpiarCorreo, hayGoogle: hayGoogle };
 })(this);

@@ -60,6 +60,10 @@
     try { var e = (new URLSearchParams(location.search).get('e') || '').trim().toLowerCase(); return /^[a-z0-9][a-z0-9-]{1,39}$/.test(e) ? e : null; }
     catch (x) { return null; }
   })();
+  // v0.17: se recuerda el enlace de la empresa en este móvil (para el manifiesto, aunque luego se abra sin él).
+  var CLAVE_SLUG = 'turnos-enlace';
+  try { if (SLUG) localStorage.setItem(CLAVE_SLUG, SLUG); } catch (x) { /* nada */ }
+  function slugConocido() { if (SLUG) return SLUG; try { var s = localStorage.getItem(CLAVE_SLUG) || ''; return /^[a-z0-9][a-z0-9-]{1,39}$/.test(s) ? s : null; } catch (x) { return null; } }
   function enlace() { return SLUG; }
   // La misma página con el enlace de la empresa (para la vuelta de los correos).
   function conEnlace(ruta) { return ruta + (SLUG ? '?e=' + SLUG : ''); }
@@ -73,6 +77,7 @@
   // El acceso directo del móvil lleva el nombre de la empresa (p. ej. «Timón»), no «Turnos»:
   // título de la página, título para iPhone y un manifiesto hecho al momento con su nombre y su enlace.
   var manifiestoBase = null;
+  var MANIFIESTO_BASE = true;
   function instalable(marca) {
     var nombre = marca && String(marca.nombre || '').trim();
     if (!nombre || typeof document === 'undefined') return;
@@ -83,6 +88,15 @@
     var link = document.querySelector('link[rel="manifest"]');
     if (!link) return;
     if (!manifiestoBase) manifiestoBase = link.href;
+    // v0.17 (Carlos, 19 dic: en la vista de ventanas de Android no se veía el contenido): el manifiesto lo sirve la
+    // base (public.manifiesto_turnos), con una dirección de verdad: así Chrome la instala como app (WebAPK).
+    // Sin enlace de empresa conocido, el manifest.json de Turnos. En false, el manifiesto «data:» de la v0.9.1.
+    if (MANIFIESTO_BASE) {
+      var tb = raiz.TurnosBase, slug = slugConocido();
+      var url = (slug && tb && tb.url && tb.clave) ? tb.url + '/rest/v1/rpc/manifiesto_turnos?p_slug=' + encodeURIComponent(slug) + '&apikey=' + encodeURIComponent(tb.clave) : manifiestoBase;
+      if (link.href !== url) link.href = url;
+      return;
+    }
     var base = new URL('./', manifiestoBase).href;
     var inicio = base + (SLUG ? '?e=' + SLUG : '');
     var color = valido(marca.color) ? marca.color : AZUL;
