@@ -108,6 +108,11 @@ const subDe = (h) => { try { return JSON.parse(Buffer.from((h || '').replace(/^B
   for (const n of ['Ana Uno', 'Bea Dos', 'Ciro Tres', 'Dani Cuatro', 'Eloy Cinco']) await db.query(`insert into turnos.trabajadores_turnos (negocio_id, nombre) values ($1, $2)`, [neg, n]);
 
   const d = await pagina('/?e=prueba', true);
+  // v0.19: los botones de la comunidad están en el panel «Comunidad» de la barra si no están en la tarjeta.
+  const accion = async (id) => {
+    if (await d.locator('#' + id + ':visible').count()) { await d.click('#' + id); return; }
+    await d.click('#tabs [data-p="elegir-com"]'); await d.waitForTimeout(250); await d.click('#dp-' + (id === 'puestos' ? 'puestos' : id));
+  };
   await entrar(d, 'dueno@prueba.es', 'clave-dueno-1');
   res.pestanas = await d.$$eval('#tabs button', (bs) => bs.map((x) => x.innerText.trim()).join(','));
   await pestana(d, 'cuadrante');
@@ -121,7 +126,8 @@ const subDe = (h) => { try { return JSON.parse(Buffer.from((h || '').replace(/^B
   await d.screenshot({ path: CAP + '/m2-turno.png' });
   await d.click('#hoja button[type=submit]'); await d.waitForTimeout(700);
   // Turno 23–7 de lunes a viernes: Ciro. Y 7–19 fin de semana y festivos: Dani.
-  await d.click('#vista button:has-text("Turnos de")'); await d.waitForTimeout(200);
+  if (await d.locator('#vista button:has-text("Turnos de")').count()) await d.click('#vista button:has-text("Turnos de")'); else await accion('puestos');
+  await d.waitForTimeout(200);
   await d.click('#hoja button:has-text("Añadir un turno")'); await d.waitForTimeout(200);
   await d.fill('#hoja input[name=desde]', '23:00'); await d.fill('#hoja input[name=hasta]', '07:00');
   await d.selectOption('#hoja select[name=todos]', { label: 'Ciro Tres' });
@@ -137,7 +143,7 @@ const subDe = (h) => { try { return JSON.parse(Buffer.from((h || '').replace(/^B
   await d.screenshot({ path: CAP + '/m3-puestos.png' });
   await d.click('#velo', { position: { x: 10, y: 10 } }); await d.waitForTimeout(200);
   // «Usar el horario habitual»
-  await d.click('#usar-habitual'); await d.waitForTimeout(200);
+  await accion('usar-habitual'); await d.waitForTimeout(200);
   await d.screenshot({ path: CAP + '/m4-preparar.png' });
   res.festivos = (await d.locator('#hoja .cm-fest').innerText()).replace(/\n+/g, ' | ');
   await d.click('#preparar-mes'); await d.waitForTimeout(900);
@@ -198,7 +204,7 @@ const subDe = (h) => { try { return JSON.parse(Buffer.from((h || '').replace(/^B
   await d.screenshot({ path: CAP + '/m20-ocupados.png' });
   await d.click('#velo', { position: { x: 10, y: 10 } }); await d.waitForTimeout(200);
   // v0.10.5: el cuadrante tradicional (tabla por semanas).
-  await d.click('#ver-tradicional'); await d.waitForSelector('.ct');
+  await accion('ver-tradicional'); await d.waitForSelector('.ct');
   res.tradicional = { semanas: await d.locator('.ct .ct-tabla').count(), filas: await d.locator('.ct .ct-tabla').first().locator('tbody tr').count(),
     sin: await d.locator('.ct td.sin').count(), rojo: await d.locator('.ct td.rojo').count(),
     cab: (await d.locator('.ct .ct-tabla').nth(2).locator('thead').innerText()).replace(/\s+/g, ' ') };
@@ -220,9 +226,13 @@ const subDe = (h) => { try { return JSON.parse(Buffer.from((h || '').replace(/^B
   res.turnosSinBarraGris = !(await d.locator('#vista .hoyl-barra').count()) && !(await d.locator('#vista button[aria-label="Mes siguiente"]').count());
   await d.evaluate(() => { const a = document.getElementById('aviso'); if (a) a.hidden = true; }); await d.screenshot({ path: CAP + '/m32-barra-turnos.png' });
   await d.click('#tabs [data-p="elegir-com"]'); await d.waitForTimeout(300); await d.screenshot({ path: CAP + '/m33-elegir-comunidad.png' });
-  res.listaComunidades = await d.$$eval('#elegir-lista .f', (b) => b.map((x) => x.innerText.trim() + (x.classList.contains('on') ? '*' : '')).join(','));
-  await d.locator('#elegir-lista .f:not(.on)').first().click(); await d.waitForTimeout(500);
-  res.comunidadElegida = await d.$eval('#vista .hoyl-p h3', (x) => x.innerText.trim());
+  res.listaComunidades = await d.$$eval('#elegir-lista .f:not([data-acc])', (b) => b.map((x) => x.innerText.trim() + (x.classList.contains('on') ? '*' : '')).join(','));
+  res.accionesComunidad = await d.$$eval('#elegir-lista [data-acc] b', (b) => b.map((x) => x.innerText.trim()).join(','));
+  await d.locator('#elegir-lista .f:not(.on):not([data-acc])').first().click(); await d.waitForTimeout(500);
+  res.comunidadElegida = await d.$eval('#vista #mes-comunidad, #vista .hoyl-p h3', (x) => x.innerText.trim());
+  res.tarjetaLimpia = { sinCabecera: !(await d.locator('#vista .mesl.limpia .hoyl-p h3').count()), bandas: await d.locator('#vista .banda-dia').count(),
+    primera: await d.locator('#vista .banda-dia .mesl-f b').first().innerText().catch(() => ''), sinSabado: !(await d.locator('#vista .mesl-f .pill.g').count()),
+    linea: await d.locator('#vista .mesl-t .linea').first().innerText().catch(() => '') };
   await d.click('#tabs [data-p="elegir-mes"]'); await d.waitForTimeout(300); await d.screenshot({ path: CAP + '/m34-elegir-mes.png' });
   res.listaMeses = await d.$$eval('#elegir-lista .f', (b) => b.map((x) => x.innerText.replace(/\n+/g, ' / ').trim() + (x.classList.contains('on') ? '*' : '')).join(' | '));
   await d.locator('#elegir-lista .f.on + .f').click(); await d.waitForTimeout(900);
@@ -262,7 +272,7 @@ const subDe = (h) => { try { return JSON.parse(Buffer.from((h || '').replace(/^B
   if (await d.locator('#vista button[aria-label="Mes siguiente"]').count()) await d.click('#vista button[aria-label="Mes siguiente"]');
   else { await d.click('#tabs [data-p="elegir-mes"]'); await d.waitForTimeout(250); await d.locator('#elegir-lista .f.on + .f').click(); }
   await d.waitForTimeout(900);
-  await d.click('#usar-habitual'); await d.waitForTimeout(200);
+  await accion('usar-habitual'); await d.waitForTimeout(200);
   await d.click('#preparar-mes'); await d.waitForTimeout(1200);
   res.avisoPreparar = await d.locator('#aviso-novedades').innerText().catch(() => 'SIN AVISO');
   await d.evaluate(() => { const a = document.getElementById('aviso'); if (a) a.hidden = true; }); await d.screenshot({ path: CAP + '/m27-aviso-preparar.png' });
