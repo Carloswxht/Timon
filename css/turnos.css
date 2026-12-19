@@ -784,3 +784,13 @@ body.con-dias .cuerpo { padding-bottom: calc(116px + env(safe-area-inset-bottom)
 .tabs.solo-inicio .on { color: #fff; }
 .tabs.solo-inicio .on i { background: rgba(255, 255, 255, .2); }
 .tabs.solo-inicio button:active i { background: rgba(255, 255, 255, .28); }
+
+/* v0.15 · la barra de la empresa también dentro de Turnos: «Inicio» primero y las opciones de Turnos. */
+.tabs.barra-marca { background: var(--marca); border-top: 0; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: 0 -4px 16px rgba(17, 24, 39, .10); }
+.tabs.barra-marca button { color: rgba(255, 255, 255, .78); font-size: 13px; }
+.tabs.barra-marca i { width: 56px; height: 32px; }
+.tabs.barra-marca svg { width: 24px; height: 24px; }
+.tabs.barra-marca .on { color: #fff; }
+.tabs.barra-marca .on i { background: rgba(255, 255, 255, .22); }
+.tabs.barra-marca button:active i { background: rgba(255, 255, 255, .28); }
+.tabs.barra-marca:not(.solo-inicio) button[data-p="menu"] { border-right: 1px solid rgba(255, 255, 255, .2); }
