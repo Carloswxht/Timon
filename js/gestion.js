@@ -105,39 +105,83 @@
   function mesAbajo(enBarra) {
     return MES_ELEGIR_ABAJO && BARRA_SECCION && TRES_PESTANAS && INICIO_ABAJO && !PESTANAS_ABAJO && seccion === 'turnos' && (enBarra || pestana === 'cuadrante');
   }
+  // v0.16 (Carlos, 19 dic: «cuando abras mes y comunidades hazlo más profesional y que se despliegue arriba de la barra,
+  // que no la tape»): un panel que sube desde la barra de abajo, que sigue a la vista; se cierra con la X, tocando
+  // fuera o tocando otra vez el mismo botón. En false, la hoja de la v0.15.2.
+  function cerrarDesplegable() {
+    var v = document.getElementById('desplegable'); if (!v) return false;
+    v.parentNode.removeChild(v);
+    var nav = $('tabs'); nav.classList.remove('con-desplegable');
+    Array.prototype.forEach.call(nav.querySelectorAll('.abierto'), function (b) { b.classList.remove('abierto'); });
+    return true;
+  }
+  function desplegable(id, titulo, filas) {
+    var abierto = document.getElementById('desplegable');
+    var mismo = abierto && abierto.dataset.de === id;
+    cerrarDesplegable(); if (mismo) return;
+    var nav = $('tabs'), boton = nav.querySelector('[data-p="' + id + '"]');
+    var velo = h('div', { id: 'desplegable', clase: 'dp', 'data-de': id, onclick: function (e) { if (e.target === velo) cerrarDesplegable(); } });
+    var caja = h('div', { clase: 'dp-caja', role: 'dialog', 'aria-label': titulo },
+      h('div', { clase: 'dp-t' }, h('b', { texto: titulo }),
+        h('button', { type: 'button', clase: 'dp-x', 'aria-label': 'Cerrar', onclick: cerrarDesplegable }, ic('x', 22))),
+      h('div', { clase: 'dp-lista', id: 'elegir-lista' }, filas));
+    velo.appendChild(caja);
+    velo.style.bottom = (nav && !nav.hidden ? window.innerHeight - nav.getBoundingClientRect().top : 0) + 'px';
+    document.body.appendChild(velo);
+    nav.classList.add('con-desplegable'); if (boton) boton.classList.add('abierto');
+    var on = caja.querySelector('.dp-f.on'); if (on) setTimeout(function () { on.scrollIntoView({ block: 'nearest' }); }, 0);
+  }
+  function filaDp(on, icono, titulo, sub, subRojo, pill, alElegir, attr) {
+    return h('button', Object.assign({ type: 'button', clase: 'dp-f f' + (on ? ' on' : ''), onclick: alElegir }, attr || {}),
+      h('span', { clase: 'dp-ico' }, ic(icono, 21)),
+      h('span', { clase: 'dp-txt' }, h('b', { texto: titulo }), sub ? h('small', { clase: subRojo ? 'rojo' : '', texto: sub }) : null),
+      pill ? h('span', { clase: 'dp-pill ' + pill[1], texto: pill[0] }) : null,
+      h('span', { clase: 'dp-check', 'aria-hidden': 'true' }, on ? ic('check', 20) : null));
+  }
+  function faltanTexto(n) { return n === 1 ? 'Falta 1 por cubrir' : 'Faltan ' + n + ' por cubrir'; }
   function elegirComunidad() {
     var coms = activas();
     if (!coms.length) { U.avisar('No hay comunidades activas.'); return; }
     if (!comSel || !porId(coms, comSel)) comSel = coms[0].id;
-    var lista = h('div', { clase: 'lst menu elegir', id: 'elegir-lista', style: 'padding:0' }, coms.map(function (com) {
-      var on = String(com.id) === String(comSel);
-      return h('button', { type: 'button', clase: 'f' + (on ? ' on' : ''), 'data-id': String(com.id), onclick: function () {
-          comSel = com.id; U.cerrarHoja(); ir('cuadrante'); } },
-        h('span', { clase: 'ava' }, ic('edif', 20)), h('div', { clase: 't' }, h('b', { texto: com.nombre })), on ? ic('check', 20) : null);
-    }));
-    U.abrirHoja('Elija la comunidad', lista);
+    var m = mesSel || U.hoy().slice(0, 8) + '01', cu = null;
+    try { cu = CU.construir(datos, m, finMes(m)); } catch (e) { cu = null; }
+    var filas = coms.map(function (com) {
+      var on = String(com.id) === String(comSel), sub = '', rojo = false;
+      if (cu) {
+        var ts = cu.turnos.filter(function (t) { return t.comunidad === 'c' + com.id && t.id; });
+        var sin = ts.filter(function (t) { return !t.trabajador; }).length;
+        sub = !ts.length ? 'Sin turnos en ' + nombreMes(m).toLowerCase() : sin ? faltanTexto(sin) : 'Todo cubierto';
+        rojo = !!sin;
+      }
+      return filaDp(on, 'edif', com.nombre, sub, rojo, null, function () { comSel = com.id; cerrarDesplegable(); ir('cuadrante'); }, { 'data-id': String(com.id) });
+    });
+    if (!DESPLEGABLE_ARRIBA) { U.abrirHoja('Elija la comunidad', h('div', { clase: 'lst menu elegir', id: 'elegir-lista', style: 'padding:0' }, filas)); return; }
+    desplegable('elegir-com', 'Comunidad', filas);
   }
   function elegirMes() {
     var hoy = U.hoy(), mesHoy = hoy.slice(0, 8) + '01', ms = {};
     ms[mesHoy] = true; ms[otroMes(mesHoy, 1)] = true; if (mesSel) ms[mesSel] = true;
-    (datos.meses || []).forEach(function (m) { if (m.mes) ms[m.mes.slice(0, 8) + '01'] = true; });
+    (datos.meses || []).forEach(function (x) { if (x.mes) ms[x.mes.slice(0, 8) + '01'] = true; });
     (datos.dia || []).forEach(function (d) { if (d.fecha) ms[d.fecha.slice(0, 8) + '01'] = true; });
     var actual = mesSel || mesHoy;
-    var lista = h('div', { clase: 'lst menu elegir', id: 'elegir-lista', style: 'padding:0' }, Object.keys(ms).sort().map(function (m) {
+    var filas = Object.keys(ms).sort().map(function (m) {
       var fin = finMes(m), on = m === actual;
       var hay = (datos.dia || []).some(function (d) { return d.fecha >= m && d.fecha <= fin; });
       var enviado = (datos.meses || []).some(function (x) { return x.mes === m; });
-      var estado = enviado ? 'Enviado a los conserjes' : hay ? 'Borrador' : (m < mesHoy ? 'Sin turnos' : 'Sin preparar');
-      if (m === mesHoy) estado = 'Este mes · ' + estado.charAt(0).toLowerCase() + estado.slice(1);
-      return h('button', { type: 'button', clase: 'f' + (on ? ' on' : ''), 'data-mes': m, onclick: function () {
-          mesSel = m; U.cerrarHoja(); ir('cuadrante'); } },
-        h('span', { clase: 'ava' }, ic('cal', 20)), h('div', { clase: 't' }, h('b', { texto: nombreMes(m) }), h('span', { texto: estado })), on ? ic('check', 20) : null);
-    }));
-    U.abrirHoja('Elija el mes', lista);
+      var pill = enviado ? ['Enviado', 'ok'] : hay ? ['Borrador', 'av'] : [m < mesHoy ? 'Sin turnos' : 'Sin preparar', 'g'];
+      var sub = '', rojo = false;
+      if (hay && m >= datos.desde && fin <= datos.hasta) {
+        try { var sin = CU.construir(datos, m, fin).turnos.filter(function (t) { return t.id && !t.trabajador; }).length; sub = sin ? faltanTexto(sin) : 'Todo cubierto'; rojo = !!sin; } catch (e) { sub = ''; }
+      } else if (!hay) sub = m < mesHoy ? '' : 'Aún vacío';
+      if (m === mesHoy && !sub) sub = 'Este mes';
+      return filaDp(on, 'cal', nombreMes(m), sub, rojo, pill, function () { mesSel = m; cerrarDesplegable(); ir('cuadrante'); }, { 'data-mes': m });
+    });
+    if (!DESPLEGABLE_ARRIBA) { U.abrirHoja('Elija el mes', h('div', { clase: 'lst menu elegir', id: 'elegir-lista', style: 'padding:0' }, filas)); return; }
+    desplegable('elegir-mes', 'Mes', filas);
   }
 
   function ir(p) {
-    pestana = p; cerrarPerfil();
+    pestana = p; cerrarPerfil(); cerrarDesplegable();
     if (p === 'menu') seccion = null;
     if (BARRA_SECCION && INICIO_ABAJO && !PESTANAS_ABAJO) pintarTabs();
     Array.prototype.forEach.call($('tabs').children, function (b) { b.classList.toggle('on', tabOn(b.dataset.p)); });
@@ -230,6 +274,7 @@
   // en la sección Turnos, «Inicio · Comunidad · Mes · Novedades»; el mes ocupa todo el ancho, sin flechas.
   // En false, como la v0.15.1 (barra gris a la derecha y «Mes · Novedades · Comunidades»).
   var MES_ELEGIR_ABAJO = true;
+  var DESPLEGABLE_ARRIBA = true;
   var seccion = null;
   var BORRADOR = true;
   // v0.11 (Carlos, 18 dic: «le toques y aparezcan disponibles los conserjes que en ese momento están disponibles
