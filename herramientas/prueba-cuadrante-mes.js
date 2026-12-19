@@ -212,6 +212,16 @@ const subDe = (h) => { try { return JSON.parse(Buffer.from((h || '').replace(/^B
   res.estadoAntes = (await d.locator('#estado-mes').innerText()).replace(/\n+/g, ' | ');
   await d.evaluate(() => { const a = document.getElementById('aviso'); if (a) a.hidden = true; }); await d.screenshot({ path: CAP + '/m17-borrador.png' });
   await pestana(d, 'cuadrante'); await d.click('#tabs [data-p="menu"]'); await d.waitForTimeout(300); await d.screenshot({ path: CAP + '/m29-inicio.png' });
+  // v0.15 · en Inicio solo la casita; dentro de Turnos, «Inicio · Mes · Novedades · Comunidades».
+  const barra = () => d.$$eval('#tabs button', (b) => b.map((x) => x.dataset.p + (x.classList.contains('on') ? '*' : '')).join(','));
+  res.barraInicio = await barra();
+  await d.click('#menu-cuadros [data-m="cuadrante"]'); await d.waitForTimeout(500); res.barraTurnos = await barra();
+  await d.evaluate(() => { const a = document.getElementById('aviso'); if (a) a.hidden = true; }); await d.screenshot({ path: CAP + '/m32-barra-turnos.png' });
+  await d.click('#tabs [data-p="novedades"]'); await d.waitForTimeout(500); res.barraNovedades = await barra(); await d.screenshot({ path: CAP + '/m33-barra-novedades.png' });
+  await d.click('#tabs [data-p="clientes"]'); await d.waitForTimeout(400); res.barraComunidades = await barra(); await d.screenshot({ path: CAP + '/m34-barra-comunidades.png' });
+  await d.click('#tabs [data-p="menu"]'); await d.waitForTimeout(300);
+  await d.click('#menu-cuadros [data-m="personas"]'); await d.waitForTimeout(300); res.barraPersonas = await barra();
+  await d.click('#tabs [data-p="menu"]'); await d.waitForTimeout(300); res.barraVuelta = await barra();
   await d.click('#yo'); await d.waitForTimeout(200); await d.screenshot({ path: CAP + '/m30-perfil.png' });
   await d.click('#perfil-menu [data-m="ajustes"]'); await d.waitForTimeout(300); await d.screenshot({ path: CAP + '/m31-ajustes.png' });
   await d.click('#ajustes-lista [data-m="vercomo"]'); await d.waitForTimeout(200);

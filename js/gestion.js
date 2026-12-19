@@ -72,10 +72,17 @@
     if (veCuadrante() && TRES_PESTANAS) t.push(['cuadrante', 'Turnos', 'cal'], NOVEDADES ? ['novedades', 'Novedades', 'alerta'] : null, ['personas', 'Personas', 'user'], ['clientes', 'Comunidades', 'edif']);
     else if (veCuadrante()) t.push(['semana', SEMANA_COMPLETA ? 'Semana' : 'Hoy', 'cal'], ['cuadrante', 'Cuadrante', 'grid'], ['cambios', 'Cambios', 'camb'], ['clientes', 'Clientes', 'edif']);
     t = t.filter(Boolean);
-    if (INICIO_ABAJO && !PESTANAS_ABAJO && veCuadrante()) t = [['menu', 'Inicio', 'casa']];
+    if (INICIO_ABAJO && !PESTANAS_ABAJO && veCuadrante()) {
+      t = [['menu', 'Inicio', 'casa']];
+      // v0.15: dentro de Turnos, la misma barra con «Inicio» primero y las opciones de Turnos.
+      if (BARRA_SECCION && seccion === 'turnos' && TRES_PESTANAS && pestana !== 'menu')
+        t.push(['cuadrante', 'Mes', 'cal'], NOVEDADES ? ['novedades', 'Novedades', 'alerta'] : null, ['clientes', 'Comunidades', 'edif']);
+      t = t.filter(Boolean);
+    }
     var nav = $('tabs'); nav.innerHTML = '';
     nav.classList.toggle('solo-inicio', t.length === 1);
-    if (!(t.length === 1 && t[0][0] === 'menu') && (t.length < 2 || !PESTANAS_ABAJO)) { nav.hidden = true; document.body.classList.remove('con-tabs'); return; }
+    nav.classList.toggle('barra-marca', INICIO_ABAJO && !PESTANAS_ABAJO && t[0] && t[0][0] === 'menu');
+    if (!(t[0] && t[0][0] === 'menu') && (t.length < 2 || !PESTANAS_ABAJO)) { nav.hidden = true; document.body.classList.remove('con-tabs'); return; }
     t.forEach(function (x) {
       var b = h('button', { type: 'button', 'data-p': x[0], clase: x[0] === pestana ? 'on' : '' }, h('i', {}, ic(x[2], 23)), x[1]);
       b.addEventListener('click', function () { ir(x[0]); });
@@ -86,6 +93,8 @@
 
   function ir(p) {
     pestana = p; cerrarPerfil();
+    if (p === 'menu') seccion = null;
+    if (BARRA_SECCION && INICIO_ABAJO && !PESTANAS_ABAJO) pintarTabs();
     Array.prototype.forEach.call($('tabs').children, function (b) { b.classList.toggle('on', b.dataset.p === p || (p === 'horario' && b.dataset.p === 'cuadrante') || (TRES_PESTANAS && p === 'cambios' && b.dataset.p === (NOVEDADES ? 'novedades' : 'personas'))); });
     $('fab').hidden = true;
     if (p === 'preguntar') { ctx.voz.mostrar('Preguntar'); return; }
@@ -164,6 +173,11 @@
   // con una barra abajo»; «en la carita de perfil… solamente ajustes y cerrar sesión»): barra de abajo con «Inicio»,
   // la app abre en Inicio (las tarjetas) y el perfil despliega solo Ajustes y Cerrar sesión.
   var INICIO_ABAJO = true, ABRE_EN_INICIO = true, PERFIL_CORTO = true;
+  // v0.15 (Carlos, 19 dic: «le damos turnos y abajo en esa barra aparezcan las opciones… novedades, comunidades, mes»;
+  // «Sí, hazlo así empezando por Turnos»): una sola barra; en Inicio solo la casita, y al entrar en Turnos
+  // «Inicio · Mes · Novedades · Comunidades», con «Inicio» siempre a la izquierda. En false, solo la casita.
+  var BARRA_SECCION = true;
+  var seccion = null;
   var BORRADOR = true;
   // v0.11 (Carlos, 18 dic: «le toques y aparezcan disponibles los conserjes que en ese momento están disponibles
   // para ese horario»): al tocar un turno, primero quién está libre a esa hora; los ocupados, plegados, con el motivo.
@@ -1536,6 +1550,7 @@
       return h('button', { type: 'button', clase: 'mc' + (rojo ? ' rojo' : '') + (ancho ? ' ancho' : ''), 'data-m': id, onclick: function () {
           if (id === 'vercomo') return elegirVista();
           if (id === 'salir') { if (confirmar('¿Salir de su cuenta en este móvil?')) ctx.salir(); return; }
+          seccion = id === 'cuadrante' ? 'turnos' : id;
           ir(id); } },
         h('span', { clase: 'mc-ico' }, ic(icono, 26)), h('span', { clase: 'mc-txt' }, h('b', { texto: nombre }), h('small', { texto: sub || '' })));
     }
