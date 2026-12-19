@@ -775,3 +775,12 @@ body.con-dias .cuerpo { padding-bottom: calc(116px + env(safe-area-inset-bottom)
 .perfil-menu .pm-b:active { background: var(--marca-m); }
 .perfil-menu .pm-salir, .perfil-menu .pm-salir .ico { color: var(--mal); }
 .perfil-menu .pm-salir:active { background: var(--mal-s); }
+
+/* v0.14.1 · La barra de abajo, del color de la empresa (Carlos, 19 dic: «colócala del color empresarial»), como la cabecera. */
+.tabs.solo-inicio { background: var(--marca); border-top: 0; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: 0 -4px 16px rgba(17, 24, 39, .10); }
+.tabs.solo-inicio button { color: rgba(255, 255, 255, .78); font-size: 13px; }
+.tabs.solo-inicio i { width: 60px; height: 32px; }
+.tabs.solo-inicio svg { width: 25px; height: 25px; }
+.tabs.solo-inicio .on { color: #fff; }
+.tabs.solo-inicio .on i { background: rgba(255, 255, 255, .2); }
+.tabs.solo-inicio button:active i { background: rgba(255, 255, 255, .28); }
