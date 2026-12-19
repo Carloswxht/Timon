@@ -197,7 +197,7 @@ Las bases comunes están en `PLATAFORMA.md` (copia tal cual de la maestra de `Ca
 
 ## Dónde lo dejamos (19 dic 2026)
 - **Publicado y comprobado en la web: v0.15.1 (la misma barra en Novedades, Personas y Comunidades)** (PR #52 fusionado con el «Fusiona» de Carlos; `index.html` con v=0.15.1 y `js/gestion.js` con `BARRA_TODAS = true`, status 200). 
-- **v0.15.2 (Turnos: Inicio · Comunidad · Mes · Novedades, sin la barra gris) en la rama, esperando el «fusiona» de Carlos.**
+- **Publicado y comprobado en la web: v0.15.2 (Turnos: Inicio · Comunidad · Mes · Novedades, sin la barra gris)** (PR #53 fusionado con el «Fusiona» de Carlos; `index.html` con v=0.15.2 y `js/gestion.js` con `MES_ELEGIR_ABAJO = true`, status 200).
 - **Publicado y comprobado en la web: v0.15 (barra de Turnos: Inicio · Mes · Novedades · Comunidades)** (PR #51 fusionado con el «Fusiona» de Carlos; `index.html` con v=0.15 y `js/gestion.js` con `BARRA_SECCION = true`, status 200). Siguiente: hacer lo mismo con las demás tarjetas si Carlos lo pide.
 - **Publicado y comprobado en la web: v0.14.1** (PR #50 fusionado con el «fusiona lo que llevamos» de Carlos; `index.html` con v=0.14.1, `js/gestion.js` con `INICIO_ABAJO = true` y el CSS con la barra del color de la empresa, status 200).
 - **Publicado y comprobado en la web: v0.13 (menú en cuadros)** (PR #49 fusionado con el «Fusiona» de Carlos; `index.html` con v=0.13 y `js/gestion.js` con `MENU_CUADROS = true`, status 200). Bases v23 copiadas y fusionadas (PR #48). Calidad (bases v22) y fallos aprendidos (F1–F3, bases v23): por revisar y proponer a Carlos.
