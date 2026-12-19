@@ -168,7 +168,7 @@ const subDe = (h) => { try { return JSON.parse(Buffer.from((h || '').replace(/^B
   // v0.11: las vacaciones, desde Personas → «Vacaciones y ausencias».
   await pestana(d, 'personas'); await d.screenshot({ path: CAP + '/m16-personas.png' });
   // v0.12: las vacaciones, en la pestaña Novedades; avisa de los turnos que deja sin cubrir.
-  await d.click('#ir-ausencias'); await d.waitForTimeout(500);
+  await d.click((await d.locator('#ir-ausencias').count()) ? '#ir-ausencias' : '#tabs [data-p="novedades"]'); await d.waitForTimeout(500);
   res.pestanaNovedades = await d.$eval('#vista .tit h1', (x) => x.innerText.trim());
   await d.click('#nueva-novedad'); await d.waitForTimeout(200);
   await d.selectOption('#hoja select[name=persona]', { label: 'Ciro Tres' });
@@ -220,7 +220,12 @@ const subDe = (h) => { try { return JSON.parse(Buffer.from((h || '').replace(/^B
   await d.click('#tabs [data-p="novedades"]'); await d.waitForTimeout(500); res.barraNovedades = await barra(); await d.screenshot({ path: CAP + '/m33-barra-novedades.png' });
   await d.click('#tabs [data-p="clientes"]'); await d.waitForTimeout(400); res.barraComunidades = await barra(); await d.screenshot({ path: CAP + '/m34-barra-comunidades.png' });
   await d.click('#tabs [data-p="menu"]'); await d.waitForTimeout(300);
-  await d.click('#menu-cuadros [data-m="personas"]'); await d.waitForTimeout(300); res.barraPersonas = await barra();
+  await d.click('#menu-cuadros [data-m="personas"]'); await d.waitForTimeout(300); res.barraPersonas = await barra(); await d.screenshot({ path: CAP + '/m35-barra-personas.png' });
+  await d.click('#tabs [data-p="menu"]'); await d.waitForTimeout(300);
+  await d.click('#menu-cuadros [data-m="novedades"]'); await d.waitForTimeout(500); res.barraSecNovedades = await barra(); await d.screenshot({ path: CAP + '/m36-barra-sec-novedades.png' });
+  await d.click('#tabs [data-p="menu"]'); await d.waitForTimeout(300);
+  await d.click('#menu-cuadros [data-m="clientes"]'); await d.waitForTimeout(400); res.barraSecComunidades = await barra(); await d.screenshot({ path: CAP + '/m37-barra-sec-comunidades.png' });
+  await d.click('#tabs [data-p="cuadrante"]'); await d.waitForTimeout(500); res.barraSecComunidadesMes = await barra();
   await d.click('#tabs [data-p="menu"]'); await d.waitForTimeout(300); res.barraVuelta = await barra();
   await d.click('#yo'); await d.waitForTimeout(200); await d.screenshot({ path: CAP + '/m30-perfil.png' });
   await d.click('#perfil-menu [data-m="ajustes"]'); await d.waitForTimeout(300); await d.screenshot({ path: CAP + '/m31-ajustes.png' });

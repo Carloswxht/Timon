@@ -75,8 +75,12 @@
     if (INICIO_ABAJO && !PESTANAS_ABAJO && veCuadrante()) {
       t = [['menu', 'Inicio', 'casa']];
       // v0.15: dentro de Turnos, la misma barra con «Inicio» primero y las opciones de Turnos.
-      if (BARRA_SECCION && seccion === 'turnos' && TRES_PESTANAS && pestana !== 'menu')
-        t.push(['cuadrante', 'Mes', 'cal'], NOVEDADES ? ['novedades', 'Novedades', 'alerta'] : null, ['clientes', 'Comunidades', 'edif']);
+      // v0.15.1: y lo mismo en las demás tarjetas, cada una con lo suyo primero y lo que va con ella.
+      var B_MES = ['cuadrante', 'Mes', 'cal'], B_NOV = NOVEDADES ? ['novedades', 'Novedades', 'alerta'] : null,
+        B_PER = ['personas', 'Personas', 'user'], B_COM = ['clientes', 'Comunidades', 'edif'];
+      var SECCIONES = { turnos: [B_MES, B_NOV, B_COM], novedades: [B_NOV, B_PER, B_MES], personas: [B_PER, B_NOV, B_COM], clientes: [B_COM, B_MES, B_PER] };
+      if (BARRA_SECCION && TRES_PESTANAS && pestana !== 'menu' && SECCIONES[seccion] && (seccion === 'turnos' || BARRA_TODAS))
+        t = t.concat(SECCIONES[seccion]);
       t = t.filter(Boolean);
     }
     var nav = $('tabs'); nav.innerHTML = '';
@@ -177,6 +181,9 @@
   // «Sí, hazlo así empezando por Turnos»): una sola barra; en Inicio solo la casita, y al entrar en Turnos
   // «Inicio · Mes · Novedades · Comunidades», con «Inicio» siempre a la izquierda. En false, solo la casita.
   var BARRA_SECCION = true;
+  // v0.15.1 (Carlos, 19 dic: «pon la misma barra en las demás tarjetas»): Novedades (Novedades · Personas · Mes),
+  // Personas (Personas · Novedades · Comunidades) y Comunidades (Comunidades · Mes · Personas). En false, solo Turnos.
+  var BARRA_TODAS = true;
   var seccion = null;
   var BORRADOR = true;
   // v0.11 (Carlos, 18 dic: «le toques y aparezcan disponibles los conserjes que en ese momento están disponibles
@@ -1272,7 +1279,8 @@
     var c = cuerpo(), editar = puede('editar_cuadrante');
     if (!TRES_PESTANAS) c.appendChild(h('p', { clase: 'nota', texto: 'Quién hace los turnos. Solo el nombre: la app no necesita más datos.' }));
     // v0.11: las vacaciones y ausencias (la pestaña Cambios de antes) se apuntan desde aquí.
-    if (TRES_PESTANAS) c.appendChild(h('button', { type: 'button', clase: 'btn sec', id: 'ir-ausencias', onclick: function () { ir(NOVEDADES ? 'novedades' : 'cambios'); } }, ic('camb', 20), NOVEDADES ? 'Novedades: vacaciones, bajas y permisos' : 'Vacaciones y ausencias'));
+    // v0.15.1: con Novedades en la barra de abajo, sin el botón (en la sección Personas).
+    if (TRES_PESTANAS && !(BARRA_SECCION && BARRA_TODAS && NOVEDADES && seccion === 'personas' && INICIO_ABAJO && !PESTANAS_ABAJO)) c.appendChild(h('button', { type: 'button', clase: 'btn sec', id: 'ir-ausencias', onclick: function () { ir(NOVEDADES ? 'novedades' : 'cambios'); } }, ic('camb', 20), NOVEDADES ? 'Novedades: vacaciones, bajas y permisos' : 'Vacaciones y ausencias'));
     if (editar) c.appendChild(h('button', { type: 'button', clase: 'btn', onclick: function () { formPersona(null); } }, ic('mas', 20), 'Añadir una persona'));
     var act = datos.trabajadores.filter(function (x) { return x.activo; }), arch = datos.trabajadores.filter(function (x) { return !x.activo; });
     function fila(t) {
