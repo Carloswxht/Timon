@@ -222,12 +222,12 @@
     if (!datos) return;
     vista.innerHTML = ''; vista.className = 'vista'; $('fab').hidden = true;
     ({ semana: pintarSemana, cuadrante: pintarCuadrante, horario: pintarHorario, cambios: pintarCambios, novedades: pintarNovedades, clientes: pintarClientes,
-      personas: pintarPersonas, equipo: pintarEquipo, aspecto: pintarAspecto, menu: pintarMenu, ajustes: pintarAjustes })[pestana]();
+      personas: pintarPersonas, equipo: pintarEquipo, aspecto: pintarAspecto, icono: pintarIcono, menu: pintarMenu, ajustes: pintarAjustes })[pestana]();
   }
 
   function cuerpo() { var c = h('div', { clase: 'cuerpo' }); vista.appendChild(c); return c; }
   function volver(texto) {
-    return h('small', {}, h('button', { type: 'button', clase: 'volver', onclick: function () { ir(PERFIL_CORTO && (pestana === 'equipo' || pestana === 'aspecto') && opcionesAjustes().length > 1 ? 'ajustes' : veCuadrante() ? (INICIO_ABAJO ? 'menu' : TRES_PESTANAS ? 'cuadrante' : 'semana') : 'equipo'); } }, ic('izq', 15), 'Volver'),
+    return h('small', {}, h('button', { type: 'button', clase: 'volver', onclick: function () { ir(PERFIL_CORTO && (pestana === 'equipo' || pestana === 'aspecto' || pestana === 'icono') && opcionesAjustes().length > 1 ? 'ajustes' : veCuadrante() ? (INICIO_ABAJO ? 'menu' : TRES_PESTANAS ? 'cuadrante' : 'semana') : 'equipo'); } }, ic('izq', 15), 'Volver'),
       texto ? ' · ' + texto : null);
   }
 
@@ -1586,6 +1586,104 @@
     vistaPrevia();
   }
 
+  // =====================================================================
+  // v0.18 · Icono de la app (solo el dueño). Carlos, 19 dic: «haz en ajuste la opción de subir el ícono».
+  // Elige una foto o su logo; la app la encaja (sin recortar) en un cuadrado blanco de 512 px, la sube a la
+  // Edge Function «archivos-turnos» (como en SueloPro) y guarda la dirección (guardar_icono_turnos).
+  // El manifiesto de la empresa (v0.17) ya la usa. «Quitar» vuelve al icono de Turnos. En false, no sale.
+  // =====================================================================
+  var ICONO_SUBIR = true;
+  var ICONO_T = 'icons/icono-512.png';
+
+  // Encaja la imagen en un cuadrado de 512 px con fondo blanco y un margen, sin recortarla. Devuelve un PNG.
+  function prepararIcono(archivo) {
+    return new Promise(function (bien, mal) {
+      var url = URL.createObjectURL(archivo), img = new Image();
+      img.onload = function () {
+        try {
+          var L = 512, margen = 44, cv = document.createElement('canvas'); cv.width = L; cv.height = L;
+          var g = cv.getContext('2d'); g.fillStyle = '#FFFFFF'; g.fillRect(0, 0, L, L);
+          var e = Math.min((L - 2 * margen) / img.naturalWidth, (L - 2 * margen) / img.naturalHeight);
+          var w = Math.round(img.naturalWidth * e), hh = Math.round(img.naturalHeight * e);
+          g.imageSmoothingQuality = 'high';
+          g.drawImage(img, Math.round((L - w) / 2), Math.round((L - hh) / 2), w, hh);
+          URL.revokeObjectURL(url);
+          cv.toBlob(function (b) { b ? bien(b) : mal(new Error('IMAGEN')); }, 'image/png');
+        } catch (x) { URL.revokeObjectURL(url); mal(new Error('IMAGEN')); }
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); mal(new Error('IMAGEN')); };
+      img.src = url;
+    });
+  }
+  async function subirIcono(blob) {
+    var s = await B.cliente.auth.getSession(), t = s && s.data && s.data.session && s.data.session.access_token;
+    if (!t) throw new Error('SESION_CADUCADA');
+    var r = await fetch(B.url + '/functions/v1/archivos-turnos', { method: 'POST', body: blob,
+      headers: { apikey: B.clave, Authorization: 'Bearer ' + t, 'x-tipo': 'icono', 'Content-Type': 'image/png' } });
+    var j = {}; try { j = await r.json(); } catch (x) { /* sin JSON */ }
+    if (!r.ok || !j.url) throw new Error(j.codigo || 'ERROR_SERVIDOR');
+    return j.url;
+  }
+
+  function pintarIcono() {
+    vista.appendChild(h('div', { clase: 'tit' }, volver(), h('h1', { texto: 'Icono de la app' })));
+    var c = cuerpo();
+    var nombreApp = (yo.marca && yo.marca.nombre) || yo.empresa.nombre;
+    var actual = null, nuevo = null, nuevoUrl = null;
+    var img = h('img', { alt: 'Icono de la app', id: 'icono-img', src: ICONO_T });
+    var movil = h('div', { clase: 'ico-movil' }, h('div', { clase: 'ico-app' }, img), h('span', { clase: 'ico-nom', texto: nombreApp }));
+    var estado = h('p', { clase: 'ico-estado', id: 'icono-estado' });
+    var err = h('p', { clase: 'error', hidden: true, id: 'icono-error' });
+    var archivo = h('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp,image/*', id: 'icono-archivo', hidden: true });
+    var elegir = h('button', { type: 'button', clase: 'btn', id: 'icono-elegir', texto: 'Elegir una imagen' });
+    var guardar = h('button', { type: 'button', clase: 'btn', id: 'icono-guardar', texto: 'Guardar este icono', hidden: true });
+    var cancelar = h('button', { type: 'button', clase: 'btn sec', id: 'icono-cancelar', texto: 'Cancelar', hidden: true });
+    var quitar = h('button', { type: 'button', clase: 'btn sec', id: 'icono-quitar', texto: 'Quitar el icono', hidden: true });
+    function mostrar() {
+      img.src = nuevoUrl || actual || ICONO_T;
+      estado.textContent = nuevo ? 'Así quedará. Si le gusta, pulse «Guardar este icono».'
+        : actual ? 'Este es el icono de su app.' : 'Ahora sale el icono de Turnos (el timón).';
+      elegir.hidden = !!nuevo; elegir.textContent = actual ? 'Cambiar la imagen' : 'Elegir una imagen';
+      guardar.hidden = cancelar.hidden = !nuevo;
+      quitar.hidden = !!nuevo || !actual;
+    }
+    function soltar() { if (nuevoUrl) URL.revokeObjectURL(nuevoUrl); nuevo = null; nuevoUrl = null; }
+    elegir.addEventListener('click', function () { err.hidden = true; archivo.value = ''; archivo.click(); });
+    archivo.addEventListener('change', async function () {
+      var f = archivo.files && archivo.files[0]; if (!f) return;
+      err.hidden = true;
+      try { soltar(); nuevo = await prepararIcono(f); nuevoUrl = URL.createObjectURL(nuevo); }
+      catch (x) { soltar(); err.textContent = 'Esa imagen no se puede abrir. Pruebe con otra (una foto o un PNG).'; err.hidden = false; }
+      mostrar();
+    });
+    cancelar.addEventListener('click', function () { soltar(); err.hidden = true; mostrar(); });
+    guardar.addEventListener('click', async function () {
+      err.hidden = true; guardar.disabled = cancelar.disabled = true; guardar.textContent = 'Guardando…';
+      try {
+        var url = await subirIcono(nuevo);
+        actual = (await B.llamar('guardar_icono_turnos', { p_icono: url })).icono;
+        soltar(); U.avisar('Icono guardado. Lo verá quien instale la app; en los móviles que ya la tienen, Chrome lo cambia solo en unos días.');
+      } catch (x) { err.textContent = B.mensaje(x); err.hidden = false; }
+      guardar.disabled = cancelar.disabled = false; guardar.textContent = 'Guardar este icono';
+      mostrar();
+    });
+    quitar.addEventListener('click', async function () {
+      if (!confirmar('¿Quitar el icono? Volverá a salir el icono de Turnos.')) return;
+      err.hidden = true; quitar.disabled = true;
+      try { actual = (await B.llamar('guardar_icono_turnos', { p_icono: null })).icono; U.avisar('Icono quitado.'); }
+      catch (x) { err.textContent = B.mensaje(x); err.hidden = false; }
+      quitar.disabled = false; mostrar();
+    });
+    c.appendChild(h('div', { clase: 'card ico-card' }, movil, estado));
+    c.appendChild(h('div', { clase: 'card', style: 'padding:14px 16px 16px' }, err, archivo,
+      h('p', { clase: 'nota', texto: 'Es el dibujo que sale en la pantalla del móvil cuando se instala la app. Elija su logo o una foto: la app la encaja en un cuadrado blanco, sin recortarla.' }),
+      h('div', { clase: 'ico-botones' }, elegir, guardar, cancelar, quitar)));
+    estado.textContent = 'Cargando…';
+    B.llamar('icono_turnos').then(function (r) { actual = (r && r.icono) || null; if (!nuevo) mostrar(); },
+      function (x) { err.textContent = B.mensaje(x); err.hidden = false; mostrar(); });
+    mostrar(); estado.textContent = 'Cargando…';
+  }
+
   // ---------- menú del círculo de arriba ----------
   // v0.13 (Carlos, 19 dic: «como el panel de Suelos La Giralda… le das clic y se va para el menú y que el menú lo muestre
   // en cuadros»): el círculo de arriba abre una pantalla «Menú» con cuadros (dos por fila); tocarlo otra vez vuelve.
@@ -1606,6 +1704,7 @@
     var op = [];
     if (puede('gestionar_equipo')) op.push(['equipo', 'Equipo', 'Quién entra y qué puede hacer', 'users']);
     if (yo.es_dueno) op.push(['aspecto', 'Aspecto', 'Nombre, color y logo de la app', 'pincel']);
+    if (yo.es_dueno && ICONO_SUBIR) op.push(['icono', 'Icono de la app', 'El dibujo que sale en el móvil al instalarla', 'imagen']);
     if (ctx.verComo) op.push(['vercomo', 'Ver como…', 'Mirar la app como Dueño, Administración, Encargado o Conserje', 'ojo']);
     return op;
   }

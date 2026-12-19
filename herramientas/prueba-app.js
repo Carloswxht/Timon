@@ -26,12 +26,12 @@ const subDe = (h) => { try { return JSON.parse(Buffer.from((h || '').replace(/^B
 (async () => {
   execSync('dropdb --if-exists turnos_app && createdb turnos_app');
   for (const f of ['pruebas/base-simulada.sql', 'datos/cambios/2026-12-12-turnos-base.sql', 'datos/cambios/2026-12-13-turnos-plataforma.sql',
-    'datos/cambios/2026-12-13-turnos-enlaces.sql', 'datos/cambios/2026-12-13-turnos-roles.sql', 'datos/cambios/2026-12-13-turnos-cuatro-roles.sql', 'datos/cambios/2026-12-14-turnos-cuadrante-mes.sql', 'datos/cambios/2026-12-18-turnos-borrador.sql', 'datos/cambios/2026-12-18-turnos-novedades.sql']) execSync(`psql -q -X -v ON_ERROR_STOP=1 -d turnos_app -f ${f}`, { cwd: RAIZ, env: Object.assign({}, process.env, { PGOPTIONS: '-c client_min_messages=warning' }) });
+    'datos/cambios/2026-12-13-turnos-enlaces.sql', 'datos/cambios/2026-12-13-turnos-roles.sql', 'datos/cambios/2026-12-13-turnos-cuatro-roles.sql', 'datos/cambios/2026-12-14-turnos-cuadrante-mes.sql', 'datos/cambios/2026-12-18-turnos-borrador.sql', 'datos/cambios/2026-12-18-turnos-novedades.sql', 'datos/cambios/2026-12-19-turnos-manifiesto.sql', 'datos/cambios/2026-12-19-turnos-icono.sql']) execSync(`psql -q -X -v ON_ERROR_STOP=1 -d turnos_app -f ${f}`, { cwd: RAIZ, env: Object.assign({}, process.env, { PGOPTIONS: '-c client_min_messages=warning' }) });
   const db = new Client({ database: 'turnos_app' }); await db.connect();
   await db.query(`select privado.alta_empresa_turnos('Conserjería Prueba', 'prueba', 'dueno@prueba.es', 'Carlos')`);
   const clave = (email, c) => db.query(`update comun.usuarios set password_hash = crypt($2, gen_salt('bf', 4)) where email = $1`, [email, c]);
   await clave('dueno@prueba.es', 'clave-dueno-1');
-  const llamadas = [], correos = [];
+  const llamadas = [], correos = [], subidas = [], almacen = {};
 
   async function supabaseFalso(route) {
     const req = route.request(), url = new URL(req.url()), cuerpo = (() => { try { return req.postDataJSON(); } catch (e) { return null; } })();
@@ -45,6 +45,23 @@ const subDe = (h) => { try { return JSON.parse(Buffer.from((h || '').replace(/^B
     if (url.pathname === '/auth/v1/recover') { correos.push({ email: cuerpo.email, vuelta: url.searchParams.get('redirect_to') }); return json(200, {}); }
     if (url.pathname === '/auth/v1/user') return json(200, { id: subDe(req.headers().authorization), aud: 'authenticated', role: 'authenticated' });
     if (url.pathname === '/auth/v1/logout') return route.fulfill({ status: 204 });
+    // v0.18: la Edge Function «archivos-turnos» y el almacén, como los de verdad: PNG de 512 px y permiso de la base.
+    if (url.pathname === '/functions/v1/archivos-turnos') {
+      const buf = req.postDataBuffer() || Buffer.alloc(0), quien = subDe(req.headers().authorization);
+      subidas.push({ tipo: req.headers()['x-tipo'], mime: req.headers()['content-type'], bytes: buf.length });
+      if (req.headers()['x-tipo'] !== 'icono' || req.headers()['content-type'] !== 'image/png') return json(400, { codigo: 'ARCHIVO_NO_VALIDO' });
+      if (buf.length < 24 || buf.readUInt32BE(0) !== 0x89504e47 || buf.readUInt32BE(16) !== 512 || buf.readUInt32BE(20) !== 512) return json(400, { codigo: 'ARCHIVO_NO_VALIDO' });
+      if (!quien) return json(401, { codigo: 'SESION_CADUCADA' });
+      try {
+        await db.query('begin'); await db.query('set local role service_role');
+        const n = (await db.query('select public.archivo_permiso_turnos($1, $2) n', [quien, 'icono'])).rows[0].n;
+        await db.query('commit');
+        const ruta = 'iconos/' + n + '-' + Math.random().toString(16).slice(2) + '.png'; almacen[ruta] = buf;
+        return json(200, { url: 'https://dorunbacwnkwdatfscri.supabase.co/storage/v1/object/public/turnos/' + ruta });
+      } catch (e) { await db.query('rollback'); return json(403, { codigo: e.message }); }
+    }
+    const pub = url.pathname.match(/^\/storage\/v1\/object\/public\/turnos\/(.+)$/);
+    if (pub) return almacen[pub[1]] ? route.fulfill({ status: 200, contentType: 'image/png', body: almacen[pub[1]] }) : route.fulfill({ status: 404 });
     const m = url.pathname.match(/^\/rest\/v1\/rpc\/([a-z_]+)$/);
     if (m) {
       const args = cuerpo || Object.fromEntries([...url.searchParams].filter(([k]) => k !== 'apikey')), nombres = Object.keys(args);
@@ -242,6 +259,32 @@ const subDe = (h) => { try { return JSON.parse(Buffer.from((h || '').replace(/^B
   res.logoMal = await d.locator('#vista .error').innerText();
   await d.fill('#vista input[name=logo]', ''); await d.click('#vista button[type=submit]'); await d.waitForTimeout(500);
   await d.screenshot({ path: CAP + '/g12-aspecto.png', fullPage: true });
+
+  // 3c) v0.18: Icono de la app. Una imagen ancha se encaja en un cuadrado de 512 px, se sube y se guarda; luego se quita.
+  await menu(d, 'icono');
+  res.icono = { antes: await d.locator('#icono-estado').innerText(), quitarAntes: await d.locator('#icono-quitar').isVisible() };
+  await d.screenshot({ path: CAP + '/g13-icono-sin.png', fullPage: true });
+  await d.setInputFiles('#icono-archivo', { name: 'mal.png', mimeType: 'image/png', buffer: Buffer.from('esto no es una imagen') }); await d.waitForTimeout(400);
+  res.icono.malo = await d.locator('#icono-error').innerText();
+  const ancho = Buffer.from(await d.evaluate(() => { const c = document.createElement('canvas'); c.width = 900; c.height = 300; const g = c.getContext('2d');
+    g.fillStyle = '#7A1F2B'; g.fillRect(0, 0, 900, 300); g.fillStyle = '#fff'; g.font = 'bold 150px sans-serif'; g.fillText('PÉREZ', 70, 210);
+    return c.toDataURL('image/png').split(',')[1]; }), 'base64');
+  await d.setInputFiles('#icono-archivo', { name: 'logo.png', mimeType: 'image/png', buffer: ancho }); await d.waitForTimeout(600);
+  res.icono.vista = { estado: await d.locator('#icono-estado').innerText(), guardar: await d.locator('#icono-guardar').isVisible(), error: await d.locator('#icono-error').isVisible() };
+  await d.screenshot({ path: CAP + '/g14-icono-vista.png', fullPage: true });
+  await d.click('#icono-guardar'); await d.waitForTimeout(900);
+  res.icono.subida = subidas[subidas.length - 1];
+  res.icono.base = (await db.query(`select a.icono from turnos.ajustes_turnos a join comun.negocios n on n.id = a.negocio_id where n.slug = 'prueba'`)).rows[0].icono;
+  res.icono.manifiesto = (await db.query(`select public.manifiesto_turnos('prueba')->'icons'->0->>'src' s`)).rows[0].s;
+  res.icono.despues = { estado: await d.locator('#icono-estado').innerText(), quitar: await d.locator('#icono-quitar').isVisible(),
+    img: await d.evaluate(() => { const i = document.getElementById('icono-img'); return { src: i.src, ancho: i.naturalWidth }; }) };
+  await d.screenshot({ path: CAP + '/g15-icono-guardado.png', fullPage: true });
+  await d.click('#icono-quitar'); await d.waitForTimeout(600);
+  res.icono.quitado = { base: (await db.query(`select a.icono from turnos.ajustes_turnos a join comun.negocios n on n.id = a.negocio_id where n.slug = 'prueba'`)).rows[0].icono,
+    estado: await d.locator('#icono-estado').innerText() };
+  await d.setInputFiles('#icono-archivo', { name: 'logo.png', mimeType: 'image/png', buffer: ancho }); await d.waitForTimeout(600);
+  await d.click('#icono-guardar'); await d.waitForTimeout(900);
+  res.icono.otraVez = (await db.query(`select a.icono from turnos.ajustes_turnos a join comun.negocios n on n.id = a.negocio_id where n.slug = 'prueba'`)).rows[0].icono !== res.icono.base;
   await preguntar('qué huecos hay');
   res.marcaEncargado = { titulo: await a.locator('#empresa').innerText(), color: await a.evaluate(() => getComputedStyle(document.getElementById('logo')).backgroundColor) };
   await a.screenshot({ path: CAP + '/e2-con-marca.png' });
