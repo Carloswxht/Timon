@@ -216,9 +216,22 @@ const subDe = (h) => { try { return JSON.parse(Buffer.from((h || '').replace(/^B
   const barra = () => d.$$eval('#tabs button', (b) => b.map((x) => x.dataset.p + (x.classList.contains('on') ? '*' : '')).join(','));
   res.barraInicio = await barra();
   await d.click('#menu-cuadros [data-m="cuadrante"]'); await d.waitForTimeout(500); res.barraTurnos = await barra();
+  // v0.15.2 · en Turnos: «Inicio · Comunidad · Mes · Novedades», sin la barra gris de la derecha ni flechas.
+  res.turnosSinBarraGris = !(await d.locator('#vista .hoyl-barra').count()) && !(await d.locator('#vista button[aria-label="Mes siguiente"]').count());
   await d.evaluate(() => { const a = document.getElementById('aviso'); if (a) a.hidden = true; }); await d.screenshot({ path: CAP + '/m32-barra-turnos.png' });
-  await d.click('#tabs [data-p="novedades"]'); await d.waitForTimeout(500); res.barraNovedades = await barra(); await d.screenshot({ path: CAP + '/m33-barra-novedades.png' });
-  await d.click('#tabs [data-p="clientes"]'); await d.waitForTimeout(400); res.barraComunidades = await barra(); await d.screenshot({ path: CAP + '/m34-barra-comunidades.png' });
+  await d.click('#tabs [data-p="elegir-com"]'); await d.waitForTimeout(300); await d.screenshot({ path: CAP + '/m33-elegir-comunidad.png' });
+  res.listaComunidades = await d.$$eval('#elegir-lista .f', (b) => b.map((x) => x.innerText.trim() + (x.classList.contains('on') ? '*' : '')).join(','));
+  await d.locator('#elegir-lista .f:not(.on)').first().click(); await d.waitForTimeout(500);
+  res.comunidadElegida = await d.$eval('#vista .hoyl-p h3', (x) => x.innerText.trim());
+  await d.click('#tabs [data-p="elegir-mes"]'); await d.waitForTimeout(300); await d.screenshot({ path: CAP + '/m34-elegir-mes.png' });
+  res.listaMeses = await d.$$eval('#elegir-lista .f', (b) => b.map((x) => x.innerText.replace(/\n+/g, ' / ').trim() + (x.classList.contains('on') ? '*' : '')).join(' | '));
+  await d.locator('#elegir-lista .f.on + .f').click(); await d.waitForTimeout(900);
+  res.mesElegido = await d.$eval('#vista .tit h1', (x) => x.innerText.trim()); res.barraTurnosMes = await barra();
+  await d.evaluate(() => { const a = document.getElementById('aviso'); if (a) a.hidden = true; }); await d.screenshot({ path: CAP + '/m34b-mes-elegido.png' });
+  // Se deja como estaba (la primera comunidad y el mes de antes) para lo que sigue.
+  await d.click('#tabs [data-p="elegir-com"]'); await d.waitForTimeout(250); await d.locator('#elegir-lista .f').first().click(); await d.waitForTimeout(400);
+  await d.click('#tabs [data-p="elegir-mes"]'); await d.waitForTimeout(250); await d.$eval('#elegir-lista .f.on', (x) => x.previousElementSibling.click()); await d.waitForTimeout(900);
+  await d.click('#tabs [data-p="novedades"]'); await d.waitForTimeout(500); res.barraNovedades = await barra();
   await d.click('#tabs [data-p="menu"]'); await d.waitForTimeout(300);
   await d.click('#menu-cuadros [data-m="personas"]'); await d.waitForTimeout(300); res.barraPersonas = await barra(); await d.screenshot({ path: CAP + '/m35-barra-personas.png' });
   await d.click('#tabs [data-p="menu"]'); await d.waitForTimeout(300);
@@ -246,7 +259,9 @@ const subDe = (h) => { try { return JSON.parse(Buffer.from((h || '').replace(/^B
   await d.screenshot({ path: CAP + '/m22-hoy.png' });
   res.hoyVisible = await d.$eval('#dia-' + new Date().toISOString().slice(0, 10), (e) => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }).catch(() => 'sin turnos hoy');
   // v0.12: preparar enero revisa las novedades: Dani (de baja) queda fuera y avisa.
-  await d.click('#vista button[aria-label="Mes siguiente"]'); await d.waitForTimeout(900);
+  if (await d.locator('#vista button[aria-label="Mes siguiente"]').count()) await d.click('#vista button[aria-label="Mes siguiente"]');
+  else { await d.click('#tabs [data-p="elegir-mes"]'); await d.waitForTimeout(250); await d.locator('#elegir-lista .f.on + .f').click(); }
+  await d.waitForTimeout(900);
   await d.click('#usar-habitual'); await d.waitForTimeout(200);
   await d.click('#preparar-mes'); await d.waitForTimeout(1200);
   res.avisoPreparar = await d.locator('#aviso-novedades').innerText().catch(() => 'SIN AVISO');

@@ -794,3 +794,9 @@ body.con-dias .cuerpo { padding-bottom: calc(116px + env(safe-area-inset-bottom)
 .tabs.barra-marca .on i { background: rgba(255, 255, 255, .22); }
 .tabs.barra-marca button:active i { background: rgba(255, 255, 255, .28); }
 .tabs.barra-marca:not(.solo-inicio) button[data-p="menu"] { border-right: 1px solid rgba(255, 255, 255, .2); }
+
+/* v0.15.2 · en Turnos, la comunidad y el mes se eligen en una lista desde la barra de abajo. */
+.lst.elegir .f { width: 100%; text-align: left; }
+.lst.elegir .f.on b { color: var(--marca); }
+.lst.elegir .f.on .ava { background: var(--marca); color: #fff; }
+.lst.elegir .f > .ico:last-child, .lst.elegir .f > svg:last-child { color: var(--marca); }
