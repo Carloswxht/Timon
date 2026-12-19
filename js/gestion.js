@@ -1642,7 +1642,7 @@
     function mostrar() {
       img.src = nuevoUrl || actual || ICONO_T;
       estado.textContent = nuevo ? 'Así quedará. Si le gusta, pulse «Guardar este icono».'
-        : actual ? 'Este es el icono de su app.' : 'Ahora sale el icono de Turnos (el timón).';
+        : actual ? 'Este es el icono de su app.' : 'Ahora sale la «T» de Turnos.';
       elegir.hidden = !!nuevo; elegir.textContent = actual ? 'Cambiar la imagen' : 'Elegir una imagen';
       guardar.hidden = cancelar.hidden = !nuevo;
       quitar.hidden = !!nuevo || !actual;
@@ -1668,7 +1668,7 @@
       mostrar();
     });
     quitar.addEventListener('click', async function () {
-      if (!confirmar('¿Quitar el icono? Volverá a salir el icono de Turnos.')) return;
+      if (!confirmar('¿Quitar el icono? Volverá a salir la «T» de Turnos.')) return;
       err.hidden = true; quitar.disabled = true;
       try { actual = (await B.llamar('guardar_icono_turnos', { p_icono: null })).icono; U.avisar('Icono quitado.'); }
       catch (x) { err.textContent = B.mensaje(x); err.hidden = false; }
