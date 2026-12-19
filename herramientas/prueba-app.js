@@ -85,8 +85,13 @@ const subDe = (h) => { try { return JSON.parse(Buffer.from((h || '').replace(/^B
     await p.fill('#entrar-correo', correo); await p.fill('#entrar-clave', c); await p.click('#entrar-boton'); await p.waitForTimeout(900);
   }
   const texto = (p) => p.locator('#vista').innerText();
-  const pestana = async (p, n) => { await p.click(`#tabs [data-p="${n}"]`); await p.waitForTimeout(400); };
-  const menu = async (p, n) => { await p.click('#yo'); await p.waitForTimeout(200); await p.click(`#menu-cuadros [data-m="${n}"]`); await p.waitForTimeout(500); };
+  // v0.13.1: sin pestañas abajo, se va por el «Menú» de la silueta.
+  const pestana = async (p, n) => {
+    if (await p.locator(`#tabs:not([hidden]) [data-p="${n}"]`).count()) { await p.click(`#tabs [data-p="${n}"]`); await p.waitForTimeout(400); return; }
+    if (!(await p.locator('#menu-cuadros').count())) { await p.click('#yo'); await p.waitForTimeout(300); }
+    await p.click(`#menu-cuadros [data-m="${n}"]`); await p.waitForTimeout(400);
+  };
+  const menu = async (p, n) => { if (!(await p.locator('#menu-cuadros').count())) { await p.click('#yo'); await p.waitForTimeout(200); } await p.click(`#menu-cuadros [data-m="${n}"]`); await p.waitForTimeout(500); };
   const corta = (p) => p.evaluate(() => [...document.querySelectorAll('.cuerpo, .tabs, .cab')].some((e) => e.scrollWidth > e.clientWidth + 1));
   const res = {};
 

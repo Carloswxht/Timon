@@ -72,7 +72,7 @@
     else if (veCuadrante()) t.push(['semana', SEMANA_COMPLETA ? 'Semana' : 'Hoy', 'cal'], ['cuadrante', 'Cuadrante', 'grid'], ['cambios', 'Cambios', 'camb'], ['clientes', 'Clientes', 'edif']);
     t = t.filter(Boolean);
     var nav = $('tabs'); nav.innerHTML = '';
-    if (t.length < 2) { nav.hidden = true; document.body.classList.remove('con-tabs'); return; }
+    if (t.length < 2 || !PESTANAS_ABAJO) { nav.hidden = true; document.body.classList.remove('con-tabs'); return; }
     t.forEach(function (x) {
       var b = h('button', { type: 'button', 'data-p': x[0], clase: x[0] === pestana ? 'on' : '' }, h('i', {}, ic(x[2], 23)), x[1]);
       b.addEventListener('click', function () { ir(x[0]); });
@@ -155,6 +155,8 @@
   // abajo Turnos (el mes), Personas y Comunidades; el mes en borrador hasta «Enviar <mes> a los conserjes».
   // TURNOS_PESTANAS_VIEJAS (pruebas) vuelve a Hoy, Cuadrante, Cambios y Clientes.
   var TRES_PESTANAS = !window.TURNOS_PESTANAS_VIEJAS;
+  // v0.13.1 (Carlos, 19 dic: «quita las pestañas de abajo»): sin pestañas; se va a cada sitio desde el «Menú» de la silueta.
+  var PESTANAS_ABAJO = !!window.TURNOS_PESTANAS_ABAJO;
   var BORRADOR = true;
   // v0.11 (Carlos, 18 dic: «le toques y aparezcan disponibles los conserjes que en ese momento están disponibles
   // para ese horario»): al tocar un turno, primero quién está libre a esa hora; los ocupados, plegados, con el motivo.
@@ -279,7 +281,7 @@
       // v0.10.10: el bloque llena la pantalla hasta las pestañas de abajo, así la barra queda abajo a la derecha (el pulgar).
       function ajustarAlto() {
         if (!bloque.isConnected) { window.removeEventListener('resize', ajustarAlto); return; }
-        var tabs = document.querySelector('.tabs'), abajo = tabs ? tabs.getBoundingClientRect().top : window.innerHeight;
+        var tabs = document.querySelector('.tabs:not([hidden])'), abajo = tabs ? tabs.getBoundingClientRect().top : window.innerHeight;
         bloque.style.height = Math.max(300, Math.floor(abajo - bloque.getBoundingClientRect().top - 12)) + 'px';
       }
       ajustarAlto(); window.addEventListener('resize', ajustarAlto);
@@ -510,7 +512,7 @@
     pintarPanel();
     function ajustarAlto() {
       if (!bloque.isConnected) { window.removeEventListener('resize', ajustarAlto); return; }
-      var tabs = document.querySelector('.tabs'), abajo = tabs ? tabs.getBoundingClientRect().top : window.innerHeight;
+      var tabs = document.querySelector('.tabs:not([hidden])'), abajo = tabs ? tabs.getBoundingClientRect().top : window.innerHeight;
       bloque.style.height = Math.max(340, Math.floor(abajo - bloque.getBoundingClientRect().top - 12)) + 'px';
     }
     ajustarAlto(); window.addEventListener('resize', ajustarAlto);
@@ -1488,10 +1490,11 @@
           ir(id); } },
         h('span', { clase: 'mc-ico' }, ic(icono, 26)), h('span', { clase: 'mc-txt' }, h('b', { texto: nombre }), h('small', { texto: sub || '' })));
     }
+    if (PESTANA_PREGUNTAR && puede('preguntar')) cuadros.push(cuadro('preguntar', 'Preguntar', 'mic', 'Por voz'));
     if (veCuadrante()) {
       var sin = 0;
       try {
-        var cu = CU.construir(datos, hoy, finMes(hoy.slice(0, 8) + '01'));
+        var cu = CU.construir(datos, hoy.slice(0, 8) + '01', finMes(hoy.slice(0, 8) + '01'));
         sin = cu.turnos.filter(function (t) { return t.id && !t.trabajador; }).length;
       } catch (e) { sin = 0; }
       var act = (datos.trabajadores || []).filter(function (x) { return x.activo; });

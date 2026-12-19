@@ -87,8 +87,13 @@ const subDe = (h) => { try { return JSON.parse(Buffer.from((h || '').replace(/^B
     await p.fill('#entrar-correo', correo); await p.fill('#entrar-clave', c); await p.click('#entrar-boton'); await p.waitForTimeout(900);
   }
   const texto = (p) => p.locator('#vista').innerText();
-  const pestana = async (p, n) => { await p.click(`#tabs [data-p="${n}"]`); await p.waitForTimeout(400); };
-  const menu = async (p, n) => { await p.click('#yo'); await p.waitForTimeout(200); await p.click(`#menu-cuadros [data-m="${n}"]`); await p.waitForTimeout(500); };
+  // v0.13.1: sin pestañas abajo, se va por el «Menú» de la silueta.
+  const pestana = async (p, n) => {
+    if (await p.locator(`#tabs:not([hidden]) [data-p="${n}"]`).count()) { await p.click(`#tabs [data-p="${n}"]`); await p.waitForTimeout(400); return; }
+    if (!(await p.locator('#menu-cuadros').count())) { await p.click('#yo'); await p.waitForTimeout(300); }
+    await p.click(`#menu-cuadros [data-m="${n}"]`); await p.waitForTimeout(400);
+  };
+  const menu = async (p, n) => { if (!(await p.locator('#menu-cuadros').count())) { await p.click('#yo'); await p.waitForTimeout(200); } await p.click(`#menu-cuadros [data-m="${n}"]`); await p.waitForTimeout(500); };
   const corta = (p) => p.evaluate(() => [...document.querySelectorAll('.cuerpo, .tabs, .cab')].some((e) => e.scrollWidth > e.clientWidth + 1));
   const res = {};
   // Datos inventados: dos comunidades y cinco personas.
@@ -158,7 +163,7 @@ const subDe = (h) => { try { return JSON.parse(Buffer.from((h || '').replace(/^B
   await pestana(d, 'personas'); await d.screenshot({ path: CAP + '/m16-personas.png' });
   // v0.12: las vacaciones, en la pestaña Novedades; avisa de los turnos que deja sin cubrir.
   await d.click('#ir-ausencias'); await d.waitForTimeout(500);
-  res.pestanaNovedades = await d.$eval('#tabs .on', (x) => x.innerText.trim());
+  res.pestanaNovedades = await d.$eval('#vista .tit h1', (x) => x.innerText.trim());
   await d.click('#nueva-novedad'); await d.waitForTimeout(200);
   await d.selectOption('#hoja select[name=persona]', { label: 'Ciro Tres' });
   await d.fill('#hoja input[name=desde]', '2026-12-18');
@@ -206,7 +211,7 @@ const subDe = (h) => { try { return JSON.parse(Buffer.from((h || '').replace(/^B
   res.conserjeBorradorNoches = ((await d.locator('#vista').innerText()).match(/23:00/g) || []).length;
   await d.click('#vercomo-volver'); await d.waitForTimeout(800);
   await d.waitForSelector('#enviar-mes');
-  res.pestanaInicial = await d.$eval('#tabs .on', (x) => x.innerText.trim());
+  res.pestanaInicial = await d.$eval('#vista .tit h1', (x) => x.innerText.trim());
   await d.click('#enviar-mes'); await d.waitForTimeout(900);
   res.avisoEnviar = await d.locator('#aviso').innerText();
   res.estadoDespues = (await d.locator('#estado-mes').innerText()).replace(/\n+/g, ' | ');
