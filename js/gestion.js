@@ -78,7 +78,9 @@
       // v0.15.1: y lo mismo en las demás tarjetas, cada una con lo suyo primero y lo que va con ella.
       var B_MES = ['cuadrante', 'Mes', 'cal'], B_NOV = NOVEDADES ? ['novedades', 'Novedades', 'alerta'] : null,
         B_PER = ['personas', 'Personas', 'user'], B_COM = ['clientes', 'Comunidades', 'edif'];
-      var SECCIONES = { turnos: [B_MES, B_NOV, B_COM], novedades: [B_NOV, B_PER, B_MES], personas: [B_PER, B_NOV, B_COM], clientes: [B_COM, B_MES, B_PER] };
+      // v0.15.2: en Turnos, «Comunidad» y «Mes» abren una lista para elegir (sin la barra gris de la derecha).
+      var B_ECOM = ['elegir-com', 'Comunidad', 'edif', elegirComunidad], B_EMES = ['elegir-mes', 'Mes', 'cal', elegirMes];
+      var SECCIONES = { turnos: mesAbajo(true) ? [B_ECOM, B_EMES, B_NOV] : [B_MES, B_NOV, B_COM], novedades: [B_NOV, B_PER, B_MES], personas: [B_PER, B_NOV, B_COM], clientes: [B_COM, B_MES, B_PER] };
       if (BARRA_SECCION && TRES_PESTANAS && pestana !== 'menu' && SECCIONES[seccion] && (seccion === 'turnos' || BARRA_TODAS))
         t = t.concat(SECCIONES[seccion]);
       t = t.filter(Boolean);
@@ -88,18 +90,57 @@
     nav.classList.toggle('barra-marca', INICIO_ABAJO && !PESTANAS_ABAJO && t[0] && t[0][0] === 'menu');
     if (!(t[0] && t[0][0] === 'menu') && (t.length < 2 || !PESTANAS_ABAJO)) { nav.hidden = true; document.body.classList.remove('con-tabs'); return; }
     t.forEach(function (x) {
-      var b = h('button', { type: 'button', 'data-p': x[0], clase: x[0] === pestana ? 'on' : '' }, h('i', {}, ic(x[2], 23)), x[1]);
-      b.addEventListener('click', function () { ir(x[0]); });
+      var b = h('button', { type: 'button', 'data-p': x[0], clase: tabOn(x[0]) ? 'on' : '' }, h('i', {}, ic(x[2], 23)), x[1]);
+      b.addEventListener('click', function () { if (x[3]) x[3](); else ir(x[0]); });
       nav.appendChild(b);
     });
     nav.hidden = false; document.body.classList.add('con-tabs');
+  }
+
+  function tabOn(id) {
+    return id === pestana || (id === 'cuadrante' && pestana === 'horario') || (TRES_PESTANAS && pestana === 'cambios' && id === (NOVEDADES ? 'novedades' : 'personas'))
+      || (id === 'elegir-mes' && (pestana === 'cuadrante' || pestana === 'horario'));
+  }
+  // v0.15.2: ¿el mes se elige desde la barra de abajo (Comunidad · Mes), sin la barra gris de la derecha?
+  function mesAbajo(enBarra) {
+    return MES_ELEGIR_ABAJO && BARRA_SECCION && TRES_PESTANAS && INICIO_ABAJO && !PESTANAS_ABAJO && seccion === 'turnos' && (enBarra || pestana === 'cuadrante');
+  }
+  function elegirComunidad() {
+    var coms = activas();
+    if (!coms.length) { U.avisar('No hay comunidades activas.'); return; }
+    if (!comSel || !porId(coms, comSel)) comSel = coms[0].id;
+    var lista = h('div', { clase: 'lst menu elegir', id: 'elegir-lista', style: 'padding:0' }, coms.map(function (com) {
+      var on = String(com.id) === String(comSel);
+      return h('button', { type: 'button', clase: 'f' + (on ? ' on' : ''), 'data-id': String(com.id), onclick: function () {
+          comSel = com.id; U.cerrarHoja(); ir('cuadrante'); } },
+        h('span', { clase: 'ava' }, ic('edif', 20)), h('div', { clase: 't' }, h('b', { texto: com.nombre })), on ? ic('check', 20) : null);
+    }));
+    U.abrirHoja('Elija la comunidad', lista);
+  }
+  function elegirMes() {
+    var hoy = U.hoy(), mesHoy = hoy.slice(0, 8) + '01', ms = {};
+    ms[mesHoy] = true; ms[otroMes(mesHoy, 1)] = true; if (mesSel) ms[mesSel] = true;
+    (datos.meses || []).forEach(function (m) { if (m.mes) ms[m.mes.slice(0, 8) + '01'] = true; });
+    (datos.dia || []).forEach(function (d) { if (d.fecha) ms[d.fecha.slice(0, 8) + '01'] = true; });
+    var actual = mesSel || mesHoy;
+    var lista = h('div', { clase: 'lst menu elegir', id: 'elegir-lista', style: 'padding:0' }, Object.keys(ms).sort().map(function (m) {
+      var fin = finMes(m), on = m === actual;
+      var hay = (datos.dia || []).some(function (d) { return d.fecha >= m && d.fecha <= fin; });
+      var enviado = (datos.meses || []).some(function (x) { return x.mes === m; });
+      var estado = enviado ? 'Enviado a los conserjes' : hay ? 'Borrador' : (m < mesHoy ? 'Sin turnos' : 'Sin preparar');
+      if (m === mesHoy) estado = 'Este mes · ' + estado.charAt(0).toLowerCase() + estado.slice(1);
+      return h('button', { type: 'button', clase: 'f' + (on ? ' on' : ''), 'data-mes': m, onclick: function () {
+          mesSel = m; U.cerrarHoja(); ir('cuadrante'); } },
+        h('span', { clase: 'ava' }, ic('cal', 20)), h('div', { clase: 't' }, h('b', { texto: nombreMes(m) }), h('span', { texto: estado })), on ? ic('check', 20) : null);
+    }));
+    U.abrirHoja('Elija el mes', lista);
   }
 
   function ir(p) {
     pestana = p; cerrarPerfil();
     if (p === 'menu') seccion = null;
     if (BARRA_SECCION && INICIO_ABAJO && !PESTANAS_ABAJO) pintarTabs();
-    Array.prototype.forEach.call($('tabs').children, function (b) { b.classList.toggle('on', b.dataset.p === p || (p === 'horario' && b.dataset.p === 'cuadrante') || (TRES_PESTANAS && p === 'cambios' && b.dataset.p === (NOVEDADES ? 'novedades' : 'personas'))); });
+    Array.prototype.forEach.call($('tabs').children, function (b) { b.classList.toggle('on', tabOn(b.dataset.p)); });
     $('fab').hidden = true;
     if (p === 'preguntar') { ctx.voz.mostrar('Preguntar'); return; }
     ctx.voz.ocultar();
@@ -184,6 +225,11 @@
   // v0.15.1 (Carlos, 19 dic: «pon la misma barra en las demás tarjetas»): Novedades (Novedades · Personas · Mes),
   // Personas (Personas · Novedades · Comunidades) y Comunidades (Comunidades · Mes · Personas). En false, solo Turnos.
   var BARRA_TODAS = true;
+  // v0.15.2 (Carlos, 19 dic: «en Turnos orden comunidad, mes, novedades; quita la barra de comunidades de la derecha;
+  // cuando toques mes se despliegan los meses disponibles… cuando toques comunidades se despliegan las disponibles»):
+  // en la sección Turnos, «Inicio · Comunidad · Mes · Novedades»; el mes ocupa todo el ancho, sin flechas.
+  // En false, como la v0.15.1 (barra gris a la derecha y «Mes · Novedades · Comunidades»).
+  var MES_ELEGIR_ABAJO = true;
   var seccion = null;
   var BORRADOR = true;
   // v0.11 (Carlos, 18 dic: «le toques y aparezcan disponibles los conserjes que en ese momento están disponibles
@@ -411,8 +457,9 @@
     if (mesSel < datos.desde || fin > datos.hasta) { pedir = { desde: CU.sumar(mesSel, -7), hasta: CU.sumar(mesSel, 86) }; recargar(); return; }
     var editar = puede('editar_cuadrante');
     vista.appendChild(h('div', { clase: 'tit tit-fila' },
-      h('div', {}, (!TRES_PESTANAS || MES_TITULO_LARGO) ? h('small', { texto: TRES_PESTANAS ? 'Turnos de' : 'Cuadrante' }) : null, h('h1', { texto: nombreMes(mesSel) })),
-      h('div', { clase: 'flechas' },
+      h('div', {}, mesAbajo() ? h('small', { id: 'mes-comunidad', texto: (function () { var cs = activas(), x = porId(cs, comSel) || cs[0]; return x ? x.nombre : ''; })() })
+        : (!TRES_PESTANAS || MES_TITULO_LARGO) ? h('small', { texto: TRES_PESTANAS ? 'Turnos de' : 'Cuadrante' }) : null, h('h1', { texto: nombreMes(mesSel) })),
+      mesAbajo() ? null : h('div', { clase: 'flechas' },
         TRES_PESTANAS && MES_BOTON_HOY ? h('button', { type: 'button', clase: 'ir-hoy', id: 'ir-hoy', texto: 'Hoy', onclick: function () {
           var mesHoy = hoy.slice(0, 8) + '01';
           if (mesSel !== mesHoy) { mesSel = mesHoy; irAHoy = true; pintar(); return; }
@@ -535,7 +582,7 @@
     coms.forEach(function (com) {
       barra.appendChild(h('button', { type: 'button', role: 'tab', 'data-id': String(com.id), onclick: function () { comSel = com.id; pintarPanel(); } }, h('span', { texto: com.nombre })));
     });
-    var bloque = h('div', { clase: 'hoyl mesl-bloque' }, panel, barra);
+    var bloque = h('div', { clase: 'hoyl mesl-bloque' + (mesAbajo() ? ' sin-barra' : '') }, panel, mesAbajo() ? null : barra);
     c.appendChild(bloque);
     pintarPanel();
     function ajustarAlto() {
