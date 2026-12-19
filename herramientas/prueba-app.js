@@ -85,8 +85,19 @@ const subDe = (h) => { try { return JSON.parse(Buffer.from((h || '').replace(/^B
     await p.fill('#entrar-correo', correo); await p.fill('#entrar-clave', c); await p.click('#entrar-boton'); await p.waitForTimeout(900);
   }
   const texto = (p) => p.locator('#vista').innerText();
-  const pestana = async (p, n) => { await p.click(`#tabs [data-p="${n}"]`); await p.waitForTimeout(400); };
-  const menu = async (p, n) => { await p.click('#yo'); await p.waitForTimeout(200); await p.click(`#menu-cuadros [data-m="${n}"]`); await p.waitForTimeout(500); };
+  // v0.13.1: sin pestañas abajo, se va por el «Menú» de la silueta.
+  const pestana = async (p, n) => {
+    if (await p.locator(`#tabs:not([hidden]) [data-p="${n}"]`).count()) { await p.click(`#tabs [data-p="${n}"]`); await p.waitForTimeout(400); return; }
+    if (!(await p.locator('#menu-cuadros').count())) { await p.click(await p.locator('#tabs [data-p="menu"]').count() ? '#tabs [data-p="menu"]' : '#yo'); await p.waitForTimeout(300); }
+    await p.click(`#menu-cuadros [data-m="${n}"]`); await p.waitForTimeout(400);
+  };
+  // v0.14: el perfil despliega Ajustes y Cerrar sesión; Equipo, Aspecto y Ver como están en Ajustes.
+  const menu = async (p, n) => {
+    if (!(await p.locator('#perfil-menu').count())) { await p.click('#yo'); await p.waitForTimeout(200); }
+    if (n === 'salir') { await p.click('#perfil-menu [data-m="salir"]'); await p.waitForTimeout(500); return; }
+    await p.click('#perfil-menu [data-m="ajustes"]'); await p.waitForTimeout(300);
+    await p.click(`#ajustes-lista [data-m="${n}"]`); await p.waitForTimeout(500);
+  };
   const corta = (p) => p.evaluate(() => [...document.querySelectorAll('.cuerpo, .tabs, .cab')].some((e) => e.scrollWidth > e.clientWidth + 1));
   const res = {};
 
@@ -98,6 +109,7 @@ const subDe = (h) => { try { return JSON.parse(Buffer.from((h || '').replace(/^B
   await d.fill('#entrar-clave', 'clave-dueno-1'); await d.click('#entrar-boton'); await d.waitForTimeout(900);
   res.dueno = { cabecera: await d.locator('#quien').innerText(), pestanas: await d.$$eval('#tabs button', (bs) => bs.map((x) => x.innerText.trim())), vacio: (await texto(d)).includes('Empiece por aquí') };
   await d.click('text=Cargar el cuadrante de ejemplo'); await d.waitForTimeout(900);
+  await pestana(d, 'semana'); // v0.14: la app abre en Inicio
   await d.screenshot({ path: CAP + '/g1-semana.png' });
   res.semana = (await texto(d)).slice(0, 200).replace(/\n+/g, ' | ');
   if (!(await d.locator('#por-cubrir').count())) { await d.click('[aria-label="Semana siguiente"]'); await d.waitForTimeout(500); }
@@ -144,15 +156,16 @@ const subDe = (h) => { try { return JSON.parse(Buffer.from((h || '').replace(/^B
   res.clientesSinDireccion = !(await d.locator('#vista .cl:has-text("Los Remedios")').innerText()).includes('Asunción');
 
   // Equipo (desde el círculo de arriba): encargado, administración y un conserje.
+  await d.click('#tabs [data-p="menu"]'); await d.waitForTimeout(300);
+  res.inicioDueno = await d.$$eval('#menu-cuadros [data-m]', (bs) => bs.map((x) => x.dataset.m));
+  await d.screenshot({ path: CAP + '/g9-inicio.png' });
   await d.click('#yo'); await d.waitForTimeout(200);
-  res.menuDueno = await d.$$eval('#menu-cuadros [data-m]', (bs) => bs.map((x) => x.dataset.m));
-  await d.screenshot({ path: CAP + '/g9-menu.png' });
-  // v0.13: tocar otra vez el círculo vuelve a donde estaba; y otra vez, al menú.
-  await d.click('#yo'); await d.waitForTimeout(300);
-  res.menuVuelve = !(await d.locator('#menu-cuadros').count());
-  await d.click('#yo'); await d.waitForTimeout(300);
-  res.menuOtraVez = (await d.locator('#menu-cuadros').count()) === 1;
-  await d.click('#menu-cuadros [data-m="equipo"]'); await d.waitForTimeout(600);
+  res.perfilDueno = await d.$$eval('#perfil-menu [data-m]', (bs) => bs.map((x) => x.dataset.m));
+  await d.screenshot({ path: CAP + '/g9b-perfil.png' });
+  // v0.14: tocar fuera cierra el desplegable; tocar otra vez la silueta también.
+  await d.mouse.click(30, 600); await d.waitForTimeout(200);
+  res.perfilCierraFuera = !(await d.locator('#perfil-menu').count());
+  await menu(d, 'equipo');
   async function darAcceso(rol, persona, nombre, correo) {
     await d.click('#dar-acceso'); await d.waitForTimeout(200);
     await d.click(`#hoja .opcion:has-text("${rol}")`);
@@ -263,17 +276,18 @@ const subDe = (h) => { try { return JSON.parse(Buffer.from((h || '').replace(/^B
   await pestana(ad, 'cambios');
   const nuevoCambioAd = await ad.locator('#fab').isVisible();
   await ad.click('#yo'); await ad.waitForTimeout(200);
+  const perfilAd = await ad.$$eval('#perfil-menu [data-m]', (bs) => bs.map((x) => x.dataset.m));
+  await ad.click('#perfil-fondo', { position: { x: 20, y: 500 } }); await ad.waitForTimeout(200);
+  await ad.click('#tabs [data-p="menu"]'); await ad.waitForTimeout(300);
   res.administracion = { cabecera: await ad.locator('#quien').innerText(), pestanas: await ad.$$eval('#tabs button', (bs) => bs.map((x) => x.innerText.trim())),
-    menu: await ad.$$eval('#menu-cuadros [data-m]', (bs) => bs.map((x) => x.dataset.m)), nuevoCambio: nuevoCambioAd };
+    menu: await ad.$$eval('#menu-cuadros [data-m]', (bs) => bs.map((x) => x.dataset.m)), perfil: perfilAd, nuevoCambio: nuevoCambioAd };
   await ad.screenshot({ path: CAP + '/d0-administracion-menu.png' });
-  await ad.click('#yo'); await ad.waitForTimeout(300);
   await ad.screenshot({ path: CAP + '/d1-administracion-cambios.png' });
   await pestana(ad, 'preguntar'); await ad.screenshot({ path: CAP + '/d2-administracion-preguntar.png' });
 
   // 5b) «Ver como» (solo el dueño): Administración, Encargado y Conserje, y volver a su vista.
   async function verComo(vista, persona) {
-    await d.click('#yo'); await d.waitForTimeout(200);
-    await d.click('#menu-cuadros [data-m="vercomo"]'); await d.waitForTimeout(200);
+    await menu(d, 'vercomo'); await d.waitForTimeout(200);
     await d.click(`#hoja [data-vista="${vista}"]`); await d.waitForTimeout(300);
     if (persona) { await d.click(`#hoja [data-persona="${persona}"]`); }
     await d.waitForTimeout(900);
@@ -281,9 +295,9 @@ const subDe = (h) => { try { return JSON.parse(Buffer.from((h || '').replace(/^B
   await verComo('administracion');
   res.verAdministracion = { banda: await d.locator('#vercomo').innerText(), pestanas: await d.$$eval('#tabs button', (bs) => bs.map((x) => x.innerText.trim())) };
   await d.click('#yo'); await d.waitForTimeout(200);
-  res.verAdministracion.menu = await d.$$eval('#menu-cuadros [data-m]', (bs) => bs.map((x) => x.dataset.m));
+  res.verAdministracion.menu = await d.$$eval('#perfil-menu [data-m]', (bs) => bs.map((x) => x.dataset.m));
   await d.screenshot({ path: CAP + '/e1-ver-como-menu.png' });
-  await d.click('#menu-cuadros [data-m="vercomo"]'); await d.waitForTimeout(200);
+  await d.click('#perfil-menu [data-m="ajustes"]'); await d.waitForTimeout(300); await d.click('#ajustes-lista [data-m="vercomo"]'); await d.waitForTimeout(200);
   await d.screenshot({ path: CAP + '/e2-ver-como-elegir.png' });
   await d.click('#hoja [data-vista="encargado"]'); await d.waitForTimeout(800);
   res.verEncargado = { banda: await d.locator('#vercomo').innerText(), voz: await d.locator('#preguntar').isVisible(), pestanas: await d.locator('#tabs').isVisible(), circulo: await d.locator('#yo').isVisible() };

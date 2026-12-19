@@ -60,6 +60,7 @@
     ctx = c; yo = c.yo;
     lunes = lunesDe(U.hoy()); diaSel = U.hoy();
     pestana = veCuadrante() ? (TRES_PESTANAS ? 'cuadrante' : 'semana') : (puede('gestionar_equipo') ? 'equipo' : 'preguntar');
+    if (INICIO_ABAJO && ABRE_EN_INICIO && veCuadrante()) pestana = 'menu';
     pintarTabs();
     if (pestana === 'equipo') { datos = { comunidades: [], trabajadores: [], fijos: [], cambios: [] }; ir('equipo'); return; }
     recargar();
@@ -71,8 +72,10 @@
     if (veCuadrante() && TRES_PESTANAS) t.push(['cuadrante', 'Turnos', 'cal'], NOVEDADES ? ['novedades', 'Novedades', 'alerta'] : null, ['personas', 'Personas', 'user'], ['clientes', 'Comunidades', 'edif']);
     else if (veCuadrante()) t.push(['semana', SEMANA_COMPLETA ? 'Semana' : 'Hoy', 'cal'], ['cuadrante', 'Cuadrante', 'grid'], ['cambios', 'Cambios', 'camb'], ['clientes', 'Clientes', 'edif']);
     t = t.filter(Boolean);
+    if (INICIO_ABAJO && !PESTANAS_ABAJO && veCuadrante()) t = [['menu', 'Inicio', 'casa']];
     var nav = $('tabs'); nav.innerHTML = '';
-    if (t.length < 2) { nav.hidden = true; document.body.classList.remove('con-tabs'); return; }
+    nav.classList.toggle('solo-inicio', t.length === 1);
+    if (!(t.length === 1 && t[0][0] === 'menu') && (t.length < 2 || !PESTANAS_ABAJO)) { nav.hidden = true; document.body.classList.remove('con-tabs'); return; }
     t.forEach(function (x) {
       var b = h('button', { type: 'button', 'data-p': x[0], clase: x[0] === pestana ? 'on' : '' }, h('i', {}, ic(x[2], 23)), x[1]);
       b.addEventListener('click', function () { ir(x[0]); });
@@ -82,7 +85,7 @@
   }
 
   function ir(p) {
-    pestana = p;
+    pestana = p; cerrarPerfil();
     Array.prototype.forEach.call($('tabs').children, function (b) { b.classList.toggle('on', b.dataset.p === p || (p === 'horario' && b.dataset.p === 'cuadrante') || (TRES_PESTANAS && p === 'cambios' && b.dataset.p === (NOVEDADES ? 'novedades' : 'personas'))); });
     $('fab').hidden = true;
     if (p === 'preguntar') { ctx.voz.mostrar('Preguntar'); return; }
@@ -121,12 +124,12 @@
     if (!datos) return;
     vista.innerHTML = ''; vista.className = 'vista'; $('fab').hidden = true;
     ({ semana: pintarSemana, cuadrante: pintarCuadrante, horario: pintarHorario, cambios: pintarCambios, novedades: pintarNovedades, clientes: pintarClientes,
-      personas: pintarPersonas, equipo: pintarEquipo, aspecto: pintarAspecto, menu: pintarMenu })[pestana]();
+      personas: pintarPersonas, equipo: pintarEquipo, aspecto: pintarAspecto, menu: pintarMenu, ajustes: pintarAjustes })[pestana]();
   }
 
   function cuerpo() { var c = h('div', { clase: 'cuerpo' }); vista.appendChild(c); return c; }
   function volver(texto) {
-    return h('small', {}, h('button', { type: 'button', clase: 'volver', onclick: function () { ir(veCuadrante() ? (TRES_PESTANAS ? 'cuadrante' : 'semana') : 'equipo'); } }, ic('izq', 15), 'Volver'),
+    return h('small', {}, h('button', { type: 'button', clase: 'volver', onclick: function () { ir(PERFIL_CORTO && (pestana === 'equipo' || pestana === 'aspecto') && opcionesAjustes().length > 1 ? 'ajustes' : veCuadrante() ? (INICIO_ABAJO ? 'menu' : TRES_PESTANAS ? 'cuadrante' : 'semana') : 'equipo'); } }, ic('izq', 15), 'Volver'),
       texto ? ' · ' + texto : null);
   }
 
@@ -155,6 +158,12 @@
   // abajo Turnos (el mes), Personas y Comunidades; el mes en borrador hasta «Enviar <mes> a los conserjes».
   // TURNOS_PESTANAS_VIEJAS (pruebas) vuelve a Hoy, Cuadrante, Cambios y Clientes.
   var TRES_PESTANAS = !window.TURNOS_PESTANAS_VIEJAS;
+  // v0.13.1 (Carlos, 19 dic: «quita las pestañas de abajo»): sin pestañas; se va a cada sitio desde el «Menú» de la silueta.
+  var PESTANAS_ABAJO = !!window.TURNOS_PESTANAS_ABAJO;
+  // v0.14 (Carlos, 19 dic: «abajo, colócale una casita… que lleve al menú de las tarjetas, así como en Suelos La Giralda…
+  // con una barra abajo»; «en la carita de perfil… solamente ajustes y cerrar sesión»): barra de abajo con «Inicio»,
+  // la app abre en Inicio (las tarjetas) y el perfil despliega solo Ajustes y Cerrar sesión.
+  var INICIO_ABAJO = true, ABRE_EN_INICIO = true, PERFIL_CORTO = true;
   var BORRADOR = true;
   // v0.11 (Carlos, 18 dic: «le toques y aparezcan disponibles los conserjes que en ese momento están disponibles
   // para ese horario»): al tocar un turno, primero quién está libre a esa hora; los ocupados, plegados, con el motivo.
@@ -279,7 +288,7 @@
       // v0.10.10: el bloque llena la pantalla hasta las pestañas de abajo, así la barra queda abajo a la derecha (el pulgar).
       function ajustarAlto() {
         if (!bloque.isConnected) { window.removeEventListener('resize', ajustarAlto); return; }
-        var tabs = document.querySelector('.tabs'), abajo = tabs ? tabs.getBoundingClientRect().top : window.innerHeight;
+        var tabs = document.querySelector('.tabs:not([hidden])'), abajo = tabs ? tabs.getBoundingClientRect().top : window.innerHeight;
         bloque.style.height = Math.max(300, Math.floor(abajo - bloque.getBoundingClientRect().top - 12)) + 'px';
       }
       ajustarAlto(); window.addEventListener('resize', ajustarAlto);
@@ -510,7 +519,7 @@
     pintarPanel();
     function ajustarAlto() {
       if (!bloque.isConnected) { window.removeEventListener('resize', ajustarAlto); return; }
-      var tabs = document.querySelector('.tabs'), abajo = tabs ? tabs.getBoundingClientRect().top : window.innerHeight;
+      var tabs = document.querySelector('.tabs:not([hidden])'), abajo = tabs ? tabs.getBoundingClientRect().top : window.innerHeight;
       bloque.style.height = Math.max(340, Math.floor(abajo - bloque.getBoundingClientRect().top - 12)) + 'px';
     }
     ajustarAlto(); window.addEventListener('resize', ajustarAlto);
@@ -1470,6 +1479,7 @@
   var MENU_CUADROS = true;
   var antesDelMenu = null;
   function menu() {
+    if (PERFIL_CORTO) return perfil();
     if (MENU_CUADROS) {
       if (pestana === 'menu') { ir(antesDelMenu || (veCuadrante() ? (TRES_PESTANAS ? 'cuadrante' : 'semana') : 'equipo')); return; }
       antesDelMenu = pestana; ir('menu'); return;
@@ -1477,9 +1487,50 @@
     menuLista();
   }
 
-  function pintarMenu() {
-    vista.appendChild(h('div', { clase: 'tit' }, h('small', { texto: (yo.nombre || '') + (yo.rol ? ' · ' + yo.rol : '') }), h('h1', { texto: 'Menú' })));
+  // Lo de ajustes (Equipo, Aspecto, Ver como): qué puede abrir esta cuenta.
+  function opcionesAjustes() {
+    var op = [];
+    if (puede('gestionar_equipo')) op.push(['equipo', 'Equipo', 'Quién entra y qué puede hacer', 'users']);
+    if (yo.es_dueno) op.push(['aspecto', 'Aspecto', 'Nombre, color y logo de la app', 'pincel']);
+    if (ctx.verComo) op.push(['vercomo', 'Ver como…', 'Mirar la app como Dueño, Administración, Encargado o Conserje', 'ojo']);
+    return op;
+  }
+
+  // El perfil (silueta de arriba): un desplegable pequeño con Ajustes y Cerrar sesión, como en SueloPro.
+  function perfil() {
+    var viejo = $('perfil-menu');
+    if (viejo) { cerrarPerfil(); return; }
+    var boton = $('yo'), caja = boton.getBoundingClientRect();
+    var pm = h('div', { clase: 'perfil-menu', id: 'perfil-menu', role: 'menu', style: 'top:' + Math.round(caja.bottom + 8) + 'px' },
+      h('div', { clase: 'pm-quien' }, h('b', { texto: yo.nombre || '' }), h('span', { texto: (yo.rol || '') + (yo.email ? ' · ' + yo.email : '') })));
+    if (opcionesAjustes().length) pm.appendChild(h('button', { type: 'button', clase: 'pm-b', 'data-m': 'ajustes', role: 'menuitem',
+      onclick: function () { cerrarPerfil(); ir('ajustes'); } }, ic('ajustes', 20), 'Ajustes'));
+    pm.appendChild(h('button', { type: 'button', clase: 'pm-b pm-salir', 'data-m': 'salir', role: 'menuitem',
+      onclick: function () { cerrarPerfil(); if (confirmar('¿Cerrar sesión en este móvil?')) ctx.salir(); } }, ic('salir', 20), 'Cerrar sesión'));
+    var fondo = h('div', { clase: 'perfil-fondo', id: 'perfil-fondo', onclick: cerrarPerfil });
+    document.body.appendChild(fondo); document.body.appendChild(pm);
+    boton.setAttribute('aria-expanded', 'true');
+  }
+  function cerrarPerfil() {
+    ['perfil-menu', 'perfil-fondo'].forEach(function (id) { var x = $(id); if (x) x.remove(); });
+    if ($('yo')) $('yo').setAttribute('aria-expanded', 'false');
+  }
+
+  function pintarAjustes() {
+    vista.appendChild(pestanaSec('Ajustes', (yo.marca && yo.marca.nombre) || ''));
     var c = cuerpo();
+    var lista = h('div', { clase: 'lst menu card', id: 'ajustes-lista', style: 'padding:2px 16px' }, opcionesAjustes().map(function (o) {
+      return h('button', { type: 'button', clase: 'f', 'data-m': o[0], onclick: function () { if (o[0] === 'vercomo') return elegirVista(); ir(o[0]); } },
+        h('span', { clase: 'ava' }, ic(o[3], 20)), h('div', { clase: 't' }, h('b', { texto: o[1] }), h('span', { texto: o[2] })), ic('der', 18));
+    }));
+    c.appendChild(lista);
+    c.appendChild(h('p', { clase: 'version', texto: window.TURNOS_FIRMA || '' }));
+  }
+
+  function pintarMenu() {
+    vista.appendChild(h('div', { clase: 'tit' }, h('small', { texto: (yo.nombre || '') + (yo.rol ? ' · ' + yo.rol : '') }), h('h1', { texto: INICIO_ABAJO ? 'Inicio' : 'Menú' })));
+    var c = cuerpo();
+    if (veCuadrante() && datos && datos.comunidades) sinDatos(c);
     var hoy = U.hoy(), cuadros = [];
     function cuadro(id, nombre, icono, sub, rojo, ancho) {
       return h('button', { type: 'button', clase: 'mc' + (rojo ? ' rojo' : '') + (ancho ? ' ancho' : ''), 'data-m': id, onclick: function () {
@@ -1488,10 +1539,11 @@
           ir(id); } },
         h('span', { clase: 'mc-ico' }, ic(icono, 26)), h('span', { clase: 'mc-txt' }, h('b', { texto: nombre }), h('small', { texto: sub || '' })));
     }
+    if (PESTANA_PREGUNTAR && puede('preguntar')) cuadros.push(cuadro('preguntar', 'Preguntar', 'mic', 'Por voz'));
     if (veCuadrante()) {
       var sin = 0;
       try {
-        var cu = CU.construir(datos, hoy, finMes(hoy.slice(0, 8) + '01'));
+        var cu = CU.construir(datos, hoy.slice(0, 8) + '01', finMes(hoy.slice(0, 8) + '01'));
         sin = cu.turnos.filter(function (t) { return t.id && !t.trabajador; }).length;
       } catch (e) { sin = 0; }
       var act = (datos.trabajadores || []).filter(function (x) { return x.activo; });
@@ -1509,12 +1561,12 @@
           cuadro('cambios', 'Cambios', 'camb', ''), cuadro('clientes', 'Clientes', 'edif', nCom + ' comunidades'), cuadro('personas', 'Personas', 'user', act.length + ' personas'));
       }
     }
-    if (puede('gestionar_equipo')) cuadros.push(cuadro('equipo', 'Equipo', 'users', 'Quién entra en la app'));
-    if (yo.es_dueno) cuadros.push(cuadro('aspecto', 'Aspecto', 'pincel', 'Nombre, color y logo'));
-    if (ctx.verComo) cuadros.push(cuadro('vercomo', 'Ver como…', 'ojo', 'La app de cada rol'));
+    if (!PERFIL_CORTO && puede('gestionar_equipo')) cuadros.push(cuadro('equipo', 'Equipo', 'users', 'Quién entra en la app'));
+    if (!PERFIL_CORTO && yo.es_dueno) cuadros.push(cuadro('aspecto', 'Aspecto', 'pincel', 'Nombre, color y logo'));
+    if (!PERFIL_CORTO && ctx.verComo) cuadros.push(cuadro('vercomo', 'Ver como…', 'ojo', 'La app de cada rol'));
     var rejilla = h('div', { clase: 'menu-cuadros', id: 'menu-cuadros' }, cuadros);
     if (cuadros.length % 2) rejilla.lastChild.classList.add('ancho');
-    rejilla.appendChild(cuadro('salir', 'Salir', 'salir', yo.email || '', false, true));
+    if (!PERFIL_CORTO) rejilla.appendChild(cuadro('salir', 'Salir', 'salir', yo.email || '', false, true));
     c.appendChild(rejilla);
     c.appendChild(h('p', { clase: 'version', texto: window.TURNOS_FIRMA || '' }));
   }

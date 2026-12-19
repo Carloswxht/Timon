@@ -759,3 +759,28 @@ body.con-dias .cuerpo { padding-bottom: calc(116px + env(safe-area-inset-bottom)
 .menu-cuadros .mc.rojo .mc-txt small { color: var(--mal); font-weight: 600; }
 .menu-cuadros .mc[data-m="salir"] .mc-ico { background: var(--mal-s); color: var(--mal); }
 .menu-cuadros .mc[data-m="salir"] { margin-top: 6px; }
+
+/* v0.14 · Barra de abajo con «Inicio» (casita) y perfil con Ajustes y Cerrar sesión, como en SueloPro. */
+.tabs.solo-inicio { justify-content: center; }
+.tabs.solo-inicio button { flex: 0 0 auto; min-width: 120px; }
+.perfil-fondo { position: fixed; inset: 0; z-index: 60; background: transparent; }
+.perfil-menu { position: fixed; right: 12px; z-index: 61; width: 248px; max-width: calc(100vw - 24px); background: #fff; border-radius: 16px;
+  box-shadow: 0 12px 32px rgba(17, 24, 39, .18), 0 0 0 1px rgba(17, 24, 39, .06); padding: 14px; animation: pm-entra .14s ease-out; }
+@keyframes pm-entra { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+.perfil-menu .pm-quien { display: flex; flex-direction: column; gap: 2px; padding: 2px 4px 12px; border-bottom: 1px solid #EEF0F2; margin-bottom: 8px; }
+.perfil-menu .pm-quien b { font-size: 17px; color: #111827; }
+.perfil-menu .pm-quien span { font-size: 13.5px; color: #6B7280; overflow-wrap: anywhere; }
+.perfil-menu .pm-b { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 10px; border-radius: 12px; font-size: 16.5px; font-weight: 600; color: #111827; text-align: left; }
+.perfil-menu .pm-b .ico { color: var(--marca); }
+.perfil-menu .pm-b:active { background: var(--marca-m); }
+.perfil-menu .pm-salir, .perfil-menu .pm-salir .ico { color: var(--mal); }
+.perfil-menu .pm-salir:active { background: var(--mal-s); }
+
+/* v0.14.1 · La barra de abajo, del color de la empresa (Carlos, 19 dic: «colócala del color empresarial»), como la cabecera. */
+.tabs.solo-inicio { background: var(--marca); border-top: 0; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: 0 -4px 16px rgba(17, 24, 39, .10); }
+.tabs.solo-inicio button { color: rgba(255, 255, 255, .78); font-size: 13px; }
+.tabs.solo-inicio i { width: 60px; height: 32px; }
+.tabs.solo-inicio svg { width: 25px; height: 25px; }
+.tabs.solo-inicio .on { color: #fff; }
+.tabs.solo-inicio .on i { background: rgba(255, 255, 255, .2); }
+.tabs.solo-inicio button:active i { background: rgba(255, 255, 255, .28); }
