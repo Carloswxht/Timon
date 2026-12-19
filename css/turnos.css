@@ -831,3 +831,12 @@ body.con-dias .cuerpo { padding-bottom: calc(116px + env(safe-area-inset-bottom)
 /* v0.16 · en Inicio, la casita en el mismo sitio que en las demás pantallas (a la izquierda). */
 .tabs.barra-marca.solo-inicio { justify-content: flex-start; }
 .tabs.barra-marca.solo-inicio button { flex: 0 0 25%; min-width: 0; }
+
+/* v0.18 · Icono de la app (Ajustes, solo el dueño): cómo se verá en la pantalla del móvil. */
+.ico-card { padding: 0; overflow: hidden; }
+.ico-movil { background: #1F2328; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 30px 16px 24px; }
+.ico-app { width: 96px; height: 96px; border-radius: 26px; overflow: hidden; background: #fff; box-shadow: 0 6px 18px rgba(0,0,0,.35); }
+.ico-app img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ico-nom { color: #fff; font-size: 15px; font-weight: 500; max-width: 130px; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ico-estado { margin: 0; padding: 14px 16px; font-size: 16px; color: var(--texto, #15171A); text-align: center; }
+.ico-botones { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
