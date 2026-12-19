@@ -56,6 +56,17 @@ for f in pruebas/base-simulada.sql datos/cambios/2026-12-12-turnos-base.sql dato
 done
 psql -q -X -tA -v ON_ERROR_STOP=1 -d turnos_novedades -f pruebas/novedades.test.sql | tail -1
 
+# v0.17: el manifiesto de cada empresa (dos veces: no rompe).
+dropdb --if-exists turnos_manifiesto && createdb turnos_manifiesto
+for f in pruebas/base-simulada.sql datos/cambios/2026-12-12-turnos-base.sql datos/cambios/2026-12-13-turnos-plataforma.sql datos/cambios/2026-12-13-turnos-enlaces.sql datos/cambios/2026-12-13-turnos-roles.sql datos/cambios/2026-12-13-turnos-cuatro-roles.sql datos/cambios/2026-12-14-turnos-cuadrante-mes.sql datos/cambios/2026-12-18-turnos-borrador.sql datos/cambios/2026-12-18-turnos-novedades.sql; do
+  psql -q -X -v ON_ERROR_STOP=1 -d turnos_manifiesto -f $f
+done
+psql -q -X -v ON_ERROR_STOP=1 -d turnos_manifiesto -c "select privado.alta_empresa_turnos('Conserjería de prueba', 'conserjeria-prueba', 'dueno@prueba.es', 'Carlos')" > /dev/null
+psql -q -X -v ON_ERROR_STOP=1 -d turnos_manifiesto -f datos/cambios/2026-12-13-turnos-plataforma.sql
+psql -q -X -v ON_ERROR_STOP=1 -d turnos_manifiesto -f datos/cambios/2026-12-19-turnos-manifiesto.sql
+psql -q -X -v ON_ERROR_STOP=1 -d turnos_manifiesto -f datos/cambios/2026-12-19-turnos-manifiesto.sql
+psql -q -X -tA -v ON_ERROR_STOP=1 -d turnos_manifiesto -f pruebas/manifiesto.test.sql | tail -1
+
 # La empresa de prueba pasa a ser Timón (como en Supabase), y repetirlo no cambia nada.
 dropdb --if-exists turnos_timon && createdb turnos_timon
 psql -q -X -v ON_ERROR_STOP=1 -d turnos_timon -f pruebas/base-simulada.sql

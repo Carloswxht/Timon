@@ -35,6 +35,7 @@ const subDe = (h) => { try { return JSON.parse(Buffer.from((h || '').replace(/^B
   execSync('psql -q -X -v ON_ERROR_STOP=1 -d turnos_plat -f datos/cambios/2026-12-13-turnos-plataforma.sql', { cwd: RAIZ });
   execSync('psql -q -X -v ON_ERROR_STOP=1 -d turnos_plat -f datos/cambios/2026-12-13-turnos-enlaces.sql', { cwd: RAIZ });
   execSync('psql -q -X -v ON_ERROR_STOP=1 -d turnos_plat -f datos/cambios/2026-12-13-turnos-roles.sql', { cwd: RAIZ, env: Object.assign({}, process.env, { PGOPTIONS: '-c client_min_messages=warning' }) });
+  execSync('psql -q -X -v ON_ERROR_STOP=1 -d turnos_plat -f datos/cambios/2026-12-19-turnos-manifiesto.sql', { cwd: RAIZ, env: Object.assign({}, process.env, { PGOPTIONS: '-c client_min_messages=warning' }) });
   const llamadas = [], correos = [];
 
   async function supabaseFalso(route) {
@@ -51,7 +52,7 @@ const subDe = (h) => { try { return JSON.parse(Buffer.from((h || '').replace(/^B
     if (url.pathname === '/auth/v1/recover') { correos.push({ email: cuerpo.email, vuelta: url.searchParams.get('redirect_to') }); return json(200, {}); }
     const m = url.pathname.match(/^\/rest\/v1\/rpc\/([a-z_]+)$/);
     if (m) {
-      const args = cuerpo || {}, nombres = Object.keys(args);
+      const args = cuerpo || Object.fromEntries([...url.searchParams].filter(([k]) => k !== 'apikey')), nombres = Object.keys(args);
       const valores = nombres.map((k) => args[k] === null ? null : typeof args[k] === 'object' ? JSON.stringify(args[k]) : String(args[k]));
       const sql = `select to_jsonb(public.${m[1]}(${nombres.map((k, i) => `${k} => $${i + 1}`).join(', ')})) as r`;
       llamadas.push(m[1]);
@@ -156,6 +157,22 @@ const subDe = (h) => { try { return JSON.parse(Buffer.from((h || '').replace(/^B
   res.enlaceApp = { titulo: await e1.locator('.entrar h1').innerText(), logo: await e1.locator('.entrar .logo img').getAttribute('src').catch(() => null),
     entrar: await e1.locator('#entrar-form').isVisible(), pestana: await e1.title() };
   await e1.screenshot({ path: CAP + '/pl8-enlace-app.png' });
+  // v0.17 · El manifiesto lo sirve la base, con una dirección de verdad (no «data:»), y Chrome lo da por instalable.
+  { // En su dirección de verdad (turnos.autonomialab.es servida desde el repositorio), como la abriría el móvil.
+    const ctxM = await b.newContext({ viewport: { width: 390, height: 844 }, locale: 'es-ES' });
+    await ctxM.route('https://dorunbacwnkwdatfscri.supabase.co/**', supabaseFalso);
+    await ctxM.route('https://turnos.autonomialab.es/**', (r) => { const pn = new URL(r.request().url()).pathname; return r.fulfill({ path: path.join(RAIZ, pn.endsWith('/') ? pn + 'index.html' : pn) }); });
+    const pm = await ctxM.newPage();
+    pm.on('pageerror', (e) => errores.push('manifiesto: ' + e.message));
+    await pm.goto('https://turnos.autonomialab.es/?e=timon'); await pm.waitForSelector('.entrar h1'); await pm.waitForTimeout(1200);
+    const cdp = await ctxM.newCDPSession(pm);
+    const am = await cdp.send('Page.getAppManifest');
+    let man = null; try { man = JSON.parse(am.data); } catch (x) { man = null; }
+    const inst = await cdp.send('Page.getInstallabilityErrors').catch((x) => ({ installabilityErrors: [{ errorId: 'sin-dato: ' + x.message }] }));
+    res.manifiestoTimon = { url: am.url.replace(/apikey=[^&]+/, 'apikey=…'), errores: (am.errors || []).map((x) => x.message), nombre: man && man.name,
+      inicio: man && man.start_url, icono: man && man.icons && man.icons[0].src, color: man && man.theme_color,
+      instalable: (inst.installabilityErrors || []).map((x) => x.errorId) };
+    await ctxM.close(); }
   const e2 = await enlace('/panel/?e=timon');
   res.enlacePanel = { direccion: new URL(e2.url()).pathname + new URL(e2.url()).search, h1: await e2.locator('.entrar h1').innerText(), pestana: await e2.title() };
   await e2.screenshot({ path: CAP + '/pl9-enlace-panel.png' });
