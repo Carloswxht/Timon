@@ -1,6 +1,6 @@
 # PLATAFORMA · las bases de todo el plan de autonomIA Lab
 
-> **Versión de las bases: 20 (13 dic 2026).** Al empezar una sesión, comparar este número con la copia maestra (`https://raw.githubusercontent.com/Carloswxht/AutonomIA-Lab/main/PLATAFORMA.md`); si la de aquí es más antigua, copiarse la maestra como dice «Cómo se actualiza este archivo» antes de trabajar. Cada cambio en este archivo sube el número.
+> **Versión de las bases: 23 (18 dic 2026).** Al empezar una sesión, comparar este número con la copia maestra (`https://raw.githubusercontent.com/Carloswxht/AutonomIA-Lab/main/PLATAFORMA.md`); si la de aquí es más antigua, copiarse la maestra como dice «Cómo se actualiza este archivo» antes de trabajar. Cada cambio en este archivo sube el número.
 >
 > **Archivo común a todos los repositorios de autonomIA Lab.** Es idéntico en cada uno (`AutonomIA-Lab`, `multibar-platform`, `gymbro`, `SueloPro`, `Sueloslagiralda-web`, `Turnos` y los que vengan). La **copia maestra** está en el repositorio `AutonomIA-Lab` y solo se cambia allí; cada repositorio se copia la maestra él mismo. Lo propio de cada producto va en el `CLAUDE.md` de su repositorio, no aquí.
 
@@ -92,6 +92,28 @@
 ## Decisiones del 13 dic (Carlos): Turnos, y la IA con datos personales
 - **Nuevo producto registrado: Turnos** (asistente de turnos por voz para empresas con cuadrantes: conserjería, limpieza, seguridad). Repositorio `Carloswxht/Turnos`, `turnos.autonomialab.es`, carpeta `turnos`, sufijo `_turnos`, enlace de cada empresa `?e=slug`. Precio sin decidir (no inventarlo).
 - **Regla para todo producto que use una IA (p. ej. la API de Claude):** la clave de la API **solo como secreto de Supabase** (Edge Function), nunca en un repositorio ni en la web; y a la IA se le mandan **solo los datos mínimos del negocio que pregunta** (nunca los de otro negocio). Que la privacidad del producto lo diga (revisarlo con el asesor).
+
+## Decisiones del 16 dic (Carlos): la «a» redonda («trabajemos siempre con la redonda»)
+- **Todas las «a» de la marca `[autonomIA Lab]` son la «a» redonda** (la de una sola panza con el palito a la derecha, como la escrita a mano), también la de «Lab», en todos los sitios donde sale la marca con su letra (IBM Plex Mono 600): webs, paneles de plataforma, pies «Creado por autonomIA Lab» con la marca e imágenes.
+- **La web de autonomIA Lab usa la «a» redonda en todo su texto** (títulos, texto y etiquetas, con y sin tilde). Los paneles de plataforma de cada producto, que llevan el estilo de autonomIA Lab, deben hacer lo mismo. En la app de cada producto (lo que ve el cliente), lo decide Carlos producto a producto: preguntarle antes de cambiarla.
+- Cómo: las tres letras de autonomIA Lab traen la «a» redonda dentro (Space Grotesk `ss01`, Work Sans `ss06`, IBM Plex Mono `ss01`), pero las copias web normales (`@fontsource`, Google Fonts) no la ponen de serie. Hay fuentes listas, ya con la redonda puesta, en `https://raw.githubusercontent.com/Carloswxht/AutonomIA-Lab/main/src/fuentes/` (`space-grotesk-500-a-redonda.woff2`, `space-grotesk-600-…`, `work-sans-400-…`, `work-sans-600-…` y `autonomia-mono-600-a-redonda.woff2`, que es IBM Plex Mono 600 con otro nombre porque su licencia reserva «Plex»; hechas con `scripts/fuentes-a-redonda.py`): cópialas dentro de tu repositorio junto con sus licencias (`src/fuentes/licencias/`), no las cargues desde fuera, y decláralas con `@font-face` y su peso en lugar de las de `@fontsource` o Google Fonts (mira cómo lo hace `src/app/globals.css` de `AutonomIA-Lab`; la de la marca se declara como «autonomIA Mono»). Si solo quieres la marca, basta `autonomia-mono-600-a-redonda.woff2` para el elemento de la marca (para lectores de pantalla, `aria-label="autonomIA Lab"`).
+- Los correos no cambian (los programas de correo no cargan fuentes propias).
+
+## Decisiones del 17 dic (Carlos): calidad antes de producción
+Origen: en Gymbro, en pleno entreno de pierna, al salir a otra app y volver salía «Pecho · Hombro · Tríceps» (Android recargó la página con mala señal y la app calculó el día con datos de fábrica; arreglado en su v123). En una app con clientes, un fallo así es grave. Desde ahora, en todos los productos:
+1. **Nunca inventar datos mientras llegan los de verdad.** Si los datos de la base aún no han llegado (sin señal, lenta, recarga), la app enseña lo último guardado en el móvil o «Cargando…», nunca valores por defecto que parezcan reales. Lo que la persona está haciendo (un entreno, un pedido, un presupuesto a medias) se guarda en el móvil y sobrevive a salir y volver.
+2. **Pruebas automáticas en cada cambio:** cada repositorio tiene una comprobación de GitHub Actions que pasa sus pruebas en cada PR; si alguna falla, no se fusiona (como «comprobar» en `AutonomIA-Lab`).
+3. **Pruebas de móvil real antes de publicar**, en Chromium a 390 px, en lo principal de la app: sin señal, señal lenta, recargar a mitad de una tarea, salir a otra app y volver, y la sesión caducada. Se apunta en el PR qué se probó.
+4. **Cada fallo que encuentre Carlos o un cliente se convierte en una prueba fija** que lo repite (primero falla con la versión vieja, luego pasa con el arreglo), para que no vuelva.
+5. **Aviso de fallos:** la app guarda sus errores (sin datos personales: versión, pantalla, mensaje) en una tabla de su carpeta, para enterarnos antes que el cliente. Antes de crearla, mirar si otro producto ya lo tiene (Regla 2) y seguir su forma.
+6. **Publicar por fases y poder volver atrás:** un cambio grande lo prueba Carlos unos días antes de que llegue a los clientes, y siempre se puede volver a la versión anterior en minutos (etiqueta `…-estable` de la última buena).
+- **Cómo se pone en marcha:** al copiarse estas bases, cada sesión **no lo hace sola**: revisa su producto contra los 6 puntos, apunta lo que le falta en sus pendientes (PR aparte, como dice «Cómo se actualiza este archivo») y se lo propone a Carlos en una línea («Calidad v22: me faltan 2, 3 y 5. ¿Lo hago?»). Lo hace con su «sí», empezando por los puntos 1 y 2.
+
+## Decisiones del 18 dic (Carlos): fallos aprendidos, una sola lista para todas las apps
+Lo que aprende una app lo saben todas, para no repetir el mismo fallo. Tres sitios, cada uno con su papel:
+1. **Cada producto, en su `CLAUDE.md`:** al arreglar un fallo que pueda pasar en otras apps, lo apunta en el apartado **«Fallos para las bases»** (qué pasó, por qué, qué regla lo evita y cómo probarlo).
+2. **La lista común:** `docs/fallos-aprendidos.md` del repositorio `AutonomIA-Lab` (`https://raw.githubusercontent.com/Carloswxht/AutonomIA-Lab/main/docs/fallos-aprendidos.md`). Es la única oficial; solo la cambia la sesión de `autonomialab`, que recoge los apuntes del punto 1 al empezar cada sesión (junto con «Para llevar a las bases»). No se copia en los demás repositorios: se lee.
+3. **Regla para todas las sesiones:** al empezar y antes de publicar, leer las entradas nuevas de la lista común, comprobar si su app tiene el mismo riesgo y, si lo tiene, proponérselo a Carlos en una línea («Fallo F1 también puede pasar aquí en …. ¿Lo arreglo?»); arreglarlo con su «sí», con una prueba fija (bases v22, punto 4). Apuntar en su `CLAUDE.md` qué entradas ya revisó.
 
 ## Repositorios, dominios y sesiones
 - `Carloswxht/multibar-platform` → MultiBar, `https://carta.autonomialab.es` (GitHub Pages).
