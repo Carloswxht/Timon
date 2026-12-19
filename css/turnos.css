@@ -743,3 +743,19 @@ body.con-dias .cuerpo { padding-bottom: calc(116px + env(safe-area-inset-bottom)
 .nov-turnos .f { width: 100%; text-align: left; }
 .nov-turnos .f .t b { font-size: 16.5px; }
 .nov-tipos .opcion { padding: 10px 14px; }
+
+/* v0.13 · Menú en cuadros (Carlos, 19 dic: «como el panel de Suelos La Giralda… que el menú lo muestre en cuadros»). */
+.menu-cuadros { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.menu-cuadros .mc { position: relative; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; gap: 14px; text-align: left;
+  min-height: 124px; min-width: 0; padding: 16px 15px 15px; background: #fff; border: 1px solid #E5E7EB; border-radius: 18px; box-shadow: 0 1px 4px rgba(17,24,39,.05);
+  transition: transform .12s ease, background .12s ease; }
+.menu-cuadros .mc:active { transform: scale(.97); background: var(--marca-m); }
+.menu-cuadros .mc.ancho { grid-column: 1 / -1; min-height: 0; flex-direction: row; align-items: center; justify-content: flex-start; }
+.menu-cuadros .mc-ico { width: 46px; height: 46px; border-radius: 14px; display: flex; align-items: center; justify-content: center; background: var(--marca-m); color: var(--marca); flex-shrink: 0; }
+.menu-cuadros .mc-txt { display: flex; flex-direction: column; gap: 3px; min-width: 0; max-width: 100%; }
+.menu-cuadros .mc-txt b { font-size: 18px; font-weight: 700; color: #111827; }
+.menu-cuadros .mc-txt small { font-size: 14px; color: #6B7280; line-height: 1.3; overflow-wrap: anywhere; }
+.menu-cuadros .mc.rojo { border-color: #F1C4BE; }
+.menu-cuadros .mc.rojo .mc-txt small { color: var(--mal); font-weight: 600; }
+.menu-cuadros .mc[data-m="salir"] .mc-ico { background: var(--mal-s); color: var(--mal); }
+.menu-cuadros .mc[data-m="salir"] { margin-top: 6px; }

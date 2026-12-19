@@ -86,7 +86,7 @@ const subDe = (h) => { try { return JSON.parse(Buffer.from((h || '').replace(/^B
   }
   const texto = (p) => p.locator('#vista').innerText();
   const pestana = async (p, n) => { await p.click(`#tabs [data-p="${n}"]`); await p.waitForTimeout(400); };
-  const menu = async (p, n) => { await p.click('#yo'); await p.waitForTimeout(200); await p.click(`#hoja [data-m="${n}"]`); await p.waitForTimeout(500); };
+  const menu = async (p, n) => { await p.click('#yo'); await p.waitForTimeout(200); await p.click(`#menu-cuadros [data-m="${n}"]`); await p.waitForTimeout(500); };
   const corta = (p) => p.evaluate(() => [...document.querySelectorAll('.cuerpo, .tabs, .cab')].some((e) => e.scrollWidth > e.clientWidth + 1));
   const res = {};
 
@@ -145,9 +145,14 @@ const subDe = (h) => { try { return JSON.parse(Buffer.from((h || '').replace(/^B
 
   // Equipo (desde el círculo de arriba): encargado, administración y un conserje.
   await d.click('#yo'); await d.waitForTimeout(200);
-  res.menuDueno = await d.$$eval('#hoja [data-m]', (bs) => bs.map((x) => x.dataset.m));
+  res.menuDueno = await d.$$eval('#menu-cuadros [data-m]', (bs) => bs.map((x) => x.dataset.m));
   await d.screenshot({ path: CAP + '/g9-menu.png' });
-  await d.click('#hoja [data-m="equipo"]'); await d.waitForTimeout(600);
+  // v0.13: tocar otra vez el círculo vuelve a donde estaba; y otra vez, al menú.
+  await d.click('#yo'); await d.waitForTimeout(300);
+  res.menuVuelve = !(await d.locator('#menu-cuadros').count());
+  await d.click('#yo'); await d.waitForTimeout(300);
+  res.menuOtraVez = (await d.locator('#menu-cuadros').count()) === 1;
+  await d.click('#menu-cuadros [data-m="equipo"]'); await d.waitForTimeout(600);
   async function darAcceso(rol, persona, nombre, correo) {
     await d.click('#dar-acceso'); await d.waitForTimeout(200);
     await d.click(`#hoja .opcion:has-text("${rol}")`);
@@ -256,17 +261,19 @@ const subDe = (h) => { try { return JSON.parse(Buffer.from((h || '').replace(/^B
   const ad = await pagina('/', true);
   await entrar(ad, 'pilar@prueba.es', 'clave-pilar-1');
   await pestana(ad, 'cambios');
+  const nuevoCambioAd = await ad.locator('#fab').isVisible();
   await ad.click('#yo'); await ad.waitForTimeout(200);
   res.administracion = { cabecera: await ad.locator('#quien').innerText(), pestanas: await ad.$$eval('#tabs button', (bs) => bs.map((x) => x.innerText.trim())),
-    menu: await ad.$$eval('#hoja [data-m]', (bs) => bs.map((x) => x.dataset.m)), nuevoCambio: await ad.locator('#fab').isVisible() };
-  await ad.click('.velo', { position: { x: 10, y: 10 } });
+    menu: await ad.$$eval('#menu-cuadros [data-m]', (bs) => bs.map((x) => x.dataset.m)), nuevoCambio: nuevoCambioAd };
+  await ad.screenshot({ path: CAP + '/d0-administracion-menu.png' });
+  await ad.click('#yo'); await ad.waitForTimeout(300);
   await ad.screenshot({ path: CAP + '/d1-administracion-cambios.png' });
   await pestana(ad, 'preguntar'); await ad.screenshot({ path: CAP + '/d2-administracion-preguntar.png' });
 
   // 5b) «Ver como» (solo el dueño): Administración, Encargado y Conserje, y volver a su vista.
   async function verComo(vista, persona) {
     await d.click('#yo'); await d.waitForTimeout(200);
-    await d.click('#hoja [data-m="vercomo"]'); await d.waitForTimeout(200);
+    await d.click('#menu-cuadros [data-m="vercomo"]'); await d.waitForTimeout(200);
     await d.click(`#hoja [data-vista="${vista}"]`); await d.waitForTimeout(300);
     if (persona) { await d.click(`#hoja [data-persona="${persona}"]`); }
     await d.waitForTimeout(900);
@@ -274,9 +281,9 @@ const subDe = (h) => { try { return JSON.parse(Buffer.from((h || '').replace(/^B
   await verComo('administracion');
   res.verAdministracion = { banda: await d.locator('#vercomo').innerText(), pestanas: await d.$$eval('#tabs button', (bs) => bs.map((x) => x.innerText.trim())) };
   await d.click('#yo'); await d.waitForTimeout(200);
-  res.verAdministracion.menu = await d.$$eval('#hoja [data-m]', (bs) => bs.map((x) => x.dataset.m));
+  res.verAdministracion.menu = await d.$$eval('#menu-cuadros [data-m]', (bs) => bs.map((x) => x.dataset.m));
   await d.screenshot({ path: CAP + '/e1-ver-como-menu.png' });
-  await d.click('#hoja [data-m="vercomo"]'); await d.waitForTimeout(200);
+  await d.click('#menu-cuadros [data-m="vercomo"]'); await d.waitForTimeout(200);
   await d.screenshot({ path: CAP + '/e2-ver-como-elegir.png' });
   await d.click('#hoja [data-vista="encargado"]'); await d.waitForTimeout(800);
   res.verEncargado = { banda: await d.locator('#vercomo').innerText(), voz: await d.locator('#preguntar').isVisible(), pestanas: await d.locator('#tabs').isVisible(), circulo: await d.locator('#yo').isVisible() };
